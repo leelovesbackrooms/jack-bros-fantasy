@@ -3035,6 +3035,7 @@
   // ---------- Gravecall: the dead get up when you ask them to ----------
   const graveOn = () => raidN() >= 2, armyMul = (n) => Math.min(1, Math.sqrt(6 / Math.max(1, n))) * (raidN() >= 3 ? 1.25 : 1), GRAVE_CD = 32, GRAVE_T = 25;
   // set mana prices: they never change with your level or your mana bar
+  const MOB_EVERY = 7; // one monster in 7 joins the army, and one boss in 2
   const CORVANE_MANA = 15, BOSS_MANA = 10, MOB_MANA = { worker: 1, bullet: 2, spitter: 2, bloat: 2, soldier: 3 };
   const mobMana = (k) => MOB_MANA[MONSTERS[k].base || k] || 2;
   function gravePlan() { // Corvane first, then bosses, then the newest dead, for as long as the mana lasts
@@ -3046,7 +3047,10 @@
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
   const graveBusy = () => !!(run && run.rescue && run.rescue.stage !== 'boss');
   function addGrave(e) {
-    if (!graveOn() || e.boss || graveBusy()) return; const G = run.graves = run.graves || [], m = sprite(e.g.position.x, 0.5, e.g.position.z, 1.3, 0xff5a66, 0, 0.8); scene.add(m); G.push({ kind: e.kind, x: e.g.position.x, z: e.g.position.z, m, zone: run.zone });
+    if (!graveOn() || e.boss || graveBusy()) return;
+    save.mobN = (save.mobN || 0) + 1; if (save.mobN < MOB_EVERY) return; save.mobN = 0; // the count carries over between Rifts
+    popup(e.g.position, (e.name || MONSTERS[e.kind].name) + ' joins your army', '#ff8a94');
+    const G = run.graves = run.graves || [], m = sprite(e.g.position.x, 0.5, e.g.position.z, 1.3, 0xff5a66, 0, 0.8); scene.add(m); G.push({ kind: e.kind, x: e.g.position.x, z: e.g.position.z, m, zone: run.zone });
   }
   // ---------- Bosses in Gravecall: every second boss you beat gets up and follows you ----------
   const NO_BIND = { corvane: 1, ysolt: 1, cassian: 1, king: 1 }, BOSS_LV = 5; // people with their own endings stay out of it
@@ -3062,8 +3066,8 @@
   function pickBoss(k) { const B = bossSave(), on = bossPicks(); B.pick = on.includes(k) ? on.filter((q) => q !== k) : on.concat(k).slice(-bossSlots()); persist(); renderBosses(); }
   function renderBosses() {
     const box = $('stBoss'); box.innerHTML = ''; box.classList.toggle('hidden', !graveOn()); if (!graveOn()) return;
-    const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall bosses'; box.appendChild(h);
-    d.className = 'desc'; d.textContent = (B.n % 2 ? 'Beat 1 more boss and it joins you.' : 'Every second boss you beat joins you.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane. Beating the same boss again makes it stronger.' : ''); box.appendChild(d);
+    const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall army'; box.appendChild(h);
+    d.className = 'desc'; d.textContent = 'Every 7th monster you kill joins your army for the rest of the Rift (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and it joins you for good.' : 'Every 2nd boss you beat joins you for good.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane. Beating the same boss again makes it stronger.' : ''); box.appendChild(d);
     const c = document.createElement('div'); c.className = 'desc'; c.style.marginTop = '6px'; const names = (n) => Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && mobMana(k) === n).map((k) => MONSTERS[k].name).join(', ');
     c.innerHTML = '<details><summary>Mana costs</summary><b>' + CORVANE_MANA + '</b> Corvane<br><b>' + BOSS_MANA + '</b> each boss<br>' + [3, 2, 1].map((n) => '<b>' + n + '</b> ' + names(n)).join('<br>') + '</details>'; box.appendChild(c);
     const row = document.createElement('div'); row.className = 'bossRow'; for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost' + (on.includes(k) ? ' on' : ''); b.setAttribute('aria-pressed', on.includes(k)); b.dataset.k = k; b.textContent = bossName(k) + ' \u00b7 level ' + B.own[k].lv; b.addEventListener('click', () => pickBoss(k)); row.appendChild(b); } box.appendChild(row);
@@ -4640,7 +4644,7 @@
       html += 'Gear found:<br>' + run.found.map((it) => '&bull; [' + RANKS[it.rank] + '] ' + it.name).join('<br>') + '<br>';
     }
     if (run.mats) html += '<div class="recipe">' + Object.keys(run.mats).map((k) => matTag(k, run.mats[k])).join('') + '</div>';
-    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every monster you kill joins your army for the rest of the Rift, with no limit. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
+    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for the rest of the Rift, and every 2nd boss joins for good. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
     if (run.bound) html += run.bound.map((t) => '<b style="color:#ff8a94">' + t + '.</b><br>').join('');
     if (run.raid && win && raidN() === 3) html += '<b style="color:#ff8a94">Gravecall is stronger:</b> the dead hit 25% harder, Corvane hits harder still, and two bosses can come at once.<br>';
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
