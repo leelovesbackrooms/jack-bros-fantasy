@@ -490,7 +490,10 @@
     save.ver = 2;
   }
   Object.keys(save.weapons).forEach((id) => { if (save.weapons[id] === 5 && !save.xm[id]) save.xm[id] = 'open'; });
-  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+  const DEV_SP = 999999, DEV_GOLD = 999999999;
+  function devTop() { if (!save.dev) return; save.sp = DEV_SP; save.gold = DEV_GOLD; save.mats = save.mats || {}; for (const k of ['c0', 'c1', 'c2', 'c3', 'hive1', 'ember1', 'ice1', 'crypt1', 'hive2', 'ember2', 'ice2', 'crypt2', 'star']) save.mats[k] = 999; } // the developer code: points, gold and materials never run out
+  const goldN = () => (save.dev ? '\u221e' : save.gold), spN = () => (save.dev ? '\u221e' : save.sp);
+  function persist() { devTop(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   function stats() {
     const f = focusMods();
@@ -609,14 +612,14 @@
     $('stHead').innerHTML = '<div class="lvBig">' + save.lv + '<span>Level</span></div><div class="stSum"><b>' + RANKS[hunterRank()] + '-Rank Ascendant' + (save.rb ? ', reborn ' + save.rb + (save.rb === 1 ? ' time' : ' times') : '') + '</b><br>' + (save.equipped ? curWeapon().cls + ', ' + curWeapon().type : 'No weapon yet') + '<br>Health ' + s.maxHp + ' &middot; Mana ' + s.maxMp + '</div>';
     $('stXp').style.width = (save.lv >= MAX_LEVEL ? 100 : save.xp / need * 100) + '%';
     $('stXpText').textContent = save.lv >= MAX_LEVEL ? 'Max level' : 'XP ' + save.xp + ' / ' + need;
-    $('stPoints').textContent = save.sp ? save.sp + ' stat point' + (save.sp === 1 ? '' : 's') + ' to spend' : 'No stat points left. Level up to earn ' + POINTS_PER_LEVEL + ' more.';
+    $('stPoints').textContent = save.sp ? spN() + ' stat point' + (save.sp === 1 ? '' : 's') + ' to spend' : 'No stat points left. Level up to earn ' + POINTS_PER_LEVEL + ' more.';
     $('stPoints').classList.toggle('has', save.sp > 0);
     box.innerHTML = '';
     for (const k of STAT_KEYS) {
       const [name, desc, now] = STATS[k], row = document.createElement('div'); row.className = 'stRow' + (save.equipped && PRIMARY[clsKey()] === k ? ' main' : '');
       row.innerHTML = '<div class="stVal">' + save.st[k] + '</div><div class="stInfo"><b>' + name + '</b><div class="desc">' + desc + '</div><div class="now">' + now() + '</div></div>';
       const bs = document.createElement('div'); bs.className = 'stBtns';
-      for (const n of [1, 5]) { const b = document.createElement('button'); b.textContent = '+' + n; b.dataset.k = k + n; b.setAttribute('aria-label', 'Add ' + n + ' to ' + name); b.disabled = save.sp < n; b.addEventListener('click', () => spend(k, n)); bs.appendChild(b); }
+      for (const n of save.dev ? [10, 100, 1000] : [1, 5]) { const b = document.createElement('button'); b.textContent = '+' + (n === 1000 ? '1k' : n); b.dataset.k = k + n; b.setAttribute('aria-label', 'Add ' + n + ' to ' + name); b.disabled = save.sp < n; b.addEventListener('click', () => spend(k, n)); bs.appendChild(b); }
       row.appendChild(bs); box.appendChild(row);
     }
     const r = $('stReset'); r.textContent = 'Reset points (' + resetCost() + 'g)'; r.disabled = save.gold < resetCost() || !STAT_KEYS.some((k) => save.st[k]);
@@ -632,11 +635,12 @@
     renderStatus(); renderBosses(); $('status').classList.remove('hidden');
   }
   // ---------- Codes: typed in the Status window ----------
-  const CODES = { 'JBLVOB': { lv: 30, clear: 10, rank: 3 }, 'JBLVOB!': { lv: 75, clear: 20, rank: 4 } }; // rank: 3 is B, 4 is A
+  const CODES = { 'JBLVOB': { lv: 30, clear: 10, rank: 3 }, 'JBLVOB!': { lv: 75, clear: 20, rank: 4 }, 'JBLVOBDEV': { dev: true } }; // rank: 3 is B, 4 is A
   function enterCode(text) { // capitals matter; each code works once until you start over
     const msg = (t) => { $('codeMsg').textContent = t; }, C = Object.prototype.hasOwnProperty.call(CODES, text) ? CODES[text] : null;
     if (!C) { msg(text ? 'That code does not work.' : ''); return; }
     if (mode !== 'hq') { msg('Go back to headquarters to use a code.'); return; }
+    if (C.dev) { devCode(); return; }
     if (!save.codes) { save.codes = {}; if (save.code) save.codes.JBLVOB = save.code; delete save.code; }
     if (save.codes[text] === 2) { msg('You already used this code.'); return; }
     if (!save.codes[text]) {
@@ -647,6 +651,14 @@
       persist();
     }
     msg(''); closeStatus(); updateObjective(); openCodePick(text);
+  }
+  function devCode() { // everything unlocked, for testing; it can be used again at any time
+    const S = save.story.seen; save.dev = 1; save.lv = MAX_LEVEL; save.xp = 0; save.rift = Math.max(save.rift, 101); save.raid = RAIDS.length; save.xm = save.xm || {}; save.xmNotified = save.xmNotified || {};
+    for (const id of Object.keys(WEAPONS)) { save.weapons[id] = 6; save.xm[id] = 'done'; save.xmNotified[id] = 1; }
+    for (const slot of SLOTS) { save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot, rank: IM.length - 1, name: ITEM_NAMES.queen[SLOTS.indexOf(slot)] }, own = save.items.find((q) => q.slot === slot && q.rank === it.rank && q.name === it.name); if (!own) save.items.push(it); save.equip[slot] = (own || it).id; }
+    save.rescue = { done: 1, saved: RECRUITS.map((r) => r.name) }; addRecruits();
+    for (const k of Object.keys(SCENES)) if (!/^(end|e_|p28|fin|marrNow|rec)/.test(k)) S[k] = 1; for (const k of Object.keys(RAID_SCENES)) S[k] = 1; // the two endings and the epilogue are still yours to choose
+    setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.');
   }
   function openCodePick(code) {
     const C = CODES[code], rk = C.rank, RN = RANKS[rk];
@@ -669,7 +681,7 @@
   function updateLevelHud() {
     const need = xpNeed(save.lv);
     $('xpFill').style.width = (save.lv >= MAX_LEVEL ? 100 : save.xp / need * 100) + '%';
-    const t = 'Level ' + save.lv + (save.sp ? ' \u00b7 ' + save.sp + ' points' + (isTouch ? '' : ' [C]') : ''); if ($('xpText').textContent !== t) $('xpText').textContent = t;
+    const t = 'Level ' + save.lv + (save.sp ? ' \u00b7 ' + spN() + ' points' + (isTouch ? '' : ' [C]') : ''); if ($('xpText').textContent !== t) $('xpText').textContent = t;
   }
 
   // ---------- Crafting materials and the forge ----------
@@ -2926,10 +2938,10 @@
     const bar = new THREE.Group(), bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x0b0716, transparent: true, opacity: 0.75, depthTest: false })), fg = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, depthTest: false }));
     bg.scale.set(1.24, 0.17, 1); fg.scale.set(1.18, 0.1, 1); fg.center.set(0, 0.5); bg.renderOrder = 5; fg.renderOrder = 6; bar.add(bg); bar.add(fg); bar.position.y = y; h.add(bar); return fg;
   }
-  function startRaid() {
-    const r = raidOpen(); if (!r) return; castRaid();
+  function startRaid(again) {
+    const r = again || raidOpen(); if (!r) return; castRaid();
     startRun(r.lv, null); run.order = [r.theme]; run.zones = 1; run.zone = 0; run.theme = r.theme; applyTheme(r.theme); WAVES = [1, 1, 1]; run.wave = 1; run.delay = 2;
-    run.raid = { def: r, stage: 'wave', n: 0, lost: [], saved: [], t: 0 };
+    run.raid = { again: !!again, def: r, stage: 'wave', n: 0, lost: [], saved: [], t: 0 };
     const s = stats(); raidParty(r).forEach((k, i) => { const p = RAID_PEOPLE[k]; spawnAlly(p, [-2.6, 2.6, 4, -4][i], [2, 2, 4, 4][i], Math.round((s.maxHp * 1.1 + 200) * p.hp)); });
     if (r.boss === 'corvane') buildHall(); if (r.final) buildTown();
     for (const k in talkIdx) delete talkIdx[k]; talkCd = 3; talkAge = 0; banner((r.solo ? 'Solo mission: ' : 'Raid: ') + r.name); updateParty();
@@ -2950,7 +2962,7 @@
     if (R.stage === 'boss') { R.stage = 'end'; openScene(r.k + 'c', () => { finishRaid(); endRun(true); }); }
   }
   function finishRaid() {
-    const r = run.raid.def; save.raid = raidN() + 1; save.gold += r.gold; run.earned += r.gold;
+    const r = run.raid.def; if (run.raid.again) return; save.raid = raidN() + 1; save.gold += r.gold; run.earned += r.gold;
     gainMat(WEAPON_MAT[eqId()] + '1', 3, P.pos); if (save.raid > 1) gainMat(WEAPON_MAT[eqId()] + '2', save.raid - 1, P.pos);
     if (save.raid === 2) run.unlockGrave = true; if (r.final) { run.unlockIxar = true; gainMat('star', 1, P.pos); }
   }
@@ -3065,7 +3077,7 @@
     let left = P.mp - CORVANE_MANA, cost = CORVANE_MANA; const bosses = [], list = [], G = graves();
     const ixar = ixarOn() && left >= IXAR_MANA; if (ixar) { left -= IXAR_MANA; cost += IXAR_MANA; }
     for (const k of bossPicks()) if (left >= BOSS_MANA) { bosses.push(k); left -= BOSS_MANA; cost += BOSS_MANA; }
-    for (let q = G.length - 1; q >= 0 && left >= 1; q--) { const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
+    for (let q = G.length - 1; q >= 0 && left >= 1 && list.length < 200; q--) { const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
     return { bosses, list, cost, ixar };
   }
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
@@ -4843,7 +4855,7 @@
   }
 
   function updateHqHud() {
-    const hg = RANKS[hunterRank()] + '-Rank \u00b7 Level ' + save.lv + (save.sp ? ' (' + save.sp + ' points)' : '') + ' \u00b7 ' + save.gold + ' gold'; if ($('hqGold').textContent !== hg) $('hqGold').textContent = hg;
+    const hg = RANKS[hunterRank()] + '-Rank \u00b7 Level ' + save.lv + (save.sp ? ' (' + spN() + ' points)' : '') + ' \u00b7 ' + goldN() + ' gold'; if ($('hqGold').textContent !== hg) $('hqGold').textContent = hg;
     const p = $('prompt');
     const ti = $('tInteract');
     ti.classList.toggle('hidden', !(hqNear && !paused));
@@ -4984,7 +4996,7 @@
   function updateStartStats() {
     const s = stats();
     $('startStats').innerHTML =
-      'Level: <b>' + save.lv + '</b>' + (save.sp ? ' (' + save.sp + ' stat points to spend)' : '') + ' &nbsp; Newest Rift: <b>' + save.rift + '</b> &nbsp; Gold: <b style="color:#fbbf24">' + save.gold + '</b><br>' +
+      'Level: <b>' + save.lv + '</b>' + (save.sp ? ' (' + spN() + ' stat points to spend)' : '') + ' &nbsp; Newest Rift: <b>' + save.rift + '</b> &nbsp; Gold: <b style="color:#fbbf24">' + goldN() + '</b><br>' +
       (save.equipped ? 'Class: <b>' + curWeapon().cls + '</b> (' + curName() + ')<br>' : '') + 'HP ' + s.maxHp + ' &middot; Mana ' + s.maxMp + ' &middot; Attack ' + s.atk + ' &middot; Speed ' + s.speed.toFixed(1);
   }
 
@@ -5065,7 +5077,7 @@
   }
 
   function renderShop() {
-    $('shopGold').textContent = 'Gold: ' + save.gold;
+    $('shopGold').textContent = 'Gold: ' + goldN();
     const list = $('shopList');
     list.innerHTML = '';
     const tabs = document.createElement('div'); tabs.className = 'shopTabs';
@@ -5299,6 +5311,7 @@
     const mis = $('mapMissions');
     mis.innerHTML = '';
     if (raidOpen()) { const b = document.createElement('button'); b.className = 'xbtn raid' + (mapSel === 'Q' ? ' sel' : ''); b.textContent = (raidOpen().solo ? 'Solo mission: ' : raidOpen().final ? 'Final battle: ' : 'Raid: ') + raidOpen().name; b.addEventListener('click', () => { mapSel = 'Q'; renderMap(); }); mis.appendChild(b); }
+    if (save.dev) RAIDS.slice(0, raidN()).forEach((r) => { const b = document.createElement('button'); b.className = 'xbtn raid again'; b.textContent = 'Fight again: ' + r.name; b.addEventListener('click', () => { closeMap(); startRaid(r); }); mis.appendChild(b); });
     if (rescueOpen()) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = 'Escort: D-Rank Rift under the tannery'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
     for (const id of Object.keys(WEAPONS)) {
       if (save.xm[id] !== 'open') continue;
@@ -5658,7 +5671,7 @@
     if (run.raid) $('waveText').textContent = run.raid.stage === 'wave' ? (run.raid.def.solo ? 'Wave ' : 'Raid wave ') + Math.max(1, run.raid.n) + ' / ' + run.raid.def.waves.length : run.raid.def.bossName;
     if (run.rescue) $('waveText').textContent = { calm: 'Watch over the recruits', turn: '', hold: 'Protect the recruits', exit: run.rescue.saved.length + ' of 4 out', boss: 'The Red Warden' }[run.rescue.stage];
     { const k = $('streak'), on = clsKey() === 'dagger' && P.streak > 0; k.classList.toggle('hidden', !on); if (on) { k.classList.toggle('max', P.streak >= 10); const h = '<b>Streak ' + P.streak + '</b> +' + P.streak * 5 + '% speed and damage<i><u style="width:' + Math.round(P.streakT * 10) + '%"></u></i>'; if (k._h !== h) { k._h = h; k.innerHTML = h; } } }
-    $('gold').textContent = save.gold + ' gold';
+    $('gold').textContent = goldN() + ' gold';
     $('tBlock').style.display = curWeapon().shield ? '' : 'none';
     $('wpnText').textContent = curWeapon().type + ' - ' + curName() + ' (' + RANKS[weaponRank(save.equipped || 'dagger')] + '-Rank)' + (curWeapon().shield && !isTouch ? '  [Right-click: block]' : '');
     $('potText').textContent = isTouch ? 'Potions: ' + save.hpPot + ' HP' + potCd(P.potH) + ', ' + save.mpPot + ' MP' + potCd(P.potM) : 'Potions: ' + save.hpPot + ' [R]' + potCd(P.potH) + '  ' + save.mpPot + ' [F]' + potCd(P.potM) + '   Shop [B]';
