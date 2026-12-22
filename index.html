@@ -74,6 +74,7 @@
   #sk5.ready, #tsk5.ready { border-color: #ff8a94; color: #ffd0d4; box-shadow: 0 0 14px rgba(255,60,80,.55); } #tsk5 { right: 172px; bottom: 190px; } @media (max-width: 760px), (max-height: 520px) { #tsk5 { right: 158px; bottom: 170px; } }
   .xbtn.raid { background: #7a0f1c; border: 1px solid #ff5a66; color: #ffe3e5; }
   .mapPg { position: absolute; top: 10px; margin: 0; padding: 6px 12px; font-size: 13px; background: rgba(14,10,32,.85); border: 1px solid #6d5bd0; z-index: 2; } .mapPg.lt { left: 12px; } .mapPg.rt { right: 12px; }
+  #stBoss .desc { font-size: 14px; line-height: 1.5; } #stBoss summary { cursor: pointer; color: #c4b5fd; padding: 4px 0; } #stBoss details b { display: inline-block; min-width: 22px; color: #93c5fd; }
   .bossRow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .bossRow button { margin: 0; padding: 8px 12px; font-size: 13.5px; } .bossRow button.on, .bossRow button.on:hover { background: #7a0f1c; border-color: #ff8a94; color: #fff; }
   #codeForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #2c2452; font-size: 14px; } #codeForm button { margin: 0; padding: 9px 16px; } #codeIn { width: 150px; padding: 9px 10px; font: inherit; font-size: 16px; letter-spacing: 1px; color: #fff; background: #0e0a20; border: 1px solid #6d5bd0; border-radius: 8px; } #codeIn:focus { outline: 2px solid #a78bfa; } #codeMsg { color: #fde68a; }
   .shopTabs { display: flex; gap: 8px; margin: 4px 0 10px; } .shopTabs button { flex: 1; margin: 0; padding: 9px 8px; background: transparent; border: 1px solid #6d5bd0; color: #d9d2ff; font-size: 14px; } .shopTabs button.on { background: #6d3fd0; color: #fff; }
@@ -3033,10 +3034,15 @@
 
   // ---------- Gravecall: the dead get up when you ask them to ----------
   const graveOn = () => raidN() >= 2, armyMul = (n) => Math.min(1, Math.sqrt(6 / Math.max(1, n))) * (raidN() >= 3 ? 1.25 : 1), GRAVE_CD = 32, GRAVE_T = 25;
-  // Corvane costs a fifth of the bar, each boss 5% more, each monster 1% more, and never more than the whole bar
-  const graveBaseCost = () => Math.round(stats().maxMp * (0.2 + 0.05 * bossPicks().length));
-  const graveCost = (n) => Math.min(stats().maxMp, Math.round(stats().maxMp * (0.2 + 0.05 * bossPicks().length + 0.01 * n)));
-  function graveAfford() { const n = (run.graves || []).length; if (P.mp >= graveCost(n)) return n; return Math.max(0, Math.min(n, Math.floor((P.mp / stats().maxMp - 0.2 - 0.05 * bossPicks().length) / 0.01 + 1e-6))); }
+  // set mana prices: they never change with your level or your mana bar
+  const CORVANE_MANA = 15, BOSS_MANA = 10, MOB_MANA = { worker: 1, bullet: 2, spitter: 2, bloat: 2, soldier: 3 };
+  const mobMana = (k) => MOB_MANA[MONSTERS[k].base || k] || 2;
+  function gravePlan() { // Corvane first, then bosses, then the newest dead, for as long as the mana lasts
+    let left = P.mp - CORVANE_MANA, cost = CORVANE_MANA; const bosses = [], list = [], G = run.graves || [];
+    for (const k of bossPicks()) if (left >= BOSS_MANA) { bosses.push(k); left -= BOSS_MANA; cost += BOSS_MANA; }
+    for (let q = G.length - 1; q >= 0 && left >= 1; q--) { const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
+    return { bosses, list, cost };
+  }
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
   const graveBusy = () => !!(run && run.rescue && run.rescue.stage !== 'boss');
   function addGrave(e) {
@@ -3058,6 +3064,8 @@
     const box = $('stBoss'); box.innerHTML = ''; box.classList.toggle('hidden', !graveOn()); if (!graveOn()) return;
     const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall bosses'; box.appendChild(h);
     d.className = 'desc'; d.textContent = (B.n % 2 ? 'Beat 1 more boss and it joins you.' : 'Every second boss you beat joins you.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane. Beating the same boss again makes it stronger.' : ''); box.appendChild(d);
+    const c = document.createElement('div'); c.className = 'desc'; c.style.marginTop = '6px'; const names = (n) => Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && mobMana(k) === n).map((k) => MONSTERS[k].name).join(', ');
+    c.innerHTML = '<details><summary>Mana costs</summary><b>' + CORVANE_MANA + '</b> Corvane<br><b>' + BOSS_MANA + '</b> each boss<br>' + [3, 2, 1].map((n) => '<b>' + n + '</b> ' + names(n)).join('<br>') + '</details>'; box.appendChild(c);
     const row = document.createElement('div'); row.className = 'bossRow'; for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost' + (on.includes(k) ? ' on' : ''); b.setAttribute('aria-pressed', on.includes(k)); b.dataset.k = k; b.textContent = bossName(k) + ' \u00b7 level ' + B.own[k].lv; b.addEventListener('click', () => pickBoss(k)); row.appendChild(b); } box.appendChild(row);
   }
   function clearGraves() { if (run && run.graves) { for (const g of run.graves) if (g.m) scene.remove(g.m); run.graves.length = 0; } if (run && run.props) { for (const g of run.props) scene.remove(g); run.props.length = 0; } }
@@ -3084,15 +3092,15 @@
   function gravecall() {
     if (mode !== 'run' || paused || !graveOn() || run.over || (P.cdG || 0) > 0) return;
     if (graveBusy()) { popup(P.pos, 'Not in front of the recruits', '#ffb3b8'); return; }
-    if (P.mp < graveBaseCost()) { popup(P.pos, 'No mana', '#93c5fd'); return; }
-    const can = graveAfford(); P.mp = Math.max(0, P.mp - graveCost(can)); P.cdG = GRAVE_CD; P.swing = 0.3; for (const a of allies.slice()) if (a.shade) dissolve(a);
+    if (P.mp < CORVANE_MANA) { popup(P.pos, 'No mana', '#93c5fd'); return; }
+    const plan = gravePlan(), can = plan.list.length; P.mp = Math.max(0, P.mp - plan.cost); P.cdG = GRAVE_CD; P.swing = 0.3; for (const a of allies.slice()) if (a.shade) dissolve(a);
     const G = run.graves || [], pw = graveBase(), am = armyMul(can); if (can < G.length) popup(P.pos, 'Mana for ' + can + ' of ' + G.length, '#93c5fd'); banner(G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
-    G.slice(G.length - can).forEach((g, i) => {
+    plan.list.forEach((g, i) => {
       if (g.m) { scene.remove(g.m); g.m = null; } const go = () => { if (!run || run.over || run.graves !== G) return; const far = g.zone !== run.zone || Math.hypot(g.x - P.pos.x, g.z - P.pos.z) > 12, a = i * 2.4, r = 2.5 + Math.sqrt(i) * 0.95; raise(g.kind, far ? P.pos.x + Math.sin(a) * r : g.x, far ? P.pos.z + Math.cos(a) * r : g.z, { crowd: i >= 8, hp: 0.7 * Math.max(0.35, am), pw: pw * am * ({ soldier: 1.35, worker: 0.8 }[MONSTERS[g.kind].base || g.kind] || 1) }); };
       if (i < 6) go(); else after(0.03 * (i - 5), go);
     });
     raise('corvane', P.pos.x + Math.sin(P.face) * 2.4, P.pos.z + Math.cos(P.face) * 2.4, { own: true, size: 0.62, pw: pw * (raidN() >= 3 ? 3 : 2.2), hp: 1.6, name: 'Corvane' });
-    bossPicks().forEach((k, i) => { const l = bossSave().own[k].lv, a = P.face + (i ? -1 : 1) * 1.1; raise(k, P.pos.x + Math.sin(a) * 3.4, P.pos.z + Math.cos(a) * 3.4, { big: true, size: 1.35 / MONSTERS[k].size, pw: pw * (2 + 0.3 * l), hp: 1.3 + 0.15 * l, name: bossName(k) }); });
+    plan.bosses.forEach((k, i) => { const l = bossSave().own[k].lv, a = P.face + (i ? -1 : 1) * 1.1; raise(k, P.pos.x + Math.sin(a) * 3.4, P.pos.z + Math.cos(a) * 3.4, { big: true, size: 1.35 / MONSTERS[k].size, pw: pw * (2 + 0.3 * l), hp: 1.3 + 0.15 * l, name: bossName(k) }); });
   }
   function dissolve(a) { burst(a.g.position.x, 0.9, a.g.position.z, 0xff8a94, a.crowd ? 2 : 10, 4, 0.6); scene.remove(a.g); if (!a.crowd) a.g.traverse((m) => { if (m.isMesh) { if (m.geometry) m.geometry.dispose(); } }); a.st = 'gone'; const i = allies.indexOf(a); if (i >= 0) allies.splice(i, 1); }
   function poseShade(a, mv, dt, t) {
@@ -5342,7 +5350,7 @@
     const bm = SPECIALS[lineId].beam ? BEAMS[lineId] : null;
     setSkill('sk3', SPECIALS[lineId].name, bm ? 'Hold E' : 'E', P.cdS, bm ? manaCost(BEAM_MIN) : 0, bm ? manaCost(bm.mana) + '/s' : '');
     $('sk3').classList.toggle('ready', !!P.beam); $('tsk3').classList.toggle('ready', !!P.beam);
-    { const on = graveOn(), n = (run.graves || []).length; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const can = graveAfford(), ok = P.mp >= graveBaseCost(); setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, graveBaseCost(), graveCost(can)); const r = !(P.cdG > 0) && ok && can > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
+    { const on = graveOn(), n = (run.graves || []).length; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.list.length, ok = P.mp >= CORVANE_MANA; setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, CORVANE_MANA, plan.cost); const r = !(P.cdG > 0) && ok && can > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
     const ultReady = P.ult >= 100;
     const ultHtml = ULTS[eqId()].name + '<br>' + (ultReady ? '[Q] READY' : Math.floor(P.ult) + '%');
     for (const uid of ['sk4', 'tsk4']) {
