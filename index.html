@@ -3033,7 +3033,10 @@
 
   // ---------- Gravecall: the dead get up when you ask them to ----------
   const graveOn = () => raidN() >= 2, armyMul = (n) => Math.min(1, Math.sqrt(6 / Math.max(1, n))) * (raidN() >= 3 ? 1.25 : 1), GRAVE_CD = 32, GRAVE_T = 25;
-  const graveCost = () => Math.round(stats().maxMp * 0.3);
+  // Corvane costs a fifth of the bar, each boss 5% more, each monster 1% more, and never more than the whole bar
+  const graveBaseCost = () => Math.round(stats().maxMp * (0.2 + 0.05 * bossPicks().length));
+  const graveCost = (n) => Math.min(stats().maxMp, Math.round(stats().maxMp * (0.2 + 0.05 * bossPicks().length + 0.01 * n)));
+  function graveAfford() { const n = (run.graves || []).length; if (P.mp >= graveCost(n)) return n; return Math.max(0, Math.min(n, Math.floor((P.mp / stats().maxMp - 0.2 - 0.05 * bossPicks().length) / 0.01 + 1e-6))); }
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
   const graveBusy = () => !!(run && run.rescue && run.rescue.stage !== 'boss');
   function addGrave(e) {
@@ -3081,10 +3084,10 @@
   function gravecall() {
     if (mode !== 'run' || paused || !graveOn() || run.over || (P.cdG || 0) > 0) return;
     if (graveBusy()) { popup(P.pos, 'Not in front of the recruits', '#ffb3b8'); return; }
-    if (P.mp < graveCost()) { popup(P.pos, 'No mana', '#93c5fd'); return; }
-    P.mp -= graveCost(); P.cdG = GRAVE_CD; P.swing = 0.3; for (const a of allies.slice()) if (a.shade) dissolve(a);
-    const G = run.graves || [], pw = graveBase(), am = armyMul(G.length); banner(G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
-    G.forEach((g, i) => {
+    if (P.mp < graveBaseCost()) { popup(P.pos, 'No mana', '#93c5fd'); return; }
+    const can = graveAfford(); P.mp = Math.max(0, P.mp - graveCost(can)); P.cdG = GRAVE_CD; P.swing = 0.3; for (const a of allies.slice()) if (a.shade) dissolve(a);
+    const G = run.graves || [], pw = graveBase(), am = armyMul(can); if (can < G.length) popup(P.pos, 'Mana for ' + can + ' of ' + G.length, '#93c5fd'); banner(G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
+    G.slice(G.length - can).forEach((g, i) => {
       if (g.m) { scene.remove(g.m); g.m = null; } const go = () => { if (!run || run.over || run.graves !== G) return; const far = g.zone !== run.zone || Math.hypot(g.x - P.pos.x, g.z - P.pos.z) > 12, a = i * 2.4, r = 2.5 + Math.sqrt(i) * 0.95; raise(g.kind, far ? P.pos.x + Math.sin(a) * r : g.x, far ? P.pos.z + Math.cos(a) * r : g.z, { crowd: i >= 8, hp: 0.7 * Math.max(0.35, am), pw: pw * am * ({ soldier: 1.35, worker: 0.8 }[MONSTERS[g.kind].base || g.kind] || 1) }); };
       if (i < 6) go(); else after(0.03 * (i - 5), go);
     });
@@ -4629,7 +4632,7 @@
       html += 'Gear found:<br>' + run.found.map((it) => '&bull; [' + RANKS[it.rank] + '] ' + it.name).join('<br>') + '<br>';
     }
     if (run.mats) html += '<div class="recipe">' + Object.keys(run.mats).map((k) => matTag(k, run.mats[k])).join('') + '</div>';
-    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every monster you kill joins your army for the rest of the Rift, with no limit. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
+    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every monster you kill joins your army for the rest of the Rift, with no limit. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
     if (run.bound) html += run.bound.map((t) => '<b style="color:#ff8a94">' + t + '.</b><br>').join('');
     if (run.raid && win && raidN() === 3) html += '<b style="color:#ff8a94">Gravecall is stronger:</b> the dead hit 25% harder, Corvane hits harder still, and two bosses can come at once.<br>';
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
@@ -5339,7 +5342,7 @@
     const bm = SPECIALS[lineId].beam ? BEAMS[lineId] : null;
     setSkill('sk3', SPECIALS[lineId].name, bm ? 'Hold E' : 'E', P.cdS, bm ? manaCost(BEAM_MIN) : 0, bm ? manaCost(bm.mana) + '/s' : '');
     $('sk3').classList.toggle('ready', !!P.beam); $('tsk3').classList.toggle('ready', !!P.beam);
-    { const on = graveOn(), n = (run.graves || []).length; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { setSkill('sk5', 'Gravecall ' + n, 'T', P.cdG || 0, graveCost()); const r = !(P.cdG > 0) && P.mp >= graveCost() && n > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
+    { const on = graveOn(), n = (run.graves || []).length; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const can = graveAfford(), ok = P.mp >= graveBaseCost(); setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, graveBaseCost(), graveCost(can)); const r = !(P.cdG > 0) && ok && can > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
     const ultReady = P.ult >= 100;
     const ultHtml = ULTS[eqId()].name + '<br>' + (ultReady ? '[Q] READY' : Math.floor(P.ult) + '%');
     for (const uid of ['sk4', 'tsk4']) {
