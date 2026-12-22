@@ -542,7 +542,7 @@
   }
   if (!(save.xp >= 0)) save.xp = 0;
   if (!(save.sp >= 0)) save.sp = 0;
-  const xpNeed = (lv) => 150 + 110 * (lv - 1) + 13 * (lv - 1) * (lv - 1);
+  const xpNeed = (lv) => 110 + 82 * (lv - 1) + 10 * (lv - 1) * (lv - 1);
   const PRIMARY = { dagger: 'str', spear: 'str', staff: 'mag', bow: 'per' };
   const agiSpeed = () => 1 + Math.min(0.5, 0.01 * save.st.agi);
   const agiAttack = () => 1 + Math.min(0.75, 0.015 * save.st.agi);
@@ -632,8 +632,8 @@
   const MAT_THEME = ['hive', 'ember', 'ice', 'hive', 'crypt', 'crypt', 'crypt']; // by zone index
   const MAT_WHERE = { hive: 'Hive Caverns', ember: 'Ember Wastes', ice: 'Frozen Abyss', crypt: 'Cursed Crypt' };
   const WEAPON_MAT = { dagger: 'ember', claws: 'hive', katana: 'ice', scythe: 'crypt', staff: 'hive', frost: 'ice', storm: 'crypt', void: 'crypt', spear: 'ice', hammer: 'ember', greatsword: 'ember', gauntlets: 'hive', bow: 'hive', crossbow: 'crypt', longbow: 'ice', chakram: 'ember' };
-  const RECIPES = [null, { lv: 8, gold: 900, core: 6, rare: 3, epic: 0, star: 0 }, { lv: 16, gold: 3500, core: 10, rare: 7, epic: 1, star: 0 }, { lv: 27, gold: 11000, core: 16, rare: 14, epic: 3, star: 0 }, { lv: 40, gold: 30000, core: 24, rare: 25, epic: 6, star: 1 }];
-  const X_LEVEL = 48;
+  const RECIPES = [null, { lv: 6, gold: 700, core: 4, rare: 2, epic: 0, star: 0 }, { lv: 13, gold: 2600, core: 7, rare: 5, epic: 1, star: 0 }, { lv: 23, gold: 8500, core: 12, rare: 10, epic: 2, star: 0 }, { lv: 35, gold: 23000, core: 18, rare: 18, epic: 4, star: 1 }];
+  const X_LEVEL = 42;
   if (!save.mats || typeof save.mats !== 'object') save.mats = {};
   const matN = (k) => save.mats[k] || 0;
   const coreKey = (lv) => 'c' + (lv <= 3 ? 0 : lv <= 7 ? 1 : lv <= 12 ? 2 : 3);
@@ -2917,6 +2917,8 @@
   function setEm(e, hex) { for (const m of e.mats) m.emissive.setHex(hex); }
 
   const HP_BASE = 1.35, DMG_BASE = 1.3;
+  // the first Rifts are much gentler; the discount shrinks until Rift 10, then stays small
+  const easeAt = (lv) => Math.min(1, (lv - 1) / 9), easeHp = (lv) => 0.6 + 0.25 * easeAt(lv), easeDmg = (lv) => 0.45 + 0.35 * easeAt(lv);
   function spawnEnemy(type, at, elite) {
     const def = MONSTERS[type];
     const b = buildMonster(type);
@@ -2930,7 +2932,7 @@
     scene.add(b.g);
     const lv = run.level;
     const zn = run.zone || 0;
-    const hpS = HP_BASE * (1 + 0.42 * (lv - 1) + 0.055 * (lv - 1) * (lv - 1)) * (1 + 0.3 * zn), dmgS = DMG_BASE * (1 + 0.24 * (lv - 1) + 0.012 * (lv - 1) * (lv - 1)) * (1 + 0.12 * zn);
+    const hpS = HP_BASE * (1 + 0.42 * (lv - 1) + 0.055 * (lv - 1) * (lv - 1)) * (1 + 0.3 * zn) * (run.mission ? 1 : easeHp(lv)), dmgS = (run.mission ? 1 : easeDmg(lv)) * DMG_BASE * (1 + 0.24 * (lv - 1) + 0.012 * (lv - 1) * (lv - 1)) * (1 + 0.12 * zn);
     const mission = !!run.mission;
     let maxHp = def.hp * hpS;
     if (def.boss && mission) maxHp *= 2.5;
@@ -3057,6 +3059,7 @@
     let dmgIn = d;
     if (P.block) { dmgIn = d * 0.25; popup(P.pos, 'Block', '#93c5fd'); }
     if (P.fort > 0) dmgIn *= P.fortMul;
+    if (WEAPONS[eqId()] && WEAPONS[eqId()].base === 'dagger') dmgIn *= 0.65; // assassins fight up close without a shield
     dmgIn *= 1 - toughness();
     const amount = Math.max(1, Math.round(dmgIn));
     P.hp -= amount;
@@ -4112,7 +4115,7 @@
     setWorld('arena');
     P.pos.set(0, 0, 0);
     P.face = 0;
-    P.hp = s.maxHp; P.mp = s.maxMp;
+    P.hp = s.maxHp; P.mp = s.maxMp; if (!save.hpPot) save.hpPot = 1; // never start a Rift without a health potion
     P.atkCd = 0; P.swing = 0; P.dodgeT = 0; P.dodgeCd = 0; P.invuln = 0; P.cd1 = 0; P.cd2 = 0; P.fort = 0; P.ult = 0; P.cdS = 0; P.flurry = null; P.barrage = null; P.buf = { haste: 0, power: 0, fury: 0, rapid: 0, stacks: 0, stackT: 0 };
     WAVES = mission ? [5, 7, 9] : ZONE_WAVES[0].slice();
     run = { level, mission: mission || null, wave: 0, delay: 1.2, earned: 0, kills: 0, over: false, found: [], zone: 0, order: mission ? [3] : riftZones(level) };
@@ -4160,7 +4163,7 @@
     run.delay = 3.5;
     applyTheme(run.theme);
     const st = stats();
-    P.hp = Math.min(st.maxHp, P.hp + st.maxHp * 0.2);
+    P.hp = Math.min(st.maxHp, P.hp + st.maxHp * 0.4);
     P.mp = st.maxMp;
     P.burnT = 0; P.chill = 0;
     P.pos.set(0, 0, 0);
@@ -4192,7 +4195,7 @@
       xWeapon = WEAPONS[run.mission].names[5];
       setWeaponModel();
     }
-    if (!win) { run.lost = Math.floor(run.earned / 2); save.gold = Math.max(0, save.gold - run.lost); }
+    if (!win) { run.lost = Math.floor(run.earned / 4); save.gold = Math.max(0, save.gold - run.lost); }
     if (win) {
       const it = rollItem('rift', run.level);
       addItem(it);
