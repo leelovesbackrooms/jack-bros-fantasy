@@ -70,6 +70,9 @@
   .wcard { background: #201849; border: 1px solid #6d5bd0; border-radius: 10px; padding: 12px; }
   .wcard h3 { margin: 0 0 4px; font-size: 16px; }
   .wcard p { margin: 0 0 8px; font-size: 12.5px; opacity: .75; line-height: 1.5; }
+  .shopTabs { display: flex; gap: 8px; margin: 4px 0 10px; } .shopTabs button { flex: 1; margin: 0; padding: 9px 8px; background: transparent; border: 1px solid #6d5bd0; color: #d9d2ff; font-size: 14px; } .shopTabs button.on { background: #6d3fd0; color: #fff; }
+  .mktTop { padding: 10px 12px; background: rgba(109,63,208,.18); border-radius: 8px; font-size: 14px; line-height: 1.5; } .mktTop .desc { opacity: .8; font-size: 13px; }
+  .mktRow { align-items: center !important; } .mktRow.locked { opacity: .55; } .mktRow button { min-width: 118px; } .needTag { font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #fde68a; color: #2a1a05; margin-left: 4px; }
   .shopHead { margin: 16px 0 2px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #a78bfa; }
   .btnrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .item button, .wcard button { margin: 0; }
@@ -410,7 +413,7 @@
 
 <div id="shop" class="overlay hidden">
   <div class="panel">
-    <h2>Vanguard Shop</h2>
+    <h2 id="shopTitle">Vanguard Shop</h2>
     <div class="goldline" id="shopGold"></div>
     <div id="shopList"></div>
     <button id="closeShop">Close</button>
@@ -656,6 +659,35 @@
       if (Math.random() < ((last ? 0.25 : 0.14) + 0.03 * miss) * luck) { save.miss[th] = 0; gainMat(th + '2', 1, pos); } else save.miss[th] = miss + 1;
       if (last && run.level >= 10 && Math.random() < 0.08 * luck) gainMat('star', 1, pos);
     } else if (Math.random() < (e.elite ? 0.22 : 0.012) * luck) gainMat(th + '1', 1, pos);
+  }
+  // ---------- Material market ----------
+  // price, stock per restock, and the Rift you must have reached; restocks each time you clear a Rift
+  const MARKET = { c0: [110, 4, 1], c1: [240, 4, 4], c2: [480, 4, 8], c3: [900, 4, 13], hive1: [300, 2, 1], ember1: [300, 2, 1], ice1: [300, 2, 1], crypt1: [300, 2, 1], hive2: [2400, 1, 6], ember2: [2400, 1, 6], ice2: [2400, 1, 6], crypt2: [2400, 1, 6], star: [15000, 1, 13] };
+  const mktLeft = (k) => MARKET[k][1] - ((save.mkt && save.mkt[k]) || 0);
+  function mktNeed() { // what the equipped weapon still needs for its next rank
+    const rk = weaponRank(save.equipped), out = {}; if (!save.equipped || rk >= 4) return out;
+    for (const n of recipe(save.equipped, rk + 1).need) { const k = n[1] - matN(n[0]); if (k > 0) out[n[0]] = k; } return out;
+  }
+  function buyMat(k) {
+    const m = MARKET[k]; if (save.gold < m[0] || mktLeft(k) < 1 || save.rift < m[2]) return;
+    save.gold -= m[0]; save.mkt = save.mkt || {}; save.mkt[k] = (save.mkt[k] || 0) + 1; save.mats[k] = matN(k) + 1;
+    persist(); const p = $('shop').firstElementChild, y = p.scrollTop; renderShop(); p.scrollTop = y;
+  }
+  function renderMarket(list) {
+    const need = mktNeed(), names = Object.keys(need), w = WEAPONS[save.equipped], rk = weaponRank(save.equipped), top = document.createElement('div');
+    top.className = 'mktTop';
+    top.innerHTML = '<span class="desc">New stock arrives every time you clear a Rift.</span>' + (w && rk < 4 ? '<div>' + (names.length ? 'Your ' + w.names[rk] + ' still needs, for ' + RANKS[rk + 1] + '-Rank:' : 'You have every material to forge ' + w.names[rk + 1] + '.') + '</div>' + (names.length ? '<div class="recipe">' + names.map((k) => matTag(k, need[k])).join('') + '</div>' : '') : '');
+    list.appendChild(top);
+    for (const g of [['Rift Cores', ['c0', 'c1', 'c2', 'c3']], ['Rare materials', ['hive1', 'ember1', 'ice1', 'crypt1']], ['Epic materials', ['hive2', 'ember2', 'ice2', 'crypt2']], ['Mythic', ['star']]]) {
+      const h = document.createElement('div'); h.className = 'shopHead'; h.textContent = g[0]; list.appendChild(h);
+      for (const k of g[1]) {
+        const m = MARKET[k], left = mktLeft(k), locked = save.rift < m[2], row = document.createElement('div'), info = document.createElement('div'), b = document.createElement('button');
+        row.className = 'item mktRow' + (locked ? ' locked' : ''); row.dataset.k = k;
+        info.innerHTML = '<div class="name" style="color:' + MAT_COL[MATS[k][1]] + '">' + MATS[k][0] + (need[k] ? ' <span class="needTag">Need ' + need[k] + '</span>' : '') + '</div><div class="meta">You have ' + matN(k) + (locked ? '' : ' \u00b7 ' + left + ' in stock') + '</div>';
+        b.textContent = locked ? 'Reach Rift ' + m[2] : left < 1 ? 'Sold out' : 'Buy (' + m[0] + 'g)'; b.disabled = locked || left < 1 || save.gold < m[0];
+        b.addEventListener('click', () => buyMat(k)); row.appendChild(info); row.appendChild(b); list.appendChild(row);
+      }
+    }
   }
   // ---------- Elite enemies ----------
   const ELITES = [['Swift', 0x7dd3fc, { speed: 1.35 }], ['Ironclad', 0xcbd5e1, { armor: 0.25 }], ['Raging', 0xff5a4a, { dmg: 1.35 }], ['Vampiric', 0xe05cff, { vamp: 1 }]];
@@ -1621,6 +1653,21 @@
   shopLight.position.set(SHOP_POS.x, 4.5, SHOP_POS.z + 2);
   hqGroup.add(shopLight);
 
+  // Material market stall: crates of glowing materials, facing the middle of the hall
+  const MKT_POS = { x: 9.4, z: 0.6 };
+  (() => {
+    const g = new THREE.Group(), box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), litMat({ color: c })); m.position.set(x, y, z); g.add(m); return m; };
+    box(4, 1.1, 1.3, 0x4a3560, 0, 0.55, 0); box(4.4, 0.14, 1.7, 0x8a6bb8, 0, 1.17, 0);
+    for (const x of [-2.1, 2.1]) { box(0.2, 3.9, 0.2, 0x35264a, x, 1.95, 0.7); box(0.2, 3.9, 0.2, 0x35264a, x, 1.95, -1.1); }
+    for (let i = 0; i < 6; i++) { const a = box(0.8, 0.12, 2.5, i % 2 ? 0xe9e2ff : 0x6d3fd0, -2 + i * 0.8, 3.95, -0.2); a.rotation.x = 0.16; }
+    [[-1.5, 0xcbd5e1], [-0.75, 0x86efac], [0, 0xff8a3c], [0.75, 0x7dd3fc], [1.5, 0xc084fc]].forEach((c) => { box(0.6, 0.26, 0.7, 0x6b4a2a, c[0], 1.36, 0.2); for (let j = 0; j < 3; j++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.17), litMat({ color: c[1], emissive: c[1], emissiveIntensity: 0.55 })); m.position.set(c[0] - 0.16 + j * 0.16, 1.58 + (j % 2) * 0.1, 0.12 + (j % 2) * 0.16); m.rotation.y = j; g.add(m); } });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.52, 1.5, 14), litMat({ color: 0x5b2f8f })); body.position.set(0, 0.95, -0.95); g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 14), litMat({ color: 0x9a6a48 })); head.position.set(0, 1.95, -0.95); g.add(head);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.62, 16), litMat({ color: 0xd9a521 })); hat.position.set(0, 2.4, -0.95); g.add(hat);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: labelTexture('MARKET', '#e9d5ff', '#2a1245') })); sign.position.set(0, 4.75, 1.05); g.add(sign);
+    g.position.set(MKT_POS.x, 0, MKT_POS.z); g.rotation.y = -Math.PI / 2; hqGroup.add(g);
+  })();
+
   // Rift map table
   const MAP_POS = { x: 8, z: -7 };
   const tableBase = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 1, 16), litMat({ color: 0x334155 }));
@@ -1654,11 +1701,13 @@
   hqGroup.add(gateLight);
 
   const OBSTACLES = [
+    { x: MKT_POS.x, z: MKT_POS.z - 1.3, r: 1.1 }, { x: MKT_POS.x, z: MKT_POS.z, r: 1.1 }, { x: MKT_POS.x, z: MKT_POS.z + 1.3, r: 1.1 },
     { x: SHOP_POS.x, z: SHOP_POS.z, r: 2.4 },
     { x: MAP_POS.x, z: MAP_POS.z, r: 1.9 }
   ];
   const INTERACTS = [
     { id: 'shop', x: SHOP_POS.x, z: SHOP_POS.z, range: 5, text: 'Press E \u2014 Vanguard Shop' },
+    { id: 'market', x: MKT_POS.x, z: MKT_POS.z, range: 3.9, text: 'Press E \u2014 Material Market' },
     { id: 'map', x: MAP_POS.x, z: MAP_POS.z, range: 4.4, text: 'Press E \u2014 Rift Map' },
     { id: 'marr', x: 3.4, z: -4.6, range: 2.6, text: 'Press E \u2014 Talk to Commander Marr' },
     { id: 'wren', x: -9.6, z: 1.2, range: 2.8, text: 'Press E \u2014 Archivist Wren: journal' }
@@ -2703,7 +2752,7 @@
   const rebirthMult = () => 1 + 0.1 * rebirths();
   const canRebirth = () => save.lv >= REBIRTH_LV || !!(save.story && save.story.end);
   function resetSave(keepRb) { // everything back to the start; graphics settings are stored separately
-    const f = { gold: 0, hpLv: 0, mpLv: 0, atkLv: 0, spdLv: 0, hpPot: 1, mpPot: 1, rift: 1, weapons: {}, equipped: null, items: [], equip: { armor: null, trinket: null, boots: null }, xm: {}, xmNotified: {}, nextId: 1, ver: 2, lv: 1, xp: 0, sp: 0, st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, miss: {}, story: { seen: {}, end: '' }, rescue: null, rb: keepRb };
+    const f = { gold: 0, hpLv: 0, mpLv: 0, atkLv: 0, spdLv: 0, hpPot: 1, mpPot: 1, rift: 1, weapons: {}, equipped: null, items: [], equip: { armor: null, trinket: null, boots: null }, xm: {}, xmNotified: {}, nextId: 1, ver: 2, lv: 1, xp: 0, sp: 0, st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, mkt: {}, miss: {}, story: { seen: {}, end: '' }, rescue: null, rb: keepRb };
     for (const k of Object.keys(save)) delete save[k]; Object.assign(save, f); persist();
     for (let i = folk.length - 1; i >= 0; i--) if (folk[i].userData.rec) { hqGroup.remove(folk[i]); folk.splice(i, 1); }
     for (let i = INTERACTS.length - 1; i >= 0; i--) if (INTERACTS[i].id.indexOf('rec') === 0) INTERACTS.splice(i, 1);
@@ -4067,6 +4116,7 @@
   function interact() {
     if (!hqNear) return;
     if (hqNear.id === 'shop') openShop();
+    else if (hqNear.id === 'market') openShop('market');
     else if (hqNear.id === 'map') openMap();
     else if (hqNear.id === 'marr') talkMarr();
     else if (hqNear.id === 'wren') openJournal();
@@ -4097,7 +4147,7 @@
     const p = $('prompt');
     const ti = $('tInteract');
     ti.classList.toggle('hidden', !(hqNear && !paused));
-    if (hqNear) ti.textContent = hqNear.id === 'shop' ? 'Shop' : 'Rift Map';
+    if (hqNear) ti.textContent = { shop: 'Shop', market: 'Market', map: 'Rift Map', wren: 'Journal' }[hqNear.id] || 'Talk';
     if (hqNear && !paused) {
       p.textContent = hqNear.text;
       p.classList.remove('hidden');
@@ -4189,6 +4239,7 @@
     let xWeapon = null;
     if (win && run.rescue) finishRescue();
     if (win && !run.mission && !run.rescue && run.level === save.rift) { save.rift++; unlocked = true; }
+    if (win) save.mkt = {}; // the market restocks
     if (win && run.mission) {
       save.weapons[run.mission] = 6;
       save.xm[run.mission] = 'done';
@@ -4277,8 +4328,9 @@
 
   let shopWasPaused = false;
 
-  function openShop() {
-    shopCls = null;
+  let shopTab = 'forge';
+  function openShop(tab) {
+    shopCls = null; shopTab = tab === 'market' ? 'market' : 'forge';
     if (mode !== 'hq' && mode !== 'run') return;
     if (isOpen('shop') || isOpen('mapOv')) return;
     shopWasPaused = paused;
@@ -4309,6 +4361,10 @@
     $('shopGold').textContent = 'Gold: ' + save.gold;
     const list = $('shopList');
     list.innerHTML = '';
+    const tabs = document.createElement('div'); tabs.className = 'shopTabs';
+    for (const t of [['forge', 'Potions and forge'], ['market', 'Material market']]) { const b = document.createElement('button'); b.textContent = t[1]; b.id = 'tab_' + t[0]; b.className = shopTab === t[0] ? 'on' : ''; b.setAttribute('aria-pressed', shopTab === t[0]); b.addEventListener('click', () => { shopTab = t[0]; renderShop(); $('shop').firstElementChild.scrollTop = 0; }); tabs.appendChild(b); }
+    list.appendChild(tabs); $('shopTitle').textContent = shopTab === 'market' ? 'Material Market' : 'Vanguard Shop';
+    if (shopTab === 'market') { renderMarket(list); return; }
     for (const it of SHOP.filter((x) => x.type === 'item')) {
       const row = document.createElement('div');
       row.className = 'item';
@@ -4333,7 +4389,7 @@
     head.textContent = 'Crafting materials';
     list.appendChild(head);
     const bag = document.createElement('div'), got = Object.keys(MATS).filter((k) => matN(k)); bag.className = 'recipe';
-    bag.innerHTML = got.length ? got.map((k) => matTag(k, matN(k))).join('') : '<span class="desc">None yet. Guardians drop Rift Cores. Elites and guardians can drop rare materials from their zone.</span>';
+    bag.innerHTML = got.length ? got.map((k) => matTag(k, matN(k))).join('') : '<span class="desc">None yet. You can buy some in the Material market. Guardians drop Rift Cores. Elites and guardians can drop rare materials from their zone.</span>';
     list.appendChild(bag);
     const head2 = document.createElement('div'); head2.className = 'shopHead'; head2.textContent = 'Weapon forge (each rank has its own signature attack)'; list.appendChild(head2);
     if (!shopCls) shopCls = clsKey();
@@ -5102,7 +5158,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   applyGfx(false);
