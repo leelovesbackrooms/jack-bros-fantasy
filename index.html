@@ -73,6 +73,8 @@
   #streak { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); font-size: 14px; color: #ffd0c2; text-align: center; pointer-events: none; text-shadow: 0 1px 4px #000; z-index: 4; } #streak b { color: #ff8a5c; font-size: 17px; } #streak.max b { color: #fde047; } #streak i { display: block; height: 4px; margin-top: 4px; background: rgba(0,0,0,.5); border-radius: 2px; overflow: hidden; } #streak u { display: block; height: 100%; background: #ff8a5c; } #streak.max u { background: #fde047; } body.touch #streak { font-size: 12px; top: 62px; }
   #sk5.ready, #tsk5.ready { border-color: #ff8a94; color: #ffd0d4; box-shadow: 0 0 14px rgba(255,60,80,.55); } #tsk5 { right: 172px; bottom: 190px; } @media (max-width: 760px), (max-height: 520px) { #tsk5 { right: 158px; bottom: 170px; } }
   .xbtn.raid { background: #7a0f1c; border: 1px solid #ff5a66; color: #ffe3e5; }
+  .mapPg { position: absolute; top: 10px; margin: 0; padding: 6px 12px; font-size: 13px; background: rgba(14,10,32,.85); border: 1px solid #6d5bd0; z-index: 2; } .mapPg.lt { left: 12px; } .mapPg.rt { right: 12px; }
+  #codeForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #2c2452; font-size: 14px; } #codeForm button { margin: 0; padding: 9px 16px; } #codeIn { width: 150px; padding: 9px 10px; font: inherit; font-size: 16px; letter-spacing: 1px; color: #fff; background: #0e0a20; border: 1px solid #6d5bd0; border-radius: 8px; } #codeIn:focus { outline: 2px solid #a78bfa; } #codeMsg { color: #fde68a; }
   .shopTabs { display: flex; gap: 8px; margin: 4px 0 10px; } .shopTabs button { flex: 1; margin: 0; padding: 9px 8px; background: transparent; border: 1px solid #6d5bd0; color: #d9d2ff; font-size: 14px; } .shopTabs button.on { background: #6d3fd0; color: #fff; }
   .mktTop { padding: 10px 12px; background: rgba(109,63,208,.18); border-radius: 8px; font-size: 14px; line-height: 1.5; } .mktTop .desc { opacity: .8; font-size: 13px; }
   .mktRow { align-items: center !important; } .mktRow.locked { opacity: .55; } .mktRow button { min-width: 118px; } .needTag { font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #fde68a; color: #2a1a05; margin-left: 4px; }
@@ -356,8 +358,8 @@
 
 <div id="pick" class="overlay hidden">
   <div class="panel wide">
-    <h2>Choose your starting weapon</h2>
-    <p class="sub">Your weapon decides your class and how you fight. You can buy the others later and switch any time.</p>
+    <h2 id="pickTitle">Choose your starting weapon</h2>
+    <p class="sub" id="pickSub">Your weapon decides your class and how you fight. You can buy the others later and switch any time.</p>
     <div id="pickTabs"></div>
     <div class="wgrid" id="pickGrid"></div>
   </div>
@@ -389,6 +391,7 @@
     <div class="bar xp"><div id="stXp"></div></div>
     <div id="stPoints" aria-live="polite"></div>
     <div id="stList"></div>
+    <form id="codeForm"><label for="codeIn">Code</label><input id="codeIn" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button type="submit" class="ghost">Enter</button><span id="codeMsg" role="status"></span></form>
     <div style="margin-top:14px"><button id="stClose">Done</button><button id="stReset" class="ghost"></button><button id="stRebirth" class="ghost"></button></div>
   </div>
 </div>
@@ -625,7 +628,37 @@
     if (document.exitPointerLock) document.exitPointerLock();
     renderStatus(); $('status').classList.remove('hidden');
   }
-  function closeStatus() { $('status').classList.add('hidden'); paused = stWasPaused; }
+  // ---------- Codes: typed in the Status window ----------
+  function enterCode(text) { // capitals matter; works once until you start over
+    const msg = (t) => { $('codeMsg').textContent = t; };
+    if (text !== 'JBLVOB') { msg(text ? 'That code does not work.' : ''); return; }
+    if (mode !== 'hq') { msg('Go back to headquarters to use a code.'); return; }
+    if (save.code === 2) { msg('You already used this code.'); return; }
+    if (!save.code) {
+      save.code = 1;
+      if (save.lv < 30) { save.sp += POINTS_PER_LEVEL * (30 - save.lv); save.lv = 30; save.xp = 0; }
+      save.rift = Math.max(save.rift, 11);
+      ['intro', 'b4', 'b8', 'c2', 'c3'].forEach((k) => { save.story.seen[k] = 1; }); for (let i = 1; i <= 10; i++) save.story.seen['p' + i] = 1; // still readable in the journal
+      persist();
+    }
+    msg(''); closeStatus(); updateObjective(); openCodePick();
+  }
+  function openCodePick() {
+    paused = true; if (document.exitPointerLock) document.exitPointerLock();
+    const grid = $('pickGrid'), tabs = $('pickTabs'), t0 = $('pickTitle').textContent, s0 = $('pickSub').textContent; let cls = clsKey();
+    $('pickTitle').textContent = 'Choose your B-Rank weapon'; $('pickSub').textContent = 'You are level 30 now, and Rifts 1 to 10 are cleared.';
+    const draw = () => {
+      tabs.innerHTML = ''; grid.innerHTML = ''; tabs.appendChild(classTabs(cls, (c) => { cls = c; draw(); }));
+      for (const id of lineIds(cls)) {
+        const w = WEAPONS[id], card = document.createElement('div'), b = document.createElement('button'); card.className = 'wcard'; card.style.borderColor = hex2css(w.col);
+        card.innerHTML = '<h3>' + w.names[3] + '</h3><div class="cls">' + w.type + ', B-Rank</div><p>' + w.desc + '</p><p>' + sigText(id, 3) + '</p>'; b.textContent = 'Take ' + w.names[3];
+        b.addEventListener('click', () => { save.weapons[id] = Math.max(save.weapons[id] || 0, 4); save.equipped = id; save.code = 2; setWeaponModel(); persist(); $('pick').classList.add('hidden'); $('pickTitle').textContent = t0; $('pickSub').textContent = s0; paused = false; banner(w.names[3] + ' is yours'); playPending(); });
+        card.appendChild(b); grid.appendChild(card);
+      }
+    };
+    draw(); $('pick').classList.remove('hidden');
+  }
+  function closeStatus() { $('codeIn').blur(); $('codeIn').value = ''; $('codeMsg').textContent = ''; $('status').classList.add('hidden'); paused = stWasPaused; }
   const toggleStatus = () => { if (isOpen('status')) closeStatus(); else openStatus(); };
   function updateLevelHud() {
     const need = xpNeed(save.lv);
@@ -3035,6 +3068,7 @@
   const canRebirth = () => save.lv >= REBIRTH_LV || !!(save.story && save.story.end);
   function resetSave(keepRb) { // everything back to the start; graphics settings are stored separately
     const f = { gold: 0, hpLv: 0, mpLv: 0, atkLv: 0, spdLv: 0, hpPot: 1, mpPot: 1, rift: 1, weapons: {}, equipped: null, items: [], equip: { armor: null, trinket: null, boots: null }, xm: {}, xmNotified: {}, nextId: 1, ver: 2, lv: 1, xp: 0, sp: 0, st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, mkt: {}, miss: {}, story: { seen: {}, end: '' }, rescue: null, rb: keepRb };
+    if (keepRb && save.code) f.code = save.code;
     for (const k of Object.keys(save)) delete save[k]; Object.assign(save, f); persist();
     for (let i = folk.length - 1; i >= 0; i--) if (folk[i].userData.rec) { hqGroup.remove(folk[i]); folk.splice(i, 1); }
     for (let i = INTERACTS.length - 1; i >= 0; i--) if (INTERACTS[i].id.indexOf('rec') === 0) INTERACTS.splice(i, 1);
@@ -4827,7 +4861,7 @@
     if (isOpen('shop') || isOpen('mapOv')) return;
     paused = true;
     if (document.exitPointerLock) document.exitPointerLock();
-    mapSel = raidBlocks(save.rift) ? 'Q' : rescueOpen() && save.rift === RESCUE_AT ? 'R' : save.rift;
+    mapFrom = null; mapSel = raidBlocks(save.rift) ? 'Q' : rescueOpen() && save.rift === RESCUE_AT ? 'R' : save.rift;
     renderMap();
     $('mapOv').classList.remove('hidden');
   }
@@ -4835,11 +4869,13 @@
     $('mapOv').classList.add('hidden');
     paused = false;
   }
+  let mapFrom = null;
+  function mapPage(d) { const home = Math.max(1, save.rift - 5), at = mapFrom === null ? home : mapFrom; mapFrom = Math.max(1, Math.min(home, at + d)); mapSel = d < 0 ? mapFrom : Math.min(save.rift, mapFrom + 9); if (raidBlocks(mapSel) || (mapSel === RESCUE_AT && rescueOpen() && save.rift === RESCUE_AT)) mapSel = Math.max(1, mapSel - 1); renderMap(); }
   function renderMap() {
     const board = $('mapBoard');
     board.innerHTML = '';
     const N = 10;
-    const start = Math.max(1, save.rift - 5);
+    const home = Math.max(1, save.rift - 5), start = mapFrom === null ? home : mapFrom;
     const pts = [];
     for (let i = 0; i < N; i++) {
       if (i < 5) pts.push({ x: 8 + i * 21, y: 26 + (i % 2) * 16 });
@@ -4859,6 +4895,7 @@
     line.setAttribute('vector-effect', 'non-scaling-stroke');
     svg.appendChild(line);
     board.appendChild(svg);
+    for (const q of [[-10, 'Earlier Rifts', start > 1], [10, 'Later Rifts', start < home]]) if (q[2]) { const a = document.createElement('button'); a.className = 'mapPg ' + (q[0] < 0 ? 'lt' : 'rt'); a.textContent = q[0] < 0 ? '\u2039 Earlier Rifts' : 'Later Rifts \u203a'; a.addEventListener('click', () => mapPage(q[0])); board.appendChild(a); }
 
     for (let i = 0; i < N; i++) {
       const level = start + i;
@@ -5427,6 +5464,8 @@
   }
   function closeGfx() { $('gfx').classList.add('hidden'); paused = gfxWasPaused; }
   let wipeArm = 0;
+  $('codeForm').addEventListener('submit', (e) => { e.preventDefault(); enterCode($('codeIn').value.trim()); });
+  for (const t of ['keydown', 'keyup']) $('codeIn').addEventListener(t, (e) => { if (e.code !== 'Escape') e.stopPropagation(); }); // letters must not trigger game keys
   $('wipeBtn').addEventListener('click', () => { if (!wipeArm) { wipeArm = 1; $('wipeBtn').textContent = 'Press again to erase all progress'; setTimeout(() => { wipeArm = 0; if ($('wipeBtn').textContent.indexOf('Press') === 0) $('wipeBtn').textContent = 'Start over'; }, 4000); return; } resetSave(0); wipeArm = 0; $('wipeBtn').textContent = 'Everything was reset'; });
   $('statBtn').addEventListener('click', toggleStatus); $('stRebirth').addEventListener('click', askRebirth); $('rbYes').addEventListener('click', doRebirth); $('rbNo').addEventListener('click', () => { $('rebirth').classList.add('hidden'); paused = false; });
   $('stClose').addEventListener('click', closeStatus);
