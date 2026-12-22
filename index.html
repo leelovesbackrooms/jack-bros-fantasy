@@ -418,7 +418,7 @@
   <div class="panel">
     <h2>Rebirth</h2>
     <p id="rbNow" style="line-height:1.6"></p>
-    <ul><li><b>You lose:</b> levels, stat points, gold, weapons, gear, materials and story progress.</li><li><b>You keep:</b> your rebirth bonus and graphics settings.</li><li>You choose a new starting weapon, so you can try another class.</li></ul>
+    <ul><li><b>You lose:</b> levels, stat points, gold, weapons, gear, materials and story progress.</li><li><b>You keep:</b> your rebirth bonus, graphics settings, and your Gravecall army (it answers again once you beat Corvane).</li><li>You choose a new starting weapon, so you can try another class.</li></ul>
     <div><button id="rbYes">Be reborn</button><button id="rbNo" class="ghost">Not yet</button></div>
   </div>
 </div>
@@ -577,7 +577,7 @@
   };
   function gainXp(n) {
     if (save.lv >= MAX_LEVEL) return;
-    n = Math.round(n * (1 + 0.2 * (save.rb || 0)));
+    n = Math.round(n * (1 + 0.2 * (save.rb || 0)) * (save.story.nell === 'home' ? 1.1 : 1) * (run && !run.mission && !run.raid && !run.rescue && run.level > STORY_END ? 1.25 : 1));
     save.xp += n; run.xp = (run.xp || 0) + n;
     let up = 0;
     while (save.lv < MAX_LEVEL && save.xp >= xpNeed(save.lv)) { save.xp -= xpNeed(save.lv); save.lv++; save.sp += POINTS_PER_LEVEL; up++; }
@@ -680,7 +680,7 @@
     star: ['Ascendant Star', 4]
   };
   const MAT_COL = { 1: '#cbd5e1', 2: '#7dd3fc', 3: '#d8a4ff', 4: '#fde047' }, MAT_TIER = { 1: 'Common', 2: 'Rare', 3: 'Epic', 4: 'Mythic' };
-  const MAT_THEME = ['hive', 'ember', 'ice', 'hive', 'crypt', 'crypt', 'crypt', 'crypt', 'hive']; // by zone index
+  const MAT_THEME = ['hive', 'ember', 'ice', 'hive', 'crypt', 'crypt', 'crypt', 'crypt', 'hive', 'ember']; // by zone index
   const MAT_WHERE = { hive: 'Hive Caverns', ember: 'Ember Wastes', ice: 'Frozen Abyss', crypt: 'Cursed Crypt' };
   const WEAPON_MAT = { dagger: 'ember', claws: 'hive', katana: 'ice', scythe: 'crypt', staff: 'hive', frost: 'ice', storm: 'crypt', void: 'crypt', spear: 'ice', hammer: 'ember', greatsword: 'ember', gauntlets: 'hive', bow: 'hive', crossbow: 'crypt', longbow: 'ice', chakram: 'ember' };
   const RECIPES = [null, { lv: 6, gold: 700, core: 4, rare: 2, epic: 0, star: 0 }, { lv: 13, gold: 2600, core: 7, rare: 5, epic: 1, star: 0 }, { lv: 23, gold: 8500, core: 12, rare: 10, epic: 2, star: 0 }, { lv: 35, gold: 23000, core: 18, rare: 18, epic: 4, star: 1 }];
@@ -1155,7 +1155,8 @@
     door: { cells: 5, g1: 0x201c14, g2: 0x3a3324, crack: 0xffa820, crackW: 0.09, crackAmt: 1.0, patch: 0x3f3a20, patchAmt: 0.4, top: 0x040302, hor: 0x3a2808, neb: 0x7a4e0a, neb2: 0x12301f, star: 1.0, rimL: 0xffd98a, hemi: 0xf0dcb0, low: 0x282010, sunI: 1.0, hemiI: 0.5, mote: 0xffe08a, motion: 'rise', far: 0x53486e, glowFar: 0xffd76a },
     nest: { cells: 9, g1: 0x3a1a30, g2: 0x5e2c4c, crack: 0xf43f8e, crackW: 0.11, crackAmt: 1.0, patch: 0x5a2230, patchAmt: 0.5, top: 0x10030c, hor: 0x561537, neb: 0x9d174d, neb2: 0x581c87, star: 0.5, rimL: 0xff8ad0, hemi: 0xf0a0d0, low: 0x3c1230, sunI: 0.95, hemiI: 0.55, mote: 0xff9ad8, motion: 'drift', far: 0x4a1a3a, glowFar: 0xf472b6 }
   };
-  const LOOK_KEYS = ['hive', 'ember', 'ice', 'nest', 'crypt', 'throne', 'crimson', 'vigil', 'door'];
+  LOOKS.lamps = { cells: 11, g1: 0x23283a, g2: 0x3b4258, crack: 0xffb84a, crackW: 0.03, crackAmt: 0.55, patch: 0x4a4434, patchAmt: 0.35, top: 0x02040e, hor: 0x1d2748, neb: 0x24346e, neb2: 0x5a3c14, star: 1.0, rimL: 0xffd08a, hemi: 0xaab8ec, low: 0x2a2620, sunI: 0.8, hemiI: 0.5, mote: 0xffd890, motion: 'rise', far: 0x30364e, glowFar: 0xffc45a };
+  const LOOK_KEYS = ['hive', 'ember', 'ice', 'nest', 'crypt', 'throne', 'crimson', 'vigil', 'door', 'lamps'];
   const hemi = new THREE.HemisphereLight(0x9a8cff, 0x2a1c44, 0.6);
   scene.add(hemi);
   scene.add(sky);
@@ -1300,7 +1301,7 @@
     rimMat.color.setHex(t.rim); barrierMat.color.setHex(t.rim);
     ringMats.forEach((m) => m.color.setHex(t.rim));
     centerMat.color.setHex(t.rim);
-    buildScenery(key, L);
+    buildScenery(key, L); if (applyTheme.street) applyTheme.street(i === 9);
   }
   (function () { // far floor: match the arena tile size
     const uv = farGround.geometry.attributes.uv, k = 118 / ARENA;
@@ -2367,15 +2368,18 @@
     { from: 5, to: 8, name: 'Embers of the Old War', law: 'Elite monsters appear more often.' },
     { from: 9, to: 12, name: 'The Pale Coil', law: 'Every monster is faster.' },
     { from: 13, to: 16, name: 'The Healer and the Vanguard', law: 'Guardians arrive with elite escorts.' },
-    { from: 17, to: 20, name: 'The Hollow Crown', law: 'Every wave is larger and every hit is harder.' }
+    { from: 17, to: 20, name: 'The Hollow Crown', law: 'Every wave is larger and every hit is harder.' },
+    { from: 21, to: 24, name: 'Somebody Is Putting Out the Lamps', law: 'Everything down here carries light: +25% XP.' },
+    { from: 25, to: 28, name: 'The Sixth Chair', law: '' }
   ];
-  const STORY_END = 20;
-  const chapterOf = (lv) => (lv > STORY_END ? 5 : Math.floor((lv - 1) / 4));
-  const RIFT_NAMES = ['Under the Grain Stores', 'The Weeping Chapel', 'Queensroad', "The First Brood's Nest", 'Cinder Gate', 'The Sunken Forge', 'Three Bells Deep', 'The Throne of Ash', 'Harbor of Glass', 'The Quiet Lighthouse', 'White Water', 'Where the Tide Stopped', "Cassian's Trail", 'The Long Ward', 'The Last Infirmary', 'The Vanguard Who Stayed', 'The Road He Took', 'City Under the City', 'The Four Empty Chairs', 'The Hollow Throne'];
-  const riftName = (lv) => (lv <= STORY_END ? RIFT_NAMES[lv - 1] : 'Endless Rift ' + (lv - STORY_END));
+  const STORY_END = 20, STORY2_END = 28;
+  const chapterOf = (lv) => (lv > STORY2_END ? 7 : Math.floor((lv - 1) / 4));
+  const RIFT_NAMES = ['Under the Grain Stores', 'The Weeping Chapel', 'Queensroad', "The First Brood's Nest", 'Cinder Gate', 'The Sunken Forge', 'Three Bells Deep', 'The Throne of Ash', 'Harbor of Glass', 'The Quiet Lighthouse', 'White Water', 'Where the Tide Stopped', "Cassian's Trail", 'The Long Ward', 'The Last Infirmary', 'The Vanguard Who Stayed', 'The Road He Took', 'City Under the City', 'The Four Empty Chairs', 'The Hollow Throne', 'Below the Throne', 'Turned Down Low', 'The Small Scratches', 'The Last Lamp on the Left', 'The Low Shelf', 'The Measuring Wall', 'A Page in the Road', 'Home for Supper'];
+  const riftName = (lv) => (lv <= STORY2_END ? RIFT_NAMES[lv - 1] : 'Endless Rift ' + (lv - STORY2_END));
   const BOSSES = {
     4: { kind: 'queen', name: 'Vesk, the First Brood', hp: 1.15 }, 8: { kind: 'colossus', name: 'Ignar, Throne of Ash', hp: 1.35 }, 12: { kind: 'wyrm', name: 'Selhune, the Pale Coil', hp: 1.35 },
-    15: { kind: 'lich', name: 'Morrow, the Last Healer', hp: 1.3 }, 16: { kind: 'cassian', name: 'Cassian, the Hollow Vanguard', hp: 1.3 }, 20: { kind: 'king', name: 'Aurel, the Hollow King', hp: 1.5 }
+    15: { kind: 'lich', name: 'Morrow, the Last Healer', hp: 1.3 }, 16: { kind: 'cassian', name: 'Cassian, the Hollow Vanguard', hp: 1.3 }, 20: { kind: 'king', name: 'Aurel, the Hollow King', hp: 1.5 },
+    24: { kind: 'echo', name: 'The One Who Stopped', hp: 1.5 }, 28: { kind: 'nell', name: 'Nell, the First Ascendant', hp: 1.4 }
   };
   const CAST = {
     nar: ['', '#cfc7f5', ''], marr: ['Commander Marr', '#7cc4ff', 'marr'], wren: ['Archivist Wren', '#9be7a8', 'wren'], pell: ['Pell, the shopkeeper', '#fde68a', 'pell'], cass: ['Cassian Vale', '#ff9f7a', 'cass'],
@@ -2505,7 +2509,7 @@
       ['cass', 'The reader is going mad up here. My number just moved. Everyone\'s number just moved!'],
       ['king', 'Oh. Is that all it was.'],
       ['nar', 'The door closes. Aurel sleeps, and this time he does not dream. A few Rifts still wander, the way storms do after a war. People go down to meet them together.'],
-      ['nar', 'THE END. Endless Rifts are now open.']]],
+      ['nar', 'And far below the empty throne, very gently, somebody turns down a lamp.']]],
     e_wear: ['Ending: The New King', [
       ['nar', 'You put it on. It fits. Every light in the city turns, very slightly, toward you.'],
       ['king', 'I am sorry. I am so sorry. Thank you.'],
@@ -2513,7 +2517,7 @@
       ['marr', 'We are not doing this again. I am putting a stair in, down that road. There will be bread, and it will be fresh. Somebody will come every single day.'],
       ['cass', 'I will take the mornings.'],
       ['nar', 'The door holds. You are strong, and you are not alone, and most nights you do not dream at all.'],
-      ['nar', 'THE END. Endless Rifts are now open.']]]
+      ['nar', 'And far below the throne, very gently, somebody turns down a lamp.']]]
   };
   const LORE = [
     [1, 'The Sundering', 'The morning the sky tore open over Aurel. Officially the first Rift in history. The bells of the city are still rung at that hour.'],
@@ -2547,6 +2551,7 @@
     for (let i = 1; i < save.rift && i <= STORY_END; i++) { if (i < STORY_END && !seen('p' + i)) return 'p' + i; if (i === RESCUE_AT - 1 && !seen('r0')) return 'r0'; if (i % 4 === 0 && i < STORY_END && !seen('c' + (i / 4 + 1))) return 'c' + (i / 4 + 1); }
     if (rq && !rq.final && !seen(rq.k)) return rq.k;
     if (save.rift > STORY_END && !save.story.end) return 'end';
+    castAct2(); { const k = act2Pending(); if (k) return k; } if (raidN() >= 4 && save.story.nell && !seen('fin')) return 'fin';
     if (rq && rq.final && !seen(rq.k)) return rq.k; // the final battle comes after the crown
     return null;
   }
@@ -2562,11 +2567,13 @@
     if (id === 'knight') return S(body('#0d0b12') + '<path d="M22 108l24-12 14 10 14-10 24 12-8 14H30z" fill="#17131c"/><path d="M40 34l20-8 20 8 4 50-24 16-24-16z" fill="#0f0c14" stroke="#2c2430" stroke-width="1.5"/><path d="M59 40h3v44h-3zM46 58h28v3.500H46z" fill="' + c + '"/>' + [[22, 84], [30, 78], [90, 78], [98, 84]].map((q) => '<path d="M' + q[0] + ' ' + q[1] + 'h5v20h-5z" fill="#d9ccb2"/><path d="M' + (q[0] + 2.5) + ' ' + (q[1] - 11) + 'q5 8 0 11q-5-3 0-11z" fill="' + c + '"/>').join(''));
     if (id === 'ixar') return S(body('#0c1a15') + '<path d="M44 40C30 26 26 14 18 4c14 6 26 14 34 30zM76 40C90 26 94 14 102 4 88 10 76 18 68 34zM52 32c-4-10-3-18-2-26 5 7 8 15 8 24zM68 32c4-10 3-18 2-26-5 7-8 15-8 24z" fill="#8a6226"/><path d="M36 50c4-16 14-22 24-22s20 6 24 22c0 20-12 44-24 54C48 94 36 70 36 50z" fill="#173229"/><path d="M52 78l8 26 8-26-8 8z" fill="#0c1a15"/><path d="M40 50q14 2 16 16-14 2-16-16zM80 50q-14 2-16 16 14 2 16-16z" fill="' + c + '"/><path d="M50 88q-8 10 4 18M70 88q8 10-4 18" stroke="#8a6226" stroke-width="4" fill="none"/><path d="M60 34v14" stroke="' + c + '" stroke-width="2"/>');
     if (id === 'ghost') return S('<g opacity=".78">' + body('#6f8fc4') + '<path d="M39 60c0-18 9-28 21-28s21 10 21 28c0 17-10 34-21 38S39 77 39 60z" fill="#cfe2ff"/><path d="M44 74c4 22 10 34 16 38 6-4 12-16 16-38-8 8-24 8-32 0z" fill="#9fbdf0"/><path d="M38 62c-6-22 8-36 22-36s28 14 22 36c-3-12-8-18-22-18s-19 6-22 18z" fill="#9fbdf0"/>' + eyes(60, '#ffffff') + '<path d="M38 44q22-9 44 0" stroke="#ffffff" stroke-width="1.500" fill="none" opacity=".7"/></g>');
+    if (id === 'nell') return S('<circle cx="94" cy="100" r="30" fill="#ffc45a" opacity=".28"/>' + body('#3a3550') + '<path d="M30 104c6-10 16-14 30-14s24 4 30 14l-10 12H40z" fill="#8a5a2a"/>' + face('#e8c4a2') + '<path d="M35 84c-6-34 4-58 25-58s31 24 25 58l-7-4c4-16 2-28-8-34-10 6-20 6-28 2-4 10-4 22 0 32z" fill="#c9b184"/>' + eyes(60) + mouth + '<path d="M94 74v10M84 84h20l-3 26H87z" stroke="#2a2620" stroke-width="3" fill="#ffdc9a"/><path d="M82 84l12-9 12 9z" fill="#2a2620"/>');
     if (id === 'you') return S(body('#34427f') + '<path d="M22 112c-6-54 8-92 38-92s44 38 38 92c-10-8-20-12-38-12s-28 4-38 12z" fill="#2b3566"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#05060d"/>' + eyes(62, '#bfeaff'));
     const spikes = id === 'king' ? '#ffd76a' : c; return S(body('#15102a') + '<path d="M36 66c0-24 8-36 24-36s24 12 24 36-10 34-24 34-24-10-24-34z" fill="#0a0716"/><path d="M34 42l4-26 10 16 12-22 12 22 10-16 4 26c-16-8-36-8-52 0z" fill="' + spikes + '"/>' + eyes(64, c) + (id === 'king' ? '<path d="M42 76l8 14M78 76l-8 14" stroke="#ffd76a" stroke-width="2" opacity=".7"/>' : ''));
   }
   let sceneRun = null;
   function openScene(key, done) {
+    castAct2(); if (window.__noStory && key === 'p28') save.story.nell = 'home';
     if (window.__noStory) { save.story.seen[key] = 1; if (key === 'end') save.story.end = 'break'; if (done) done(); return; }
     const wasPaused = paused; paused = true; P.lmb = P.rmb = false;
     if (document.exitPointerLock) document.exitPointerLock();
@@ -2581,7 +2588,7 @@
     R0.full = L[1]; R0.shown = 0; box.textContent = ''; $('sceneNext').classList.toggle('hidden', isChoice); $('sceneSkip').classList.toggle('hidden', isChoice); $('sceneNext').textContent = R0.i === SCENES[R0.key][1].length - 1 ? 'Done' : 'Next';
     const slow = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (!slow) { R0.shown = R0.full.length; box.textContent = R0.full; } else R0.timer = setInterval(() => { R0.shown = Math.min(R0.full.length, R0.shown + 2); box.textContent = R0.full.slice(0, R0.shown); if (R0.shown >= R0.full.length) clearInterval(R0.timer); }, 22);
-    if (isChoice) for (const c of L[2]) { const b = document.createElement('button'); b.textContent = c[0]; b.addEventListener('click', () => { save.story.seen[R0.key] = 1; save.story.end = c[1]; persist(); closeScene(false); openScene('e_' + c[1], () => { showEnding(); }); }); ch.appendChild(b); }
+    if (isChoice) for (const c of L[2]) { const b = document.createElement('button'); b.textContent = c[0]; b.addEventListener('click', () => { const two = R0.key === 'p28'; save.story.seen[R0.key] = 1; if (two) save.story.nell = c[1]; else save.story.end = c[1]; persist(); closeScene(false); openScene('e_' + c[1], () => { if (two) showNell(); else showEnding(); }); }); ch.appendChild(b); }
     else if (!('ontouchstart' in window)) $('sceneNext').focus();
   }
   function sceneNext() {
@@ -2592,21 +2599,21 @@
   }
   function sceneSkip() { const R0 = sceneRun; if (!R0) return; const L = SCENES[R0.key][1], c = L.findIndex((q) => q[0] === 'choice'); if (c >= 0) { R0.i = c; sceneLine(); } else closeScene(true); }
   function closeScene(finish) {
-    const R0 = sceneRun; if (!R0) return; clearInterval(R0.timer); sceneRun = null; $('scene').classList.add('hidden'); paused = R0.wasPaused; save.story.seen[R0.key] = 1; persist();
+    const R0 = sceneRun; if (!R0) return; clearInterval(R0.timer); sceneRun = null; $('scene').classList.add('hidden'); paused = R0.wasPaused; save.story.seen[R0.key] = 1; if (R0.key === 'fin' && !save.story.fin) { save.story.fin = 1; finGift(); } persist();
     if (finish && R0.done) R0.done(); if (finish && mode === 'hq' && !R0.done) playPending();
   }
   function playPending() { const k = pendingScene(); updateObjective(); if (k) openScene(k); }
-  function showEnding() { const b = save.story.end === 'break'; showNotice(b ? 'The Last Ascendant' : 'The New King', b ? 'You finished the story. Reward: +10% health forever. Endless Rifts are open on the Rift Map.' : 'You finished the story. Reward: +10% damage forever. Endless Rifts are open on the Rift Map.'); updateObjective(); }
+  function showEnding() { const b = save.story.end === 'break'; showNotice(b ? 'The Last Ascendant' : 'The New King', b ? 'The King is at rest. Reward: +10% health forever. The story goes on: Chapter 6 is open on the Rift Map.' : 'The King is at rest. Reward: +10% damage forever. The story goes on: Chapter 6 is open on the Rift Map.'); updateObjective(); }
   function updateObjective() {
-    const c = chapterOf(save.rift), done = save.rift > STORY_END;
+    const c = chapterOf(save.rift), done = save.rift > STORY2_END;
     const rq = raidOpen(); if (rq && (save.rift === rq.at || save.rift > STORY_END)) { $('objective').innerHTML = '<b>' + (rq.final ? 'The Final Battle' : CHAPTERS[c] ? 'Chapter ' + (c + 1) + ': ' + CHAPTERS[c].name : 'Unfinished business') + '</b><br>' + (rq.solo ? 'Solo mission: ' : 'Join the raid: ') + rq.name; return; }
-    $('objective').innerHTML = rescueOpen() && save.rift === RESCUE_AT ? '<b>Chapter 5: ' + CHAPTERS[4].name + '</b><br>Join the recruits in the D-Rank Rift' : done ? '<b>The Hollow Crown: complete</b><br>' + (RAIDS[raidN()] && RAIDS[raidN()].final ? 'Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : 'Endless Rift ' + (save.rift - STORY_END)) : '<b>Chapter ' + (c + 1) + ': ' + CHAPTERS[c].name + '</b><br>Clear Rift ' + save.rift + ', ' + riftName(save.rift);
+    $('objective').innerHTML = rescueOpen() && save.rift === RESCUE_AT ? '<b>Chapter 5: ' + CHAPTERS[4].name + '</b><br>Join the recruits in the D-Rank Rift' : done ? '<b>The Lamplighter: complete</b><br>' + (RAIDS[raidN()] && RAIDS[raidN()].final ? 'Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : 'Endless Rift ' + (save.rift - STORY2_END)) : '<b>Chapter ' + (c + 1) + ': ' + CHAPTERS[c].name + '</b><br>Clear Rift ' + save.rift + ', ' + riftName(save.rift) + (save.rift > STORY_END && RAIDS[raidN()] && RAIDS[raidN()].final && save.lv < RAIDS[raidN()].need ? '<br>Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : '');
   }
   // Commander Marr: a reminder of where the story stands
   function talkMarr() {
     const k = pendingScene(); if (k) { openScene(k); return; }
     const c = chapterOf(save.rift), b = BOSSES[save.rift];
-    SCENES.marrNow = ['Orders', save.rift > STORY_END ? [['marr', save.story.end === 'wear' ? 'The stair is finished. The bread is still warm. Go and see to your Rifts, and I will hold the desk.' : 'Everyone out there has a number that moves now. You have started something very loud. Go and help with the strays.']] : [['marr', 'Rift ' + save.rift + ', ' + riftName(save.rift) + '. ' + (b ? 'Something with a name is waiting at the bottom. Go in with full potions.' : 'Close it, and bring back whatever Pell can melt.')], ['marr', CHAPTERS[c].law ? 'Remember what has changed down there. ' + CHAPTERS[c].law : 'If it is too much, go back to an old Rift and train. You are the only one of us who can.']]];
+    SCENES.marrNow = ['Orders', save.rift > STORY2_END ? [['marr', save.story.end === 'wear' ? 'The stair is finished. The bread is still warm. Go and see to your Rifts, and I will hold the desk.' : 'Everyone out there has a number that moves now. You have started something very loud. Go and help with the strays.']] : [['marr', 'Rift ' + save.rift + ', ' + riftName(save.rift) + '. ' + (b ? 'Something with a name is waiting at the bottom. Go in with full potions.' : 'Close it, and bring back whatever Pell can melt.')], ['marr', CHAPTERS[c].law ? 'Remember what has changed down there. ' + CHAPTERS[c].law : 'If it is too much, go back to an old Rift and train. You are the only one of us who can.']]];
     if (rescueOpen() && save.rift === RESCUE_AT) SCENES.marrNow[1] = [['marr', 'The recruits are waiting at the tannery Rift. It is marked on the map, in blue. Nice and quiet, D-Rank.'], ['marr', 'Why are you looking at me like that?']];
     if (raidBlocks(save.rift)) SCENES.marrNow[1] = [['marr', (raidOpen().solo ? 'You said you would go alone. ' : raidOpen().final ? 'Everyone is ready. They are only waiting for you. ' : 'The raid is waiting for you. ') + raidOpen().name + '. It is marked in red on the Rift Map.'], ['marr', 'Go in with full potions. All of them.']];
     openScene('marrNow', () => {});
@@ -2620,7 +2627,7 @@
     for (const l of open) { const d = document.createElement('details'); d.className = 'lore'; const s = document.createElement('summary'); s.textContent = l[1]; const p = document.createElement('p'); p.textContent = l[2]; d.appendChild(s); d.appendChild(p); box.appendChild(d); }
     if (open.length < LORE.length) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = 'Clear more Rifts to find the rest.'; box.appendChild(p); }
     head('Story so far (choose a scene to read it again)');
-    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('e_break', 'e_wear');
+    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('e_break', 'e_wear', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
     const w = document.createElement('div'); w.className = 'scRow'; for (const k of order) if (seen(k) && SCENES[k]) { const b = document.createElement('button'); b.className = 'ghost'; b.textContent = SCENES[k][0]; b.addEventListener('click', () => { closeJournal(); openScene(k, () => { openJournal(); }); }); w.appendChild(b); } box.appendChild(w);
     $('journal').classList.remove('hidden');
   }
@@ -3048,8 +3055,14 @@
   const MOB_EVERY = 7; // one monster in 7 joins the army, and one boss in 2
   const CORVANE_MANA = 15, BOSS_MANA = 10, MOB_MANA = { worker: 1, bullet: 2, spitter: 2, bloat: 2, soldier: 3 };
   const mobMana = (k) => MOB_MANA[MONSTERS[k].base || k] || 2;
+  const armyCount = () => Object.values(save.army || {}).reduce((a, b) => a + b, 0);
+  function graves() { // the saved army, small ones first, so the call takes the newest dead and then the biggest
+    if (!run) return []; if (run.graves) return run.graves; const G = run.graves = [], A = save.army || {};
+    for (const k of Object.keys(A).filter((q) => MONSTERS[q] && !MONSTERS[q].boss).sort((a, b) => mobMana(a) - mobMana(b))) for (let i = 0; i < Math.min(A[k], 400); i++) G.push({ kind: k, x: 0, z: 0, m: null, zone: -1 });
+    return G;
+  }
   function gravePlan() { // Corvane first, then bosses, then the newest dead, for as long as the mana lasts
-    let left = P.mp - CORVANE_MANA, cost = CORVANE_MANA; const bosses = [], list = [], G = run.graves || [];
+    let left = P.mp - CORVANE_MANA, cost = CORVANE_MANA; const bosses = [], list = [], G = graves();
     const ixar = ixarOn() && left >= IXAR_MANA; if (ixar) { left -= IXAR_MANA; cost += IXAR_MANA; }
     for (const k of bossPicks()) if (left >= BOSS_MANA) { bosses.push(k); left -= BOSS_MANA; cost += BOSS_MANA; }
     for (let q = G.length - 1; q >= 0 && left >= 1; q--) { const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
@@ -3060,11 +3073,11 @@
   function addGrave(e) {
     if (!graveOn() || e.boss || graveBusy()) return;
     save.mobN = (save.mobN || 0) + 1; if (save.mobN < MOB_EVERY) return; save.mobN = 0; // the count carries over between Rifts
-    popup(e.g.position, (e.name || MONSTERS[e.kind].name) + ' joins your army', '#ff8a94');
-    const G = run.graves = run.graves || [], m = sprite(e.g.position.x, 0.5, e.g.position.z, 1.3, 0xff5a66, 0, 0.8); scene.add(m); G.push({ kind: e.kind, x: e.g.position.x, z: e.g.position.z, m, zone: run.zone });
+    popup(e.g.position, (e.name || MONSTERS[e.kind].name) + ' joins your army for good', '#ff8a94');
+    const G = graves(); save.army = save.army || {}; save.army[e.kind] = (save.army[e.kind] || 0) + 1; persist(); const m = sprite(e.g.position.x, 0.5, e.g.position.z, 1.3, 0xff5a66, 0, 0.8); scene.add(m); G.push({ kind: e.kind, x: e.g.position.x, z: e.g.position.z, m, zone: run.zone });
   }
   // ---------- Bosses in Gravecall: every second boss you beat gets up and follows you ----------
-  const NO_BIND = { corvane: 1, ysolt: 1, ixar: 1, cassian: 1, king: 1 }, BOSS_LV = 5; // people with their own endings stay out of it
+  const NO_BIND = { corvane: 1, ysolt: 1, ixar: 1, cassian: 1, king: 1, nell: 1, echo: 1 }, BOSS_LV = 5; // people with their own endings stay out of it
   const bossSave = () => (save.boss = save.boss || { n: 0, own: {}, pick: [] });
   const bossSlots = () => (raidN() >= 3 ? 2 : 1), bossName = (k) => bossSave().own[k].name;
   const bossPicks = () => bossSave().pick.filter((k) => bossSave().own[k] && MONSTERS[k]).slice(-bossSlots());
@@ -3072,18 +3085,19 @@
     if (!graveOn() || NO_BIND[e.kind]) return; const B = bossSave(), name = e.name || MONSTERS[e.kind].name; B.n++;
     if (B.n % 2) { after(1.4, () => popup(P.pos, 'One more boss, and it will follow you', '#ff8a94')); return; }
     const o = B.own[e.kind], had = !!o; if (had) o.lv = Math.min(BOSS_LV, o.lv + 1); else { B.own[e.kind] = { name, lv: 1 }; B.pick = B.pick.filter((k) => k !== e.kind).concat(e.kind).slice(-bossSlots()); }
-    (run.bound = run.bound || []).push(had ? o.name + ' grew to level ' + o.lv : name + ' joined your Gravecall'); banner(had ? o.name + ' grows stronger' : name + ' will answer you now'); pillar(e.g.position.x, e.g.position.z, 2.6, 0xff5a66); addRing(e.g.position.x, e.g.position.z, 6, 0xff8a94, 0.8, true);
+    (run.bound = run.bound || []).push(had ? o.name + ' grew to level ' + o.lv : name + ' joined your Gravecall'); banner(had ? o.name + ' grows stronger' : name + ' will answer you now'); pillar(e.g.position.x, e.g.position.z, 2.6, 0xff5a66); addRing(e.g.position.x, e.g.position.z, 6, 0xff8a94, 0.8, true); persist();
   }
   function pickBoss(k) { const B = bossSave(), on = bossPicks(); B.pick = on.includes(k) ? on.filter((q) => q !== k) : on.concat(k).slice(-bossSlots()); persist(); renderBosses(); }
   function renderBosses() {
     const box = $('stBoss'); box.innerHTML = ''; box.classList.toggle('hidden', !graveOn()); if (!graveOn()) return;
     const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall army'; box.appendChild(h);
-    d.className = 'desc'; d.textContent = 'Every 7th monster you kill joins your army for the rest of the Rift (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and it joins you for good.' : 'Every 2nd boss you beat joins you for good.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Beating the same boss again makes it stronger.' : ''); box.appendChild(d);
+    d.className = 'desc'; d.textContent = 'Every 7th monster you kill joins your army for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and it joins you for good.' : 'Every 2nd boss you beat joins you for good.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Beating the same boss again makes it stronger.' : ''); box.appendChild(d);
+    { const A = save.army || {}, q = document.createElement('div'), ks = Object.keys(A).filter((k) => MONSTERS[k] && A[k] > 0).sort((a, b) => A[b] - A[a]); q.className = 'desc'; q.id = 'armyList'; q.style.marginTop = '6px'; q.textContent = 'Saved army: ' + (ks.length ? armyCount() + ' (' + ks.map((k) => A[k] + ' ' + MONSTERS[k].name).join(', ') + '). Each call brings as many as your mana can pay for.' : 'nobody yet.'); box.appendChild(q); }
     const c = document.createElement('div'); c.className = 'desc'; c.style.marginTop = '6px'; const names = (n) => Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && mobMana(k) === n).map((k) => MONSTERS[k].name).join(', ');
     c.innerHTML = '<details><summary>Mana costs</summary><b>' + CORVANE_MANA + '</b> Corvane<br>' + (ixarOn() ? '<b>' + IXAR_MANA + '</b> the Ant of Death<br>' : '') + '<b>' + BOSS_MANA + '</b> each boss<br>' + [3, 2, 1].map((n) => '<b>' + n + '</b> ' + names(n)).join('<br>') + '</details>'; box.appendChild(c);
     const row = document.createElement('div'); row.className = 'bossRow'; for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost' + (on.includes(k) ? ' on' : ''); b.setAttribute('aria-pressed', on.includes(k)); b.dataset.k = k; b.textContent = bossName(k) + ' \u00b7 level ' + B.own[k].lv; b.addEventListener('click', () => pickBoss(k)); row.appendChild(b); } box.appendChild(row);
   }
-  function clearGraves() { if (run && run.graves) { for (const g of run.graves) if (g.m) scene.remove(g.m); run.graves.length = 0; } if (run && run.props) { for (const g of run.props) scene.remove(g); run.props.length = 0; } }
+  function clearGraves() { if (run && run.graves) { for (const g of run.graves) if (g.m) scene.remove(g.m); run.graves = null; } if (run && run.props) { for (const g of run.props) scene.remove(g); run.props.length = 0; } }
   function paleModel(kind, own) {
     const b = buildMonster(kind); if (!own) b.g.traverse((m) => { if (!m.isMesh || !m.material) return; const q = m.material; if (q.color) q.color.lerp(new THREE.Color(0xd9d3ea), 0.72); if (q.isMeshStandardMaterial) { q.emissive.setHex(0x3a0a16); q.emissiveIntensity = 0.9; } q.transparent = true; q.opacity = Math.min(q.opacity, 0.82); });
     tagShadows(b.g); return b;
@@ -3109,7 +3123,7 @@
     if (graveBusy()) { popup(P.pos, 'Not in front of the recruits', '#ffb3b8'); return; }
     if (P.mp < CORVANE_MANA) { popup(P.pos, 'No mana', '#93c5fd'); return; }
     const plan = gravePlan(), can = plan.list.length; P.mp = Math.max(0, P.mp - plan.cost); P.cdG = GRAVE_CD; P.swing = 0.3; for (const a of allies.slice()) if (a.shade) dissolve(a);
-    const G = run.graves || [], pw = graveBase(), am = armyMul(can); if (can < G.length) popup(P.pos, 'Mana for ' + can + ' of ' + G.length, '#93c5fd'); banner(G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
+    const G = graves(), pw = graveBase(), am = armyMul(can); if (can < G.length) popup(P.pos, 'Mana for ' + can + ' of ' + G.length, '#93c5fd'); banner(G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
     plan.list.forEach((g, i) => {
       if (g.m) { scene.remove(g.m); g.m = null; } const go = () => { if (!run || run.over || run.graves !== G) return; const far = g.zone !== run.zone || Math.hypot(g.x - P.pos.x, g.z - P.pos.z) > 12, a = i * 2.4, r = 2.5 + Math.sqrt(i) * 0.95; raise(g.kind, far ? P.pos.x + Math.sin(a) * r : g.x, far ? P.pos.z + Math.cos(a) * r : g.z, { crowd: i >= 8, hp: 0.7 * Math.max(0.35, am), pw: pw * am * ({ soldier: 1.35, worker: 0.8 }[MONSTERS[g.kind].base || g.kind] || 1) }); };
       if (i < 6) go(); else after(0.03 * (i - 5), go);
@@ -3256,6 +3270,173 @@
   }
   function dropParty() { for (const a of allies) if (!a.shade && a.st !== 'lost') { if (a.mark) { scene.remove(a.mark); a.mark = null; } a.st = 'out'; a.g.rotation.x = -1.45; a.g.position.y = 0.25; burst(a.g.position.x, 0.8, a.g.position.z, 0xffb020, 10, 6, 0.5); } shake = 0.7; updateParty(); }
 
+  // ---------- Chapters 6 and 7: The Lamplighter (Rifts 21 to 28) ----------
+  Object.assign(CAST, { nell: ['Nell, the Lamplighter', '#ffd08a', 'nell'], echo: ['You, a long time ago', '#a9d4ff', 'you'], het: ['A letter from Harrowfield', '#f3d9b0', ''], tom: ['The burned page', '#ffd08a', ''] });
+  const nellHome = () => save.story.nell === 'home';
+  Object.assign(SCENES, {
+    p22: ['Turned Down', [
+      ['pell', 'This lamp you brought up is not broken. The wick is trimmed. The glass is polished. Somebody turned it down gently, the way you do at bedtime.'],
+      ['wren', 'There was a guild for that, once. The lamplighters. Aurel\'s father was the last name on the list.'],
+      ['pell', 'Then who has been doing the rounds?']]],
+    b24: ['The One Who Stopped', [
+      ['nar', 'Somebody is standing under the last lamp in the street. Same hood. Same boots. The weapon in their hands is brand new, and so are they.'],
+      ['you', 'That is me. That is me on the day I walked in from the east gate.'],
+      ['echo', 'You kept going. Every time you took a step, you left me standing on the one below.'],
+      ['echo', 'She says that if I put you back where you started, everybody gets to sleep.'], ['you', 'Who says?'],
+      ['echo', 'Put your weapon up. I want to see what I turned into.']]],
+    p24: ['What You Left Behind', [
+      ['nar', 'Your younger self sits down on the kerb, out of breath, and starts to laugh.'],
+      ['echo', 'We get that good? Really?'], ['you', 'We had help.'],
+      ['echo', 'Then listen, because I heard about her. She was an Ascendant too. The first one. She climbed higher than you have, and then one morning she just stopped.'],
+      ['echo', 'Say hello to Cassian for me. He bet money that we would not make it back from the first Rift. Did he ever pay up?']]],
+    d7: ['The Sixth Chair', [
+      ['wren', 'I asked the wrong question about that old drawing. I counted the five people in it. I never asked who was holding the pencil.'],
+      ['wren', 'Look at the table. Five chairs. And there, underneath, pushed right into the corner, a little stool.'],
+      ['marr', 'A sister.'],
+      ['wren', 'Nell. The lamplighter\'s daughter, eight years younger than Aurel. She gets one line in one book. "Nell cried, because she was not allowed to come."'],
+      ['cass', 'So they left a kid out of the biggest thing that ever happened to them, and nobody wrote down that it was a mistake.'],
+      ['marr', 'Then write it down now.']]],
+    p25: ['A Splinter for a Toy', [
+      ['nar', 'In the forge below the street there is a shelf at knee height. It holds a tin horse, a wooden sword, and a scrap of gold wire bent into a very small crown.'],
+      ['pell', 'That is an offcut. When you make a crown, there are always bits left over. The smith must have given them to her to play with.'],
+      ['wren', 'Then the first light that ever left the crown did not go to a hero. It went to a little girl. And it did what it always does. It climbed.']]],
+    p26: ['The Morning the Sky Tore', [
+      ['nar', 'There are marks on the wall beside a door. A child\'s height, then a girl\'s, then a woman\'s. Every mark has a number next to it, and the numbers go up and up.'],
+      ['wren', 'She went down to find him, and she grew. A hundred and seventy years of steps. Every one of them made him turn over in his sleep.'],
+      ['wren', 'There is a date beside the last mark. It is the morning of the Sundering.'],
+      ['you', 'The sky did not tear by itself.'],
+      ['wren', 'She took one more step, so that she could reach him. That is all she did. She wanted to see her brother.'],
+      ['marr', 'Thirty-one years. She has been carrying that on her own for thirty-one years.']]],
+    p27: ['The Burned Page', [
+      ['nar', 'Someone has left a page in the middle of the road, with a stone on it so that it would not blow away. One edge is burned.'],
+      ['tom', '"To whoever climbs next. I tried to burn this so that there would never be a you. It is not your fault."'],
+      ['tom', '"I scratched his name off every floor, so nobody would come looking for him the way I did. Please stop. If you will not stop, I will have to come and turn you down. Nell."'],
+      ['cass', 'She says please. I have been threatened by worse people.'],
+      ['you', 'I do not want to fight her.'], ['marr', 'I know. Take your weapon anyway. And come back.']]],
+    e_home: ['Ending: Six Chairs', [
+      ['nar', 'Pell builds the chair himself. It is the wrong height and one leg is short. Nobody is allowed to fix it.'],
+      ['nell', 'What do I do now? I have only ever done one thing.'], ['cass', 'Can you sweep?'],
+      ['nar', 'At dusk she goes out with a ladder and lights the whole city, one lamp at a time. A crowd of small children follows her. Every night, one of them gets to hold the ladder.'],
+      ['nar', 'Nell has moved into headquarters. Endless Rifts are now open.']]],
+    e_lamp: ['Ending: The Long Street', [
+      ['nell', 'By myself?'], ['you', 'No. That is the part everybody got wrong.'],
+      ['nar', 'There is a rota now, pinned up beside the Rift Map. Marr has Mondays. Cassian has asked for all the early ones.'],
+      ['nar', 'On a clear night you can look down through an open Rift and see it, very far below. One long street, with every lamp lit, and somebody waving.'],
+      ['nar', 'Endless Rifts are now open.']]],
+    recN: ['Nell', [['nell', 'I did the east side tonight. When I got to the end, somebody had already lit the last lamp for me. I stood there for a while.']]]
+  });
+  function castAct2() { // these scenes depend on how the crown ended, and on whether the Ant of Death is already yours
+    const wear = save.story.end === 'wear', ant = raidN() >= 4;
+    SCENES.d6 = ['The Lamps Go Out', [
+      ['nar', wear ? 'For nine days after you put the crown on, every lamp in the city burned tall and gold. On the tenth night, they began to go out.' : 'For nine days after the crown broke, the whole city glowed a little in the dark. On the tenth night, the glow began to go out.'],
+      ['marr', 'Forty people on Bell Street went to bed with mana and woke up without it. Nobody is hurt. They say it felt like being tucked in.'],
+      ['wren', 'And there are new Rifts below the throne. There should be nothing below the throne. My map stops there.'],
+      ['cass', 'I checked mine twice. Still an F. Whoever it is did not think it was worth taking, and I have decided to be insulted.'],
+      ['marr', 'Somebody is putting out the lamps. Go down and find out who.']]];
+    SCENES.p21 = ['Dear Trouble', [
+      ['nar', 'There is a letter on your bunk. It smells of flour.'],
+      ['het', '"Dear Trouble. Everybody in Harrowfield is telling people that they taught you to walk. It was me. It was outside my bakery, and you fell over. Love, Hettie."'],
+      ['het', ant ? '"P.S. The roof is back on. Your friend with the four arms held up the beams. He asks a great many questions."' : '"P.S. The old well has started humming at night. I expect it is the wind."'],
+      ['you', ant ? 'He is trying his best.' : 'It has not been windy all week.']]];
+    SCENES.p23 = ['Who Scratched It Out', [
+      ['wren', 'I went back to the circles in the floor. Our commanders crossed Aurel\'s name out of the books. I knew that. But who crossed it out inside the Rifts? No commander ever went that deep.'],
+      ['wren', 'The oldest scratches are low down. As high as my elbow, no higher. Whoever started this was a child.']].concat(ant ? [] : [
+      ['marr', 'Here is another thing I do not like. The scouts found an eggshell behind the throne. It is taller than Dorrin, and it was broken from the inside.']])];
+    SCENES.b28 = ['The Lamplighter', [
+      ['nar', 'She is younger than you expected. She has a ladder on her back and a lantern in her hand, and she looks very tired.'],
+      ['nell', wear ? 'You put it on. I already watched one person I love sit down in that chair. I am not going to watch it take somebody else.' : 'You broke it, and you gave everyone a piece. A whole city, all climbing at once. I know what happened when it was only me.'],
+      ['you', 'It is holding, Nell. It is over.'], ['nell', 'That is what he said. He said he would be home for supper.'],
+      ['nell', 'I stopped climbing thirty-one years ago. I have not taken a single step since. Please do not make me start again.']]];
+    SCENES.p28 = ['Supper', [
+      ['nar', 'The lantern rolls out of her hand. You catch it before it goes out.'],
+      ['nell', 'I was only going to look at him. One more step, and I would have been able to see his face.'],
+      ['you', wear ? 'He stood up, at the end. He walked away from that chair on his own feet. He was not alone.' : 'He is asleep, and he is not having bad dreams any more. You can come and sit with him.'],
+      ['nell', 'Was he cross with me?'],
+      ['you', 'There is a little stool under his table. Two hundred years, and he never let anybody move it.'],
+      ['nar', 'She sits down in the road and cries like somebody eight years old. And all along the street, one at a time, the lamps come back on.'],
+      ['choice', 'What do you say to her?', [['Come home. There is a chair for you.', 'home'], ['Keep the lamps lit. We will come down and help.', 'lamp']]]]];
+    SCENES.fin = ['Enough Chairs', [
+      ['nar', 'Harrowfield, on the first warm evening of the year. Somebody has carried the long table out into the street, and it is not nearly long enough.'],
+      ['imre', 'I brought sandwiches! It is finally after!'],
+      ['ixar', 'I have learned a new one. "Please pass the bread." Is that how you say it?'], ['dor', 'That is exactly how you say it, big man.'],
+      ['nell', nellHome() ? 'My chair wobbles. I like it.' : 'I can only stay until dusk. I have a street to see to.'],
+      ['cass', 'Four hundred throws today. The last one was the best I have ever done. I am just mentioning it.'],
+      ['marr', 'I have counted everybody six times. I may count them again.'],
+      ['nar', 'There is one chair left, at the end, in the light. They have been keeping it for you.'],
+      ['nar', 'THE END. Thank you for playing.']]];
+  }
+  function act2Pending() {
+    if (!save.story.end) return null;
+    if (!seen('d6')) return 'd6';
+    for (let i = STORY_END + 1; i < save.rift && i <= STORY2_END; i++) { if (i < STORY2_END && !seen('p' + i)) return 'p' + i; if (i === 24 && !seen('d7')) return 'd7'; if (i === STORY2_END && !save.story.nell) return 'p28'; }
+    return null;
+  }
+  function showNell() { showNotice(nellHome() ? 'Six Chairs' : 'The Long Street', 'You finished Chapter 7. Reward: ' + (nellHome() ? '+10% XP forever, and Nell has moved into headquarters.' : '+10% gold from monsters forever.') + (raidN() < 3 ? ' You still have raids to finish, and then one last battle at level 80.' : raidN() < 4 ? ' One battle is left. It opens at level 80.' : ' Go back to headquarters. Somebody has set a table.')); addNell(); updateObjective(); }
+  function finGift() { save.gold += 10000; if (!save.mats) save.mats = {}; save.mats.star = (save.mats.star || 0) + 2; persist(); showNotice('The End', 'You finished the whole story. Hettie sent you home with 10,000 gold and 2 Ascendant Stars, wrapped in a tea towel.'); updateObjective(); }
+  LORE.push(
+    [22, 'Lamplighters', 'They walked the city at dusk with a ladder and a flame. A good one could do four hundred lamps and still be home for supper.'],
+    [23, 'Wicklings', 'What is left of a small flame when nobody comes back to look after it. They only bite because they are cold.'],
+    [24, 'The street below', 'It is the street the five grew up on. Every house is right, down to the door knockers. Someone has kept it tidy.'],
+    [25, 'The one who stopped', 'An Ascendant leaves a little of themselves on every step. Most of it is pleased for you.'],
+    [27, 'Nell', 'The lamplighter\'s daughter. She was told to stay at home, so she drew the others instead, and got everyone\'s nose right.'],
+    [28, 'The true cause of the Sundering', 'Not a war, and not a curse. Somebody missed her brother. Commander Marr has asked for a new plaque that says so.'],
+    [29, 'The sixth chair', 'It took two hundred years and a shopkeeper with a borrowed saw.']);
+  Object.assign(MONSTERS, {
+    wickling: { body: 'imp', base: 'worker', name: 'Wickling', hp: 31, dmg: 10, speed: 5.4, range: 1.8, radius: 0.55, reward: 11, drop: 0.05, size: 1.0, pal: [0x2b2a3c, 0x1c1b2a, 0xffc45a, 0x0e0d16] },
+    lampbreak: { body: 'golem', base: 'soldier', name: 'Lamp Breaker', hp: 122, dmg: 23, speed: 2.9, range: 2.6, radius: 0.95, reward: 31, drop: 0.13, size: 1.4, armor: 0.4, pal: [0x3a3d50, 0x272a3a, 0xffb040, 0x12131c] },
+    snuffer: { body: 'wraith', base: 'spitter', name: 'Snuffer', hp: 43, dmg: 15, speed: 3.8, range: 14, radius: 0.6, reward: 24, drop: 0.11, size: 1.05, pal: [0x23283c, 0x171b2b, 0xffd890, 0x0b0d16] },
+    soothound: { body: 'hound', base: 'bullet', name: 'Soot Hound', hp: 60, dmg: 25, speed: 4.1, range: 1.9, radius: 0.75, reward: 26, drop: 0.11, size: 1.1, pal: [0x1d1c24, 0x34323e, 0xffa030, 0x0a090d] },
+    oildrinker: { body: 'slime', base: 'bloat', name: 'Oil Drinker', hp: 50, dmg: 34, speed: 3.3, range: 2.0, radius: 0.9, reward: 24, drop: 0.11, size: 1.1, pal: [0x2a2438, 0x5a4a2a, 0xffc860, 0x0c0a14] },
+    bigsnuff: { body: 'wraith', base: 'queen', name: 'The Great Snuffer', hp: 520, dmg: 24, speed: 2.8, range: 3.8, radius: 1.5, reward: 135, drop: 1, size: 2.35, armor: 0.15, boss: true, pal: [0x1c2236, 0x39425e, 0xffc45a, 0x0a0c16] },
+    echo: { body: 'vanguard', base: 'queen', get cls() { return (WEAPONS[save.equipped] || WEAPONS.dagger).base; }, get weapon() { return save.equipped || 'dagger'; }, name: 'The One Who Stopped', hp: 760, dmg: 26, speed: 4.6, range: 4.0, radius: 0.9, reward: 320, drop: 1, size: 1.35, armor: 0.15, boss: true, glow: 0x9fd0ff, tone: 0x1a2438, pal: [0x26324c, 0x1a2438, 0x9fd0ff, 0x0a0e18] },
+    nell: { body: 'vanguard', base: 'queen', cls: 'staff', weapon: 'staff', name: 'Nell', hp: 860, dmg: 26, speed: 4.0, range: 4.6, radius: 1.0, reward: 600, drop: 1, size: 1.5, armor: 0.2, boss: true, glow: 0xffc46b, tone: 0x3a3550, pal: [0x3a3550, 0x2a2640, 0xffc46b, 0x100e1a] }
+  });
+  Object.assign(ITEM_NAMES, { nell: ["Lamplighter's Coat", 'Pocket Lantern', "Lamplighter's Boots"], echo: ['Old Hood', 'First Rank Stone', 'East Gate Boots'] });
+  THEMES.push({ name: 'The Lamplit Street', bg: 0x070a18, ground: 0x1c2132, rim: 0xffc45a, rings: [0x4a4028, 0x343044], center: 0x4a3c1c, pillar: 0x2c3148, amb: 0x7a86b0, sun: 0xffe0b0, pts: 0xffd890, prop: 0x2c3148, propEm: 0x3a2a0a, shape: 'rock',
+    kinds: { worker: 'wickling', soldier: 'lampbreak', spitter: 'snuffer', bullet: 'soothound', bloat: 'oildrinker' }, guardian: 'bigsnuff', hazard: '' });
+  Object.assign(STORY_ZONES, { 21: [4, 1, 9], 22: [2, 9, 0], 23: [0, 4, 9], 24: [1, 2, 9], 25: [9, 1, 4], 26: [2, 9, 5], 27: [9, 4, 5], 28: [5, 2, 9] });
+  // the street the five grew up on
+  let street = null;
+  function showStreet(on) {
+    if (street) { scene.remove(street); street.traverse((m) => { if (m.geometry && !m.isSprite) m.geometry.dispose(); if (m.material) m.material.dispose(); }); street = null; } if (!on) return;
+    const g = street = new THREE.Group(), M = (c, o) => litMat(Object.assign({ color: c }, o)), wall = [M(0x39405c), M(0x444058), M(0x303a54)], roof = M(0x1a1e30), beam = M(0x14131c), iron = M(0x20222e), lit = new THREE.MeshBasicMaterial({ color: 0xffcf7a }), dim = M(0x151a2a);
+    const bx = (p, w, h, d, m, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); p.add(q); return q; };
+    for (let i = 0; i < 14; i++) { const a = (i + 0.5) / 14 * 6.283, r = 32, w = 6.4 + i % 3, h = 6 + (i * 5 % 4) * 1.1, q = new THREE.Group(); q.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); q.rotation.y = a + Math.PI; g.add(q); bx(q, w, h, 4.6, wall[i % 3], 0, h / 2, 0);
+      const s = new THREE.Shape(); s.moveTo(-w * 0.57, 0); s.lineTo(0, h * 0.42); s.lineTo(w * 0.57, 0); s.lineTo(-w * 0.57, 0); const e = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 5.2, bevelEnabled: false }), roof); e.position.set(0, h, -2.6); q.add(e); bx(q, 0.8, 2, 0.8, wall[(i + 1) % 3], w * 0.26, h * 1.32, -0.6);
+      bx(q, 1.2, 2.2, 0.16, beam, -w * 0.2, 1.1, 2.34); for (const y of [0.42, 0.76]) for (const x of [-0.3, 0.06, 0.32]) if (!(y < 0.5 && x < 0)) { bx(q, 1.05, 1.25, 0.1, beam, x * w, y * h, 2.32); bx(q, 0.8, 1, 0.12, (i * 3 + Math.round(x * 10)) % 3 ? lit : dim, x * w, y * h, 2.34); } }
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, x = Math.sin(a) * 26.6, z = Math.cos(a) * 26.6; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.17, 5, 8), iron); post.position.set(x, 2.5, z); g.add(post); const bar = bx(g, 1.2, 0.09, 0.09, iron, x, 4.5, z); bar.rotation.y = a; const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.22, 0.75, 6), lit); gl.position.set(x, 5.3, z); g.add(gl); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.4, 6), iron); cap.position.set(x, 5.86, z); g.add(cap); g.add(sprite(x, 5.3, z, 7, 0xffc45a, 0, 0.8)); g.add(sprite(x, 0.3, z, 5, 0xffb040, 0, 0.35)); }
+    scene.add(g);
+  }
+  applyTheme.street = showStreet;
+  function lampDress(g, h, p, w) { // Nell: a lamp-lit staff and small lanterns that follow her
+    w.traverse((m) => { const c = m.material && m.material.color; if (!c) return; const q = {}; c.getHSL(q); if (q.s > 0.25 && q.h > 0.22 && q.h < 0.6) { c.setHex(0xffc46b); if (m.material.emissive) m.material.emissive.setHex(0x9a5a10); } });
+    const iron = charMat({ color: 0x2a2620, metalness: 0.6, roughness: 0.4 }), halo = new THREE.Group(); g.add(halo); g.userData.halo = halo; g.userData.flat = 1;
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283, q = new THREE.Group(); q.position.set(Math.sin(a) * 1.7, (i % 2) * 0.35, Math.cos(a) * 1.7); halo.add(q); mesh(q, new THREE.CylinderGeometry(0.13, 0.09, 0.26, 6), new THREE.MeshBasicMaterial({ color: 0xffdc9a }), 0, 0, 0); mesh(q, gCone(0.18, 0.15), iron, 0, 0.2, 0); mesh(q, new THREE.CylinderGeometry(0.11, 0.11, 0.04, 6), iron, 0, -0.15, 0); q.add(sprite(0, 0, 0, 1.6, 0xffc45a, 0, 0.8)); }
+    for (const s of [-1, 1]) { const r = mesh(p.body, new THREE.CylinderGeometry(0.022, 0.022, 1.5, 6), iron, s * 0.13, 1.35, -0.3); r.rotation.z = 0.35; } for (let i = 0; i < 6; i++) { const y = -0.6 + i * 0.24, r = mesh(p.body, new THREE.CylinderGeometry(0.016, 0.016, 0.27, 5), iron, -y * 0.35, 1.35 + y * 0.94, -0.3); r.rotation.z = 0.35 + Math.PI / 2; }
+  }
+  function act2Moves(e, dist, dt) {
+    e.dashCd = (e.dashCd === undefined ? 5 : e.dashCd) - dt; e.runeCd = (e.runeCd === undefined ? 3.5 : e.runeCd) - dt; const live = () => run && !run.over && enemies.indexOf(e) >= 0, f = e.hp / e.maxHp;
+    if (e.kind === 'echo') { // steps through the dark to where you are standing
+      if (!e.said && f < 0.5) { e.said = 1; banner('"Is that really us?"'); }
+      if (e.runeCd <= 0) { const n = f < 0.5 ? 3 : 1; e.runeCd = n * 0.8 + (f < 0.5 ? 5 : 6);
+        for (let i = 0; i < n; i++) after(i * 0.8, () => { if (!live() || e.stun > 0) return; const x = P.pos.x, z = P.pos.z; addRing(x, z, 2.8, 0x9fd0ff, 0.7, false); after(0.7, () => { if (!live() || e.stun > 0) return; pillar(e.g.position.x, e.g.position.z, 0.9, 0x9fd0ff); e.g.position.x = x; e.g.position.z = z; pillar(x, z, 1.5, 0x9fd0ff); addRing(x, z, 2.8, 0x9fd0ff, 0.35, true); if (Math.hypot(P.pos.x - x, P.pos.z - z) < 2.8) hurtPlayer(e.dmg * 0.9); }); }); }
+    } else {
+      const st = [0.75, 0.5, 0.25][e.step || 0]; if (st && f < st) { // she levels up in the middle of the fight, like you do
+        e.step = (e.step || 0) + 1; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.06); e.dmg *= 1.08; e.speed *= 1.07; e.stun = 0; const x = e.g.position.x, z = e.g.position.z; pillar(x, z, 0.8, 0xffb040); addRing(x, z, 7, 0xffc46b, 0.8, true); banner('Nell levels up! ' + ['"I did not want to."', '"Every step. Every single one."', '"Aurel, I am nearly there."'][e.step - 1]); }
+      if (e.runeCd <= 0) { // a street of lamps lights up, one after another, towards you
+        e.runeCd = 5.6 - (e.step || 0) * 0.5; const ox = e.g.position.x, oz = e.g.position.z, a0 = Math.atan2(P.pos.x - ox, P.pos.z - oz);
+        for (const da of (e.step || 0) >= 2 ? [-0.42, 0, 0.42] : (e.step ? [-0.22, 0.22] : [0])) for (let i = 0; i < 7; i++) { const x = ox + Math.sin(a0 + da) * (2.6 + i * 3), z = oz + Math.cos(a0 + da) * (2.6 + i * 3); if (Math.hypot(x, z) > ARENA) continue; after(i * 0.12, () => { if (!live()) return; addRing(x, z, 1.8, 0xffc46b, 0.75, false); after(0.75, () => { if (!live()) return; scene.add(sprite(x, 0.9, z, 2.6, 0xffb84a, 0.4, 0.75)); addRing(x, z, 1.8, 0xffa030, 0.22, true); if (Math.hypot(P.pos.x - x, P.pos.z - z) < 1.9) hurtPlayer(e.dmg * 0.75); }); }); } }
+    }
+    if (e.dashCd <= 0 && dist > 5) { e.state = 'charge'; e.t = 0.6; e.dashCd = e.rage ? 4 : 6; return true; }
+    return false;
+  }
+  function addNell() { // she lives at headquarters if you asked her to
+    if (!nellHome() || folk.some((f) => f.userData.rec === 'Nell')) return;
+    const x = -3.4, z = -4.6, h = makePlayer('staff'), p = h.userData.parts; h.scale.setScalar(0.92); h.position.set(x, 0, z); h.rotation.y = 0.1; h.userData.tint(0xffc46b); h.userData.rec = 'Nell'; p.R.a.rotation.set(-0.5, 0, 0.12); p.R.f.rotation.x = -0.9; p.L.a.rotation.set(-0.15, 0, -0.12); p.L.f.rotation.x = -0.4;
+    const q = new THREE.Group(); q.position.set(0.34, 0.95, 0.42); h.add(q); mesh(q, new THREE.CylinderGeometry(0.11, 0.08, 0.24, 6), new THREE.MeshBasicMaterial({ color: 0xffdc9a }), 0, 0, 0); mesh(q, gCone(0.15, 0.12), charMat({ color: 0x2a2620 }), 0, 0.18, 0); q.add(sprite(0, 0, 0, 1.5, 0xffc45a, 0, 0.7)); tagShadows(h); hqGroup.add(h); folk.push(h);
+    OBSTACLES.push({ x, z, r: 0.5, rec: 1 }); INTERACTS.push({ id: 'recN', x, z, range: 2.3, text: 'Press E \u2014 Talk to Nell' });
+  }
+
   // ---------- Rebirth: begin again from level 1, permanently stronger ----------
   const REBIRTH_LV = 30;
   const rebirths = () => save.rb || 0;
@@ -3263,7 +3444,7 @@
   const canRebirth = () => save.lv >= REBIRTH_LV || !!(save.story && save.story.end);
   function resetSave(keepRb) { // everything back to the start; graphics settings are stored separately
     const f = { gold: 0, hpLv: 0, mpLv: 0, atkLv: 0, spdLv: 0, hpPot: 1, mpPot: 1, rift: 1, weapons: {}, equipped: null, items: [], equip: { armor: null, trinket: null, boots: null }, xm: {}, xmNotified: {}, nextId: 1, ver: 2, lv: 1, xp: 0, sp: 0, st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, mkt: {}, miss: {}, story: { seen: {}, end: '' }, rescue: null, rb: keepRb };
-    if (keepRb && save.code) f.code = save.code; if (keepRb && save.codes) f.codes = save.codes;
+    if (keepRb && save.code) f.code = save.code; if (keepRb && save.codes) f.codes = save.codes; if (keepRb) { if (save.army) f.army = save.army; if (save.boss) f.boss = save.boss; }
     for (const k of Object.keys(save)) delete save[k]; Object.assign(save, f); persist();
     for (let i = folk.length - 1; i >= 0; i--) if (folk[i].userData.rec) { hqGroup.remove(folk[i]); folk.splice(i, 1); }
     for (let i = INTERACTS.length - 1; i >= 0; i--) if (INTERACTS[i].id.indexOf('rec') === 0) INTERACTS.splice(i, 1);
@@ -3280,6 +3461,7 @@
 
   // saved recruits move into headquarters
   function addRecruits() {
+    addNell();
     rescued().forEach((n) => {
       if (folk.some((f) => f.userData.rec === n)) return;
       const i = RECRUITS.findIndex((r) => r.name === n), r = RECRUITS[i], x = [-7.2, -5.2, 5.4, 7.4][i], z = [6.4, 7.6, 7.6, 6.4][i], h = makePlayer(r.cls), p = h.userData.parts; h.scale.setScalar(0.92); h.position.set(x, 0, z); h.rotation.y = Math.atan2(-x, 1 - z); h.userData.tint(r.col); h.userData.rec = n; tagShadows(h); p.R.a.rotation.set(-0.3, 0, 0.12); p.R.f.rotation.x = -0.7; p.L.a.rotation.set(-0.15, 0, -0.12); p.L.f.rotation.x = -0.4; hqGroup.add(h); folk.push(h);
@@ -3292,18 +3474,19 @@
   function buildVanguard(type) {
     const def = MONSTERS[type], g = new THREE.Group(), h = makePlayer(def.cls), p = h.userData.parts, mats = []; h.scale.setScalar(def.size); g.add(h); h.userData.tint(def.glow);
     h.traverse((m) => { if (m.isMesh && m.material.isMeshStandardMaterial && m.material.emissive.getHex() === 0 && mats.indexOf(m.material) < 0) { m.material.color.lerp(new THREE.Color(def.tone), 0.72); mats.push(m.material); } });
-    const w = buildWeaponModel(def.weapon, 5); h.add(w); if (KNIGHTS[type]) knightDress(type, p, mats);
+    const w = buildWeaponModel(def.weapon, type === 'echo' ? 0 : 5); h.add(w); if (type === 'nell') lampDress(g, h, p, w); if (KNIGHTS[type]) knightDress(type, p, mats);
     if (type === 'king') { const c = new THREE.Group(); c.position.set(0, 2.05, -0.02); c.rotation.x = -0.12; p.body.add(c); const gm = charMat({ color: 0xffd76a, emissive: 0x7a5200, metalness: 0.7, roughness: 0.25 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; mesh(c, gHorn([[Math.sin(a) * 0.23, -0.05, Math.cos(a) * 0.24], [Math.sin(a) * 0.29, 0.12, Math.cos(a) * 0.3], [Math.sin(a) * 0.27, i % 2 ? 0.26 : 0.42, Math.cos(a) * 0.28]], 0.035), gm); } const r = mesh(c, new THREE.TorusGeometry(0.235, 0.03, 8, 30), gm, 0, -0.05, 0); r.rotation.x = Math.PI / 2; const halo = mesh(g, new THREE.TorusGeometry(1.05, 0.03, 6, 60), glowMat(def.glow, 0.8), 0, 1.85 * def.size, -0.55 * def.size); g.userData.halo = halo; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; const s = mesh(halo, gCone(0.05, 0.42), glowMat(def.glow, 0.8), Math.cos(a) * 1.3, Math.sin(a) * 1.3, 0); s.rotation.z = a - Math.PI / 2; } }
     const sh = mesh(g, new THREE.CircleGeometry(def.radius, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35 }), 0, 0.03, 0); sh.rotation.x = -Math.PI / 2; const v = new THREE.Vector3(); let up = 0;
     const anim = (e, t) => {
       const mv = e.state === 'chase' ? 1 : 0.2, ph = e.walk * 0.55, st = Math.sin(ph) * 0.7 * mv; p.lL.l.rotation.x = -st; p.lR.l.rotation.x = st; p.lL.s.rotation.x = Math.max(0, -Math.cos(ph)) * mv; p.lR.s.rotation.x = Math.max(0, Math.cos(ph)) * mv; p.body.rotation.x = 0.1 * mv;
       const want = e.state === 'windup' || e.state === 'slam' ? 1 : e.state === 'charge' || e.state === 'dash' ? 0.5 : 0; up += (want - up) * 0.22; p.R.a.rotation.set(-0.4 - up * 2.1, 0, 0.14); p.R.f.rotation.x = -0.8 + up * 0.5; p.L.a.rotation.set(-0.2 + st * 0.5 - (e.state === 'slam' ? 1.6 : 0), 0, -0.2); p.L.f.rotation.x = -0.6;
-      clothSheet(p.cape, t, 0.5, 0.6, p.cape.userData.len); if (p.scarf) for (const s of p.scarf) clothSheet(s, t, 0.8, 0.7, 0.95); h.updateMatrixWorld(true); p.R.h.getWorldPosition(v); h.worldToLocal(v); w.position.copy(v); w.rotation.x = 0.1 - up * 1.3; if (g.userData.halo) { g.userData.halo.rotation.z = t * 0.4; g.userData.halo.position.y = (1.85 + Math.sin(t * 1.6) * 0.06) * def.size; }
+      clothSheet(p.cape, t, 0.5, 0.6, p.cape.userData.len); if (p.scarf) for (const s of p.scarf) clothSheet(s, t, 0.8, 0.7, 0.95); h.updateMatrixWorld(true); p.R.h.getWorldPosition(v); h.worldToLocal(v); w.position.copy(v); w.rotation.x = 0.1 - up * 1.3; if (g.userData.flat) { g.userData.halo.rotation.y = t * 0.7; g.userData.halo.position.y = 1.7 + Math.sin(t * 1.4) * 0.15; } else if (g.userData.halo) { g.userData.halo.rotation.z = t * 0.4; g.userData.halo.position.y = (1.85 + Math.sin(t * 1.6) * 0.06) * def.size; }
     };
     return { g, mats, legs: [], abd: p.body, abdBase: null, anim };
   }
   // extra attacks for named bosses
   function bossMoves(e, dist, dt) {
+    if (e.kind === 'echo' || e.kind === 'nell') return act2Moves(e, dist, dt);
     if (e.kind !== 'king' && e.kind !== 'cassian' && e.kind !== 'redwarden') return false;
     e.dashCd = (e.dashCd === undefined ? 4 : e.dashCd) - dt; e.runeCd = (e.runeCd === undefined ? 6 : e.runeCd) - dt;
     if (e.dashCd <= 0 && dist > 5) { e.state = 'charge'; e.t = 0.6; e.dashCd = e.rage ? 3.5 : 5.5; return true; }
@@ -3590,7 +3773,7 @@
     scene.remove(e.g);
     const i = enemies.indexOf(e);
     if (i >= 0) enemies.splice(i, 1);
-    const pay = Math.ceil(e.reward * 0.4);
+    const pay = Math.ceil(e.reward * 0.4 * (save.story.nell === 'lamp' ? 1.1 : 1));
     save.gold += pay;
     run.earned += pay;
     if (e.reward) { gainXp(Math.round(e.reward * 0.6 * (1 + 0.2 * (run.level - 1)))); dropMats(e); }
@@ -4579,7 +4762,7 @@
   }
 
   // ---------- Headquarters flow ----------
-  function enterHq() {
+  function enterHq() { showStreet(false);
     clearRun();
     mode = 'hq';
     paused = false;
@@ -4716,7 +4899,7 @@
       const arrive = () => {
         spawnEnemy(sb ? sb.kind : gk);
         const b = enemies[enemies.length - 1]; if (sb) { b.name = sb.name; b.maxHp *= sb.hp; b.hp = b.maxHp; }
-        if (!run.mission && chapterOf(run.level) >= 3 && run.level !== 20) spawnEnemy(THEMES[run.theme].kinds.soldier, null, true);
+        if (!run.mission && chapterOf(run.level) >= 3 && run.level !== 20 && run.level !== 24 && run.level !== 28) spawnEnemy(THEMES[run.theme].kinds.soldier, null, true);
         banner(run.mission ? 'Alpha Ant Queen!' : (sb ? sb.name : MONSTERS[gk].name) + '!');
       };
       if (sb && SCENES['b' + run.level] && !seen('b' + run.level)) openScene('b' + run.level, arrive); else arrive();
@@ -4786,7 +4969,7 @@
     }
     if (run.mats) html += '<div class="recipe">' + Object.keys(run.mats).map((k) => matTag(k, run.mats[k])).join('') + '</div>';
     if (run.unlockIxar) html += '<b style="color:#ffc04a">THE ANT OF DEATH IS YOURS</b><br>He comes with Corvane every time you use Gravecall, for ' + IXAR_MANA + ' mana. He is the strongest summon in the game.<br>';
-    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for the rest of the Rift, and every 2nd boss joins for good. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
+    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for good, and so does every 2nd boss. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
     if (run.bound) html += run.bound.map((t) => '<b style="color:#ff8a94">' + t + '.</b><br>').join('');
     if (run.raid && win && raidN() === 3) html += '<b style="color:#ff8a94">Gravecall is stronger:</b> the dead hit 25% harder, Corvane hits harder still, and two bosses can come at once.<br>';
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
@@ -5496,7 +5679,7 @@
     const bm = SPECIALS[lineId].beam ? BEAMS[lineId] : null;
     setSkill('sk3', SPECIALS[lineId].name, bm ? 'Hold E' : 'E', P.cdS, bm ? manaCost(BEAM_MIN) : 0, bm ? manaCost(bm.mana) + '/s' : '');
     $('sk3').classList.toggle('ready', !!P.beam); $('tsk3').classList.toggle('ready', !!P.beam);
-    { const on = graveOn(), n = (run.graves || []).length; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.list.length, ok = P.mp >= CORVANE_MANA; setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, CORVANE_MANA, plan.cost); const r = !(P.cdG > 0) && ok && can > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
+    { const on = graveOn(), n = on ? graves().length : 0; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.list.length, ok = P.mp >= CORVANE_MANA; setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, CORVANE_MANA, plan.cost); const r = !(P.cdG > 0) && ok && can > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
     const ultReady = P.ult >= 100;
     const ultHtml = ULTS[eqId()].name + '<br>' + (ultReady ? '[Q] READY' : Math.floor(P.ult) + '%');
     for (const uid of ['sk4', 'tsk4']) {
