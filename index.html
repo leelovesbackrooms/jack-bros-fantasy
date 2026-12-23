@@ -3002,7 +3002,7 @@
     e.think = (e.think || 0) - dt;
     if (e.think <= 0 || (e.tgt && e.tgt.st !== 'up')) {
       e.think = 1.6 + Math.random(); let b = null, bd = Math.hypot(P.pos.x - e.g.position.x, P.pos.z - e.g.position.z) * 0.62;
-      for (const a of allies) if (a.st === 'up') { const d = dist2(e, a.g.position.x, a.g.position.z); if (d < bd) { bd = d; b = a; } } e.tgt = b;
+      const eyes = e.boss && Math.random() < 0.92; for (const a of allies) if (a.st === 'up' && !(eyes && a.shade)) { const d = dist2(e, a.g.position.x, a.g.position.z); if (d < bd) { bd = d; b = a; } } e.tgt = b;
     }
     return e.tgt ? e.tgt.g.position : P.pos;
   }
@@ -3012,7 +3012,6 @@
     talkCd -= dt; talkAge += dt; if (talkAge > 3.8) $('banter').classList.remove('show');
     if (talkCd < -2.5 && enemies.length) { if (R0.stage === 'calm') chatter('calmIdle'); else if (R0.stage === 'hold') chatter('holdIdle'); else if (R0.stage === 'exit') chatter('exit'); else if (R0.def) chatter(R0.stage === 'boss' ? 'raidBoss' : 'raidFight'); }
     for (const a of allies.slice()) {
-      if (a.shade && (a.life -= dt) <= 0) { dissolve(a); continue; }
       const p = a.g.position, q = a.g.userData.parts; a.inv = Math.max(0, (a.inv || 0) - dt); a.swing = Math.max(0, a.swing - dt); let mx = 0, mz = 0;
       if (a.st === 'down') {
         a.g.rotation.x += (-1.45 - a.g.rotation.x) * Math.min(1, dt * 8); p.y = 0.25; a.down -= dt;
@@ -3025,8 +3024,11 @@
         const i = allies.indexOf(a), leaving = R0.stage === 'exit';
         if (leaving) go(-2.4 + i * 1.6, -19.4, 0.5); else if (e && ed < 16) go(e.g.position.x, e.g.position.z, a.r.reach + e.radius); else go(P.pos.x + Math.sin(i * 1.6) * 3, P.pos.z + Math.cos(i * 1.6) * 3, 1);
         if (e) a.g.rotation.y = Math.atan2(e.g.position.x - p.x, e.g.position.z - p.z); else if (mx || mz) a.g.rotation.y = Math.atan2(mx, mz);
-        if (e && ed < a.r.reach + e.radius + 1 && a.cd <= 0) {
-          a.cd = 1.15; a.swing = 0.25; const d = a.shade ? a.pw : a.r.pow * (run.raid ? Math.min(e.maxHp * 0.03, skillBase() * 0.45) : run.level < 10 ? 16 : Math.min(e.maxHp * 0.04, skillBase() * 0.4)), ang = a.g.rotation.y;
+        if (a.big && e && ed < a.r.reach + e.radius + 2 && (a.slam = (a.slam === undefined ? 1.2 : a.slam) - dt) <= 0) { // a boss shadow hits everything around its target
+          a.slam = 4; a.swing = 0.25; const x = e.g.position.x, z = e.g.position.z; addRing(x, z, 4.6, 0xff8a94, 0.4, true); pillar(x, z, 1.5, 0xff5a66); shake = Math.max(shake, 0.2); for (const k of enemies.slice()) if (k.hp > 0 && !k.asleep && dist2(k, x, z) < 4.6 + k.radius) allyHit(k, a.pw * 1.6 * (k.boss ? SHADE_BOSS : 1), 0xff8a94);
+        }
+        if (e && e.hp > 0 && ed < a.r.reach + e.radius + 1 && a.cd <= 0) {
+          a.cd = 1.15; a.swing = 0.25; const d = a.shade ? a.pw * (e.boss ? SHADE_BOSS * (a.grave ? Math.min(1, Math.sqrt(40 / allies.length)) : 1) : 1) : a.r.pow * (run.raid ? Math.min(e.maxHp * 0.03, skillBase() * 0.45) : run.level < 10 ? 16 : Math.min(e.maxHp * 0.04, skillBase() * 0.4)), ang = a.g.rotation.y;
           if (a.crowd) allyHit(e, d, a.r.col);
           else if (a.r.reach > 5) { const sh = shotMesh(a.r.cls === 'bow' ? 'arrow' : 'leaf', a.r.col); sh.position.set(p.x, 1.2, p.z); sh.rotation.y = ang; const x0 = p.x, z0 = p.z; prop(sh, 0.22, (k) => { sh.position.set(x0 + (e.g.position.x - x0) * k, 1.2, z0 + (e.g.position.z - z0) * k); }); after(0.22, () => { allyHit(e, d, a.r.col); }); }
           else { if (gfx.fx) streakFx(p.x, p.z, ang, 2.6, 0.8, a.r.col, 0.2); allyHit(e, d, a.r.col); }
@@ -3287,7 +3289,7 @@
   }
 
   // ---------- Gravecall: the dead get up when you ask them to ----------
-  const graveOn = () => raidN() >= 2, armyMul = (n) => Math.min(1, Math.sqrt(6 / Math.max(1, n))) * (raidN() >= 3 ? 1.25 : 1), GRAVE_CD = 32, GRAVE_T = 25;
+  const graveOn = () => raidN() >= 2, armyMul = (n) => Math.min(1, Math.sqrt(6 / Math.max(1, n))) * (raidN() >= 3 ? 1.25 : 1), GRAVE_CD = 20, GRUNT = 0.14, SHADE_BOSS = 0.22;
   // set mana prices: they never change with your level or your mana bar
   const MOB_EVERY = 7; // one monster in 7 joins the army, and one boss in 2
   const CORVANE_MANA = 15, BOSS_MANA = 10, MOB_MANA = { worker: 1, bullet: 2, spitter: 2, bloat: 2, soldier: 3 };
@@ -3298,15 +3300,17 @@
     for (const k of Object.keys(A).filter((q) => MONSTERS[q] && !MONSTERS[q].boss).sort((a, b) => mobMana(a) - mobMana(b))) for (let i = 0; i < Math.min(A[k], 400); i++) G.push({ kind: k, x: 0, z: 0, m: null, zone: -1 });
     return G;
   }
-  function gravePlan() { // Corvane first, then bosses, then the newest dead, for as long as the mana lasts
-    let left = P.mp - CORVANE_MANA, cost = CORVANE_MANA; const bosses = [], list = [], G = graves();
-    const ixar = ixarOn() && left >= IXAR_MANA; if (ixar) { left -= IXAR_MANA; cost += IXAR_MANA; }
-    for (const k of bossPicks()) if (left >= BOSS_MANA) { bosses.push(k); left -= BOSS_MANA; cost += BOSS_MANA; }
-    for (let q = G.length - 1; q >= 0 && left >= 1 && list.length < 200; q--) { const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
-    return { bosses, list, cost, ixar };
+  const shadesUp = () => { const u = new Set(); for (const a of allies) if (a.shade) u.add(a.key || a.grave); return u; }; // who is already standing
+  function gravePlan() { // only the ones who are not here yet: Corvane first, then bosses, then the newest dead, for as long as the mana lasts
+    const up = shadesUp(), own = !up.has('corvane'), bosses = [], list = [], G = graves(); let left = P.mp - (own ? CORVANE_MANA : 0), cost = own ? CORVANE_MANA : 0, miss = own ? 1 : 0;
+    const wantX = ixarOn() && !up.has('ixar'), ixar = wantX && left >= IXAR_MANA; if (wantX) miss++; if (ixar) { left -= IXAR_MANA; cost += IXAR_MANA; }
+    for (const k of bossPicks()) if (!up.has('b:' + k)) { miss++; if (left >= BOSS_MANA) { bosses.push(k); left -= BOSS_MANA; cost += BOSS_MANA; } }
+    let here = 0; for (const g of G) if (up.has(g)) here++; miss += Math.min(200, G.length) - Math.min(200, here);
+    for (let q = G.length - 1; q >= 0 && left >= 1 && here + list.length < 200; q--) { if (up.has(G[q])) continue; const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
+    return { own, bosses, list, cost, ixar, miss, here, up: up.size, any: own || ixar || bosses.length + list.length > 0 };
   }
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
-  const graveBusy = () => !!(run && run.rescue && run.rescue.stage !== 'boss');
+  const graveBusy = () => !!(run && (run.trial || (run.rescue && run.rescue.stage !== 'boss')));
   function addGrave(e) {
     if (!graveOn() || e.boss || graveBusy()) return;
     save.mobN = (save.mobN || 0) + 1; if (save.mobN < MOB_EVERY) return; save.mobN = 0; // the count carries over between Rifts
@@ -3319,7 +3323,7 @@
   const bossSlots = () => (raidN() >= 3 ? 2 : 1), bossName = (k) => bossSave().own[k].name;
   const bossPicks = () => bossSave().pick.filter((k) => bossSave().own[k] && MONSTERS[k]).slice(-bossSlots());
   function bindBoss(e) {
-    if (!graveOn() || NO_BIND[e.kind]) return; const B = bossSave(), name = e.name || MONSTERS[e.kind].name; B.n++;
+    if (!graveOn() || NO_BIND[e.kind] || run.trial) return; const B = bossSave(), name = e.name || MONSTERS[e.kind].name; B.n++;
     if (B.n % 2) { after(1.4, () => popup(P.pos, 'One more boss, and you can take its shadow', '#ff8a94')); return; }
     if (B.own[e.kind] && B.own[e.kind].lv >= BOSS_LV) { B.n--; after(1.4, () => popup(P.pos, bossName(e.kind) + ' is as strong as it gets. Take the next boss', '#ff8a94')); return; } // never waste a pick
     askBoss({ kind: e.kind, name, x: e.g.position.x, z: e.g.position.z });
@@ -3342,7 +3346,7 @@
   function renderBosses() {
     const box = $('stBoss'); box.innerHTML = ''; box.classList.toggle('hidden', !graveOn()); if (!graveOn()) return;
     const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall army'; box.appendChild(h);
-    d.className = 'desc'; d.textContent = 'Kill 6 monsters and the 7th becomes your shadow for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and you can take it for good.' : 'You can take every 2nd boss you beat.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Taking the same boss again makes it stronger.' : '') + ' Do not want one? Leave it, and you can take the next.'; box.appendChild(d);
+    d.className = 'desc'; d.textContent = 'Kill 6 monsters and the 7th becomes your shadow for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and you can take it for good.' : 'You can take every 2nd boss you beat.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Taking the same boss again makes it stronger.' : '') + ' Do not want one? Leave it, and you can take the next. Shadows stay with you until they fall. Call again to bring back the fallen. Basic shadows are weak. Boss shadows are beasts.'; box.appendChild(d);
     { const A = save.army || {}, q = document.createElement('div'), ks = Object.keys(A).filter((k) => MONSTERS[k] && A[k] > 0).sort((a, b) => A[b] - A[a]); q.className = 'desc'; q.id = 'armyList'; q.style.marginTop = '6px'; q.textContent = 'Saved army: ' + (ks.length ? armyCount() + ' (' + ks.map((k) => A[k] + ' ' + MONSTERS[k].name).join(', ') + '). Each call brings as many as your mana can pay for.' : 'nobody yet.'); box.appendChild(q); }
     const c = document.createElement('div'); c.className = 'desc'; c.style.marginTop = '6px'; const names = (n) => Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && mobMana(k) === n).map((k) => MONSTERS[k].name).join(', ');
     c.innerHTML = '<details><summary>Mana costs</summary><b>' + CORVANE_MANA + '</b> Corvane<br>' + (ixarOn() ? '<b>' + IXAR_MANA + '</b> the Ant of Death<br>' : '') + '<b>' + BOSS_MANA + '</b> each boss<br>' + [3, 2, 1].map((n) => '<b>' + n + '</b> ' + names(n)).join('<br>') + '</details>'; box.appendChild(c);
@@ -3365,23 +3369,24 @@
   function raise(kind, x, z, o) {
     const def = MONSTERS[kind], b = o.crowd ? crowdModel(kind) : paleModel(kind, o.own), hold = new THREE.Group(); hold.add(b.g); hold.scale.setScalar(o.size || 0.9); hold.position.set(x, 0, z); clampArena(hold.position); scene.add(hold);
     const hp = Math.round(stats().maxHp * (o.hp || 0.7)), far = def.range > 6;
-    allies.push({ r: { name: o.name || def.name, col: 0xff8a94, reach: far ? 9 : Math.min(3.2, def.range), cls: 'staff', pow: 1 }, shade: true, own: !!o.own, g: hold, crowd: !!o.crowd, fg: o.crowd ? null : allyBar(hold, 0xff8a94, 2.1 * Math.max(1, def.size)), w: null, st: 'up', hp, maxHp: hp, cd: 0.5 + Math.random() * 0.6, swing: 0, ph: Math.random() * 6, spd: 0, life: GRAVE_T, pw: o.pw, fake: { state: 'chase', walk: Math.random() * 9, hp: 1, cd: 9, strafe: 1, kind }, b });
+    allies.push({ r: { name: o.name || def.name, col: 0xff8a94, reach: far ? 9 : Math.min(3.2, def.range), cls: 'staff', pow: 1 }, shade: true, own: !!o.own, big: !!(o.big || o.own), g: hold, crowd: !!o.crowd, fg: o.crowd ? null : allyBar(hold, 0xff8a94, 2.1 * Math.max(1, def.size)), w: null, st: 'up', hp, maxHp: hp, cd: 0.5 + Math.random() * 0.6, swing: 0, ph: Math.random() * 6, spd: 0, key: o.key || null, grave: o.grave || null, tm: o.tm || 1, pw: o.pw, fake: { state: 'chase', walk: Math.random() * 9, hp: 1, cd: 9, strafe: 1, kind }, b });
     if (o.crowd) { if (gfx.particles) burst(x, 0.5, z, 0xff8a94, 3, 3, 0.4); return; }
     pillar(x, z, o.own || o.big ? 1.8 : 0.9, 0xff5a66); addRing(x, z, o.own || o.big ? 3 : 1.6, 0xff8a94, 0.5, true);
   }
   function gravecall() {
     if (mode !== 'run' || paused || !graveOn() || run.over || (P.cdG || 0) > 0) return;
-    if (graveBusy()) { popup(P.pos, 'Not in front of the recruits', '#ffb3b8'); return; }
-    if (P.mp < CORVANE_MANA) { popup(P.pos, 'No mana', '#93c5fd'); return; }
-    const plan = gravePlan(), can = plan.list.length; P.mp = Math.max(0, P.mp - plan.cost); P.cdG = GRAVE_CD; P.swing = 0.3; for (const a of allies.slice()) if (a.shade) dissolve(a);
-    const G = graves(), pw = graveBase(), am = armyMul(can); if (can < G.length) popup(P.pos, 'Mana for ' + can + ' of ' + G.length, '#93c5fd'); banner(G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
+    if (graveBusy()) { popup(P.pos, run.trial ? 'The dead cannot follow you here' : 'Not in front of the recruits', '#ffb3b8'); return; }
+    const plan = gravePlan(), can = plan.list.length; if (!plan.miss) { popup(P.pos, 'They are all here', '#ffb3b8'); return; } if (!plan.any || P.mp < plan.cost) { popup(P.pos, 'No mana', '#93c5fd'); return; }
+    P.mp = Math.max(0, P.mp - plan.cost); P.cdG = GRAVE_CD; P.swing = 0.3; const again = plan.up > 0;
+    const G = graves(), pw = graveBase(), am = armyMul(plan.here + can); for (const a of allies) if (a.shade && a.grave) a.pw = pw * am * a.tm * GRUNT; // the whole army shares one strength, however it was called
+    if (plan.here + can < Math.min(200, G.length)) popup(P.pos, 'Mana for ' + (plan.here + can) + ' of ' + G.length, '#93c5fd'); banner(again ? 'Back on your feet.' : G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
     plan.list.forEach((g, i) => {
-      if (g.m) { scene.remove(g.m); g.m = null; } const go = () => { if (!run || run.over || run.graves !== G) return; const far = g.zone !== run.zone || Math.hypot(g.x - P.pos.x, g.z - P.pos.z) > 12, a = i * 2.4, r = 2.5 + Math.sqrt(i) * 0.95; raise(g.kind, far ? P.pos.x + Math.sin(a) * r : g.x, far ? P.pos.z + Math.cos(a) * r : g.z, { crowd: i >= 8, hp: 0.7 * Math.max(0.35, am), pw: pw * am * ({ soldier: 1.35, worker: 0.8 }[MONSTERS[g.kind].base || g.kind] || 1) }); };
+      if (g.m) { scene.remove(g.m); g.m = null; } const go = () => { if (!run || run.over || run.graves !== G) return; const far = g.zone !== run.zone || Math.hypot(g.x - P.pos.x, g.z - P.pos.z) > 12, a = i * 2.4, r = 2.5 + Math.sqrt(i) * 0.95, tm = { soldier: 1.35, worker: 0.8 }[MONSTERS[g.kind].base || g.kind] || 1; raise(g.kind, far ? P.pos.x + Math.sin(a) * r : g.x, far ? P.pos.z + Math.cos(a) * r : g.z, { grave: g, tm, crowd: plan.here + i >= 8, hp: 0.3 * Math.max(0.35, am), pw: pw * am * tm * GRUNT }); };
       if (i < 6) go(); else after(0.03 * (i - 5), go);
     });
-    raise('corvane', P.pos.x + Math.sin(P.face) * 2.4, P.pos.z + Math.cos(P.face) * 2.4, { own: true, size: 0.62, pw: pw * (raidN() >= 3 ? 3 : 2.2), hp: 1.6, name: 'Corvane' });
-    if (plan.ixar) raise('ixar', P.pos.x + Math.sin(P.face + 0.75) * 3.2, P.pos.z + Math.cos(P.face + 0.75) * 3.2, { own: true, size: 0.6, pw: pw * 3.6, hp: 1.4, name: 'Ant of Death' });
-    plan.bosses.forEach((k, i) => { const l = bossSave().own[k].lv, a = P.face + (i ? -1 : 1) * 1.1; raise(k, P.pos.x + Math.sin(a) * 3.4, P.pos.z + Math.cos(a) * 3.4, { big: true, size: 1.35 / MONSTERS[k].size, pw: pw * (2 + 0.3 * l), hp: 1.3 + 0.15 * l, name: bossName(k) }); });
+    if (plan.own) raise('corvane', P.pos.x + Math.sin(P.face) * 2.4, P.pos.z + Math.cos(P.face) * 2.4, { own: true, size: 0.62, pw: pw * (raidN() >= 3 ? 5.5 : 4.2), hp: 3.5, name: 'Corvane', key: 'corvane' });
+    if (plan.ixar) raise('ixar', P.pos.x + Math.sin(P.face + 0.75) * 3.2, P.pos.z + Math.cos(P.face + 0.75) * 3.2, { own: true, size: 0.72, pw: pw * 7, hp: 4, name: 'Ant of Death', key: 'ixar' });
+    plan.bosses.forEach((k, i) => { const l = bossSave().own[k].lv, a = P.face + (i ? -1 : 1) * 1.1; raise(k, P.pos.x + Math.sin(a) * 3.4, P.pos.z + Math.cos(a) * 3.4, { big: true, size: 1.75 / MONSTERS[k].size, pw: pw * (5 + 0.8 * l), hp: 4 + 0.5 * l, name: bossName(k), key: 'b:' + k }); });
   }
   function dissolve(a) { burst(a.g.position.x, 0.9, a.g.position.z, 0xff8a94, a.crowd ? 2 : 10, 4, 0.6); scene.remove(a.g); if (!a.crowd) a.g.traverse((m) => { if (m.isMesh) { if (m.geometry) m.geometry.dispose(); } }); a.st = 'gone'; const i = allies.indexOf(a); if (i >= 0) allies.splice(i, 1); }
   function poseShade(a, mv, dt, t) {
@@ -3928,6 +3933,7 @@
   }
   // extra attacks for named bosses
   function bossMoves(e, dist, dt) {
+    if (e.kind.indexOf('tr_') === 0) return trialMoves(e, dist, dt);
     if (e.kind.indexOf('xr_') === 0) return xrMoves(e, dist, dt);
     if (e.kind === 'echo' || e.kind === 'nell') return act2Moves(e, dist, dt);
     if (e.kind !== 'king' && e.kind !== 'cassian' && e.kind !== 'redwarden') return false;
@@ -4468,16 +4474,17 @@
     const lv = run.level;
     const zn = run.zone || 0;
     const hpS = HP_BASE * (1 + 0.42 * (lv - 1) + 0.055 * (lv - 1) * (lv - 1)) * (1 + 0.3 * zn) * (run.mission ? 1 : easeHp(lv)), dmgS = (run.mission ? 1 : easeDmg(lv)) * DMG_BASE * (1 + 0.24 * (lv - 1) + 0.012 * (lv - 1) * (lv - 1)) * (1 + 0.12 * zn);
-    const mission = !!run.mission;
+    const mission = !!run.mission && !run.trial;
     let maxHp = def.hp * hpS;
     if (def.boss && mission) maxHp *= 2.5;
     else if (type === 'queen') maxHp *= 1.8;
     else if (def.boss && zn > 0 && zn >= run.zones - 1) maxHp *= 1.3;
+    const wild = !def.boss && !run.mission && !run.raid && !run.duel && !run.rescue ? Math.min(1, (lv - 1) / 7) : -1, mean = (a, c) => (wild < 0 ? 1 : a + (c - a) * wild); maxHp *= mean(1.2, 1.9);
     enemies.push({
       g: b.g, type: def.base || type, kind: type, boss: !!def.boss, mission, mats: b.mats, legs: b.legs, abd: b.abd, abdBase: b.abdBase, anim: b.anim, sm: b.sm, store: b.store, dotCol: 0,
       hp: maxHp, maxHp,
-      speed: def.speed * (def.boss && mission ? 1.25 : 1.1) * (!mission && chapterOf(run.level) >= 2 ? 1.08 : 1),
-      dmg: def.dmg * dmgS * (!mission && chapterOf(run.level) >= 4 ? 1.1 : 1),
+      speed: mean(1.08, 1.28) * def.speed * (def.boss && mission ? 1.25 : 1.1) * (!mission && chapterOf(run.level) >= 2 ? 1.08 : 1),
+      dmg: mean(1.1, 1.7) * def.dmg * dmgS * (!mission && chapterOf(run.level) >= 4 ? 1.1 : 1),
       range: def.range, radius: def.radius, armor: def.armor || 0,
       reward: def.boss ? Math.round(def.reward + 20 * lv) : Math.round((def.reward + lv) * (1 + 0.4 * zn)),
       dropChance: def.drop,
@@ -4746,6 +4753,7 @@
   function riftRoom() { const x = run.rx, L = x.plan[2], k = L[run.zone % L.length], q = ROOM[k], r = { key: k, n: q.n, d: q.d, t: 1e9, bar: 0, note: '' }; x.toast = null; x.room = r; q.start(r); if (!r.d) r.d = q.d; addRing(P.pos.x, P.pos.z, 8, 0xfde68a, 0.7, true); }
   function endRoom(win) { const x = run.rx, r = x.room, m = run.map; x.room = null; for (const q of x.props.slice()) if (q.room) dropProp(q.m); if (r.m) dropMark(r.m); if (m && m.room) m.room.done = 1; unlock(); if (win) { heal(0.2); loot(30 + 16 * run.level, 2, 'chest'); burst(P.pos.x, 1.2, P.pos.z, 0xffd76a, 40, 9, 1); toast('Challenge won!', 'Treasure is yours. The way out is open.', 5); } else toast({ thief: 'It got away.', siege: 'It broke.' }[r.key] || 'Too slow.', 'No treasure this time. The way out is open.', 5); }
   function riftUpdate(dt) {
+    if (run.trial) { trialLaw(dt); return; }
     if (run.rescue || run.raid || run.duel || run.mission) { if (run.rx) riftClear(); return; } if (!run.rx) { if (rxPlain()) return; riftInit(); }
     const x = run.rx; x.sw = P.swing > x.ls + 0.03; x.ls = P.swing; x.clock = (x.clock || 0) + dt; mapStep(dt);
     for (const k of x.tw) { TWIST[k].step(dt, x.s[k], x.clock); if (run.over) return; } walkClamp(P.pos, 1);
@@ -4922,7 +4930,7 @@
   }
 
   function hitEnemy(e, dmg, noKnock) {
-    if (e.hp <= 0) return; if (e.evade) { if (!allyBlow) ixarSlip(e); return; }
+    if (e.hp <= 0) return; if (e.evade && !(e.stun > 0)) { if (!allyBlow) (e.k ? ixarSlip : trialSlip)(e); return; }
     dmg *= riftHit(); if (e.hex > 0) dmg *= 1.25;
     const crit = Math.random() < critChance();
     if (crit) dmg *= critMult();
@@ -5992,6 +6000,7 @@
     const s = stats();
     if (kind === 'hp') {
       if (save.hpPot <= 0 || P.hp >= s.maxHp || P.potH > 0) return;
+      if (run.trial) { if (run.trial.pots >= TRIAL_POTS) { popup(P.pos, 'No more potions in this trial', '#fca5a5'); return; } run.trial.pots++; }
       save.hpPot--; P.potH = 12;
       P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.4);
       popup(P.pos, 'Heal', '#4ade80');
@@ -6121,7 +6130,69 @@
 
   // ---------- Run flow ----------
   let WAVES = [3, 5, 7];
-  const MISSION_LEVEL = 16;
+  // ---------- X-Rank Trials: every weapon has a last master, and nobody else may carry its X-Rank form until that master falls ----------
+  const TRIALS = {
+    dagger: { n: 'Ember Vance', t: 'the First Spark', th: 1, law: 'geyser', g: ['colossus', 'brood'], kit: ['xr_vesp:Ring of Knives', 'xr_vesp:Shadow Fan', 'colossus:Meteor Toss', 'xr_kes:Red Horizon'], look: { skin: 0xc98d6a, hair: 0xd9431e, style: 'swept', mood: 'stern', eye: 0xff8a3a }, q: ['"That blade was mine before it was yours. Take it back, if you can."', '"Quicker. I am not even warm."', '"Fine. Then we both burn."'] },
+    claws: { n: 'Maro Adder', t: 'who drank every poison', th: 3, law: 'webs', g: ['queen', 'wyrm'], kit: ['queen:Acid Mortar', 'brood:Drifting Spores', 'ixar:Royal Acid', 'xr_vesp:Shadow Fan'], look: { hood: 1 }, q: ['"One scratch is enough. It always was."', '"You are still standing? How interesting."', '"The whole snake, then. All of it."'] },
+    katana: { n: 'Tamsin Gale', t: 'the storm that bowed', th: 2, law: 'wind', g: ['wyrm', 'bigsnuff'], kit: ['xr_kes:Crossing Waves', 'xr_orrin:Ball Lightning', 'xr_vesp:Shadow Fan', 'corvane:Vigil Waves'], look: { skin: 0xe8c4a4, hair: 0x20242e, style: 'long', soft: 1, mood: 'stern', eye: 0x6ab8ff }, q: ['"I will bow once. After that, defend yourself."', '"Good. You heard the thunder before it came."', '"No more bowing."'] },
+    scythe: { n: 'Old Harrow', t: 'the last reaper', th: 4, law: 'haunt', g: ['lich', 'bigsnuff'], kit: ['lich:Hungry Skulls', 'lich:Grave Hands', 'lich:Death Cross', 'xr_kes:Crossing Waves'], look: { hood: 1 }, q: ['"I have been waiting to hand this over for a hundred years."', '"Oh, you might really be the one."', '"Then take it. TAKE it from me."'] },
+    staff: { n: 'Mother Linden', t: 'who planted the first forest', th: 3, law: 'webs', g: ['brood', 'colossus'], kit: ['brood:Drifting Spores', 'nell:Wandering Lanterns', 'queen:Acid Mortar', 'king:Golden Crescents'], look: { hood: 1 }, q: ['"Everything I grew, I grew with that staff. Be gentle with it."', '"Roots go deeper than you think, child."', '"Now meet the forest."'] },
+    frost: { n: 'Isolde Rime', t: 'the quiet winter', th: 2, law: 'icicle', g: ['wyrm', 'lich'], kit: ['wyrm:Winter Breath', 'wyrm:Closing Icicles', 'wyrm:Glacier Spiral', 'xr_orrin:Ball Lightning'], look: { hood: 1 }, q: ['"Nothing moves here unless I let it."', '"You are still warm. How rude."', '"Zero. Absolute zero."'] },
+    storm: { n: 'Doctor Vale', t: 'who caught a star', th: 5, law: 'beam', g: ['bigsnuff', 'colossus'], kit: ['xr_orrin:Ball Lightning', 'xr_orrin:Experiment Nine', 'nell:The Long Lamp', 'echo:Mirror Shards'], look: { hood: 1 }, q: ['"Wonderful, a volunteer! Hold still."', '"Better numbers than I expected. Again!"', '"Let us find out what the star thinks of you."'] },
+    void: { n: 'The Librarian', t: 'keeper of the last page', th: 4, law: 'maw', g: ['lich', 'bigsnuff'], kit: ['bigsnuff:Smoke Rings', 'bigsnuff:Lights Out', 'lich:Grave Hands', 'king:Royal Decree'], look: { hood: 1 }, q: ['"That book is overdue."', '"You skipped to the end. Everyone does."', '"There is only one page left, and your name is on it."'] },
+    spear: { n: 'Captain Bulwark', t: 'who never took a step back', th: 5, law: 'bells', g: ['colossus', 'lich'], kit: ['cassian:Three Javelins', 'cassian:Broken Shield', 'cassian:Rain of Spears', 'xr_bram:Shield Throw'], look: { skin: 0x8a5a3c, hair: 0xd8d4cc, style: 'beard', mood: 'stern', eye: 0x9ad0ff }, q: ['"I held this gate for forty years. Come through it."', '"Hah! That one I felt."', '"One step. You made me take one step."'] },
+    hammer: { n: 'Grandfather Stone', t: 'who broke a mountain', th: 1, law: 'hammer', g: ['colossus', 'colossus'], kit: ['redwarden:Thrown Hammer', 'redwarden:Bell Toll', 'colossus:Splitting Earth', 'xr_bram:Boulder Lob'], look: { skin: 0xc79a78, hair: 0xc8c8c8, style: 'beard', mood: 'stern', eye: 0xffa24a }, q: ['"Lift with your knees."', '"Ho! The mountain never hit back."', '"Down we go, then. All the way to the core."'] },
+    greatsword: { n: 'Bryn Redhour', t: 'who would not lie down', th: 1, law: 'geyser', g: ['colossus', 'queen'], kit: ['xr_kes:Crossing Waves', 'xr_kes:Red Horizon', 'king:Golden Crescents', 'redwarden:Closing Walls'], look: { skin: 0xe0b090, hair: 0xa01c1c, style: 'pony', soft: 1, scar: 1, mood: 'stern', eye: 0xff4a4a }, q: ['"Get angry. It helps."', '"THERE it is!"', '"Again! Again! AGAIN!"'] },
+    gauntlets: { n: 'Saint Corrin', t: 'the hands of morning', th: 5, law: 'beam', g: ['lich', 'colossus'], kit: ['king:Golden Crescents', 'nell:Wandering Lanterns', 'redwarden:Bell Toll', 'xr_bram:Boulder Lob'], look: { skin: 0xb07a52, hair: 0x2a2018, style: 'short', mood: 'bright', eye: 0xffd76a }, q: ['"Hands up. No, higher than that."', '"The sun is up, and so are you. Good."', '"Now I stop being polite."'] },
+    bow: { n: 'Wick Fairweather', t: 'who never missed twice', th: 3, law: 'wind', g: ['brood', 'wyrm'], kit: ['xr_juno:Trick Shots', 'xr_juno:Split Arrow', 'cassian:Rain of Spears', 'ixar:Needle Fan'], look: { skin: 0xf0caa8, hair: 0xb8863a, style: 'pony', cap: 1, soft: 1, freckles: 1, mood: 'bright', eye: 0x5aa05a }, q: ['"I have missed one time in my life. I remember it."', '"That is two. Now I am annoyed."', '"Look up."'] },
+    crossbow: { n: 'Ashlin Pyre', t: 'keeper of the phoenix', th: 1, law: 'geyser', g: ['colossus', 'bigsnuff'], kit: ['xr_juno:Split Arrow', 'colossus:Meteor Toss', 'nell:Moths to a Flame', 'xr_kes:Red Horizon'], look: { skin: 0x9a6644, hair: 0xff8a2a, style: 'swept', soft: 1, mood: 'stern', eye: 0xffb02a }, q: ['"She has burned down and stood up nine times. Have you?"', '"Up again. You are learning."', '"Ten."'] },
+    longbow: { n: 'Selwyn Voss', t: 'the archer on the moon', th: 4, law: 'dark', g: ['lich', 'wyrm'], kit: ['xr_juno:Trick Shots', 'ysolt:Long Road Spears', 'king:Crown of Swords', 'echo:Mirror Shards'], look: { hood: 1 }, q: ['"I could see you coming from up there."', '"The tide is turning. I turn it."', '"Goodnight."'] },
+    chakram: { n: 'Nima Zephyr', t: 'the eye of the storm', th: 2, law: 'wind', g: ['bigsnuff', 'wyrm'], kit: ['xr_vesp:Ring of Knives', 'corvane:Vigil Waves', 'wyrm:Glacier Spiral', 'xr_orrin:Ball Lightning'], look: { skin: 0xd6a27e, hair: 0xeaf4ff, style: 'swept', soft: 1, mood: 'bright', eye: 0x7affd8 }, q: ['"Dance with me."', '"You kept up! Nobody keeps up."', '"Then no more music."'] }
+  };
+  for (const id of Object.keys(TRIALS)) {
+    const D = TRIALS[id], W = WEAPONS[id], k = 'tr_' + id, far = W.base === 'staff' || W.base === 'bow'; KIT[k] = D.kit.map((s) => { const [a, b] = s.split(':'); const q = (KIT[a] || KNIGHT_SHOTS[a]).find((z) => z[0] === b); if (!q) throw new Error('no attack ' + s); return q; }); NO_BIND[k] = 1;
+    MONSTERS[k] = { body: 'vanguard', base: 'queen', cls: W.base, weapon: id, look: Object.assign({ x: 1 }, D.look), name: D.n, hp: W.base === 'spear' ? 1750 : far ? 1450 : 1500, dmg: W.base === 'spear' ? 42 : 38, speed: W.base === 'dagger' ? 5.4 : far ? 4.2 : 4.4, range: 4.4, radius: 0.9, reward: 400, drop: 0, size: W.base === 'spear' ? 1.6 : 1.48, armor: 0.14, boss: true, glow: W.col, pal: [0x1c1a26, 0x100e18, W.col, 0x08070c] };
+  }
+  const trialLevel = () => Math.max(15, Math.min(34, Math.round((Math.max(X_LEVEL, save.lv) - 6) / 2.5 + 1))), TRIAL_POTS = 3, TRIAL_ST = ['', 'The gate', 'The crowd', 'Two guardians'];
+  function startTrial(id) { // alone, with the weapon you want to raise
+    const D = TRIALS[id]; if (save.equipped !== id) { save.equipped = id; setWeaponModel(); persist(); }
+    startRun(trialLevel(), id); run.trial = { id, D, pots: 0 }; run.order = [D.th]; run.theme = D.th; applyTheme(D.th); WAVES = [1, 1, 1]; run.wave = 0; run.delay = 2.2;
+    run.rx = { props: [], s: { [D.law]: {} }, tw: [D.law], room: null, sw: false, ls: 0, intro: 9.5 }; TWIST[D.law].on(run.rx.s[D.law]); banner('The Trial of ' + WEAPONS[id].names[5]);
+  }
+  function trialLaw(dt) { const x = run.rx; x.sw = P.swing > x.ls + 0.03; x.ls = P.swing; x.clock = (x.clock || 0) + dt; for (const k of x.tw) { TWIST[k].step(dt, x.s[k], x.clock); if (run.over) return; } walkClamp(P.pos, 1); x.intro -= dt; if (x.toast && (x.toast.t -= dt) <= 0) x.toast = null; riftHud(x); }
+  function trialWave() {
+    const T = run.trial, D = T.D, [th, td] = TT[T.id], K = THEMES[run.theme].kinds, w = ++run.wave, L = { 1: ['worker', 'soldier', 'bullet', 'worker', 'spitter', 'bullet', 'worker'], 2: ['soldier', 'bullet', 'spitter', 'soldier', 'bloat', 'bullet', 'spitter', 'soldier', 'bloat', 'bullet'] }[w];
+    if (w > 1) { heal(0.3); P.mp = stats().maxMp; }
+    if (L) { L.forEach((k, i) => { const a = i / L.length * 6.283; spawnEnemy(K[k], { x: Math.sin(a) * 16, z: Math.cos(a) * 16 }, true); const e = enemies[enemies.length - 1]; e.maxHp *= TR.eh; e.hp = e.maxHp; e.dmg *= TR.ed * td; }); banner(w === 1 ? 'They all know why you came' : 'Everyone else who wanted it'); return; }
+    if (w === 3) { D.g.forEach((k, i) => { spawnEnemy(k, { x: i ? 8 : -8, z: -13 }); const e = enemies[enemies.length - 1]; e.tough = 1; e.maxHp *= TR.gh * th; e.hp = e.maxHp; e.dmg *= TR.gd * td; e.kitCd = 1.5 + i * 1.6; }); banner('Two guardians!'); return; }
+    spawnEnemy('tr_' + T.id, { x: 0, z: -12 }); const e = enemies[enemies.length - 1]; e.tough = 1; e.name = D.n + ', ' + D.t; e.maxHp *= TR.mh * th; e.hp = e.maxHp; e.dmg *= TR.md * td; e.tcol = WEAPONS[T.id].col; e.ph = e.phase = 1; pillar(0, -12, 2.4, e.tcol); shake = 0.8; banner(D.q[0]);
+  }
+  const TT = { dagger: [1.1, 1.1], claws: [1, 1.5], katana: [0.85, 1], scythe: [0.85, 0.95], staff: [1, 1], frost: [0.95, 0.9], storm: [0.8, 0.74], void: [1.1, 1.05], spear: [0.95, 2.05], hammer: [0.9, 0.96], greatsword: [1, 1.05], gauntlets: [1, 1.95], bow: [0.95, 0.88], crossbow: [0.95, 0.86], longbow: [1.35, 1.28], chakram: [0.88, 0.79] }; // health and damage for each trial, so none is much easier than the rest
+  const TR = { eh: 1.5, ed: 1.15, gh: 2, gd: 1.15, mh: 1.45, md: 1.15 }; // how hard each part is
+  function trialPhase(e, n) {
+    const p = e.g.position, C = e.tcol; e.phase = n; e.rage = true; if (n === 3) e.stand = 1; e.stun = 0; e.evade = false; e.evCd = n === 2 ? 1.5 : 3; e.kitCd = 1; shake = 0.9; banner(run.trial.D.q[n - 1]); pillar(p.x, p.z, 2.4, C); for (let i = 1; i < 5; i++) after(i * 0.1, () => addRing(p.x, p.z, 3 * i, C, 0.45, true)); e.baseSpeed = (e.baseSpeed || e.speed) * 1.1;
+    if (n === 2) { const K = THEMES[run.theme].kinds; for (const s of [-1, 1]) spawnEnemy(s < 0 ? K.bullet : K.soldier, { x: p.x + s * 4, z: p.z - 3 }, true); } else { e.dmg *= 1.1; e.g.add(sprite(0, 1.5, 0, 5.5, C, 0, 0.4)); }
+  }
+  function trialMoves(e, dist, dt) {
+    if (!run.trial) return false; const C = e.tcol, p = e.g.position, f = e.hp / e.maxHp, want = f < 0.34 ? 3 : f < 0.67 ? 2 : 1; if (want > e.ph) { e.ph = want; trialPhase(e, want); }
+    e.slip = Math.max(0, (e.slip || 0) - dt);
+    if (e.evade) { // circling, waiting for you to swing
+      e.evT -= dt; const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz) || 1, s = e.sd || 1, pull = d > 5.6 ? 0.8 : d < 4 ? -0.7 : 0; p.x += (-dz / d * s * 0.6 + dx / d * pull) * e.speed * dt; p.z += (dx / d * s * 0.6 + dz / d * pull) * e.speed * dt; clampArena(p); e.gh = (e.gh || 0) - dt; if (e.gh <= 0) { e.gh = 0.22; addRing(p.x, p.z, 1.5, C, 0.3, false); }
+      if (e.evT <= 0) { e.evade = false; e.evCd = 9; } return true;
+    }
+    e.evCd = (e.evCd === undefined ? 8 : e.evCd) - dt; e.dashCd = (e.dashCd === undefined ? 4 : e.dashCd) - dt;
+    if (e.ph === 3) { e.mkCd = (e.mkCd === undefined ? 2 : e.mkCd) - dt; if (e.mkCd <= 0) { e.mkCd = 2.7; const x = P.pos.x, z = P.pos.z; addRing(x, z, 2.5, C, 0.9, false); after(0.9, () => { if (!run || run.over || !enemies.includes(e) || e.stun > 0) return; pillar(x, z, 1.3, C); knightHit(e, (u, v) => Math.hypot(u - x, v - z) < 2.5, e.dmg * 0.7); }); } }
+    if (e.ph >= 2 && e.evCd <= 0) { e.evade = true; e.evT = 3.8; e.evN = e.ph; e.slip = 0.35; e.sd = Math.random() < 0.5 ? 1 : -1; popup(p, 'EVASION', hex2css(C)); return true; }
+    if (e.dashCd <= 0 && dist > 5.5) { e.state = 'charge'; e.t = 0.5; e.dashCd = e.ph === 3 ? 3.2 : 4.6; return true; }
+    return false;
+  }
+  function trialSlip(e) { // you swung; the master is behind you
+    if (e.slip > 0) return; const p = e.g.position, C = e.tcol; burst(p.x, 1.6, p.z, C, 18, 7, 0.4); addRing(p.x, p.z, 2.2, C, 0.3, true); const v = new THREE.Vector3(P.pos.x - Math.sin(P.face) * 2.7, 0, P.pos.z - Math.cos(P.face) * 2.7); clampArena(v); if (Math.hypot(v.x - P.pos.x, v.z - P.pos.z) < 1.4) { v.set(P.pos.x + Math.cos(P.face) * 2.7, 0, P.pos.z - Math.sin(P.face) * 2.7); clampArena(v); }
+    p.x = v.x; p.z = v.z; const a = Math.atan2(P.pos.x - p.x, P.pos.z - p.z), x = p.x, z = p.z, sa = Math.sin(a), ca = Math.cos(a), t = e.ph === 3 ? 0.56 : 0.66, g = floorMark('cone', x, z, a, { r: 5.2, h: 0.95, c: C }); e.g.rotation.y = a; e.evade = false; e.evN--; e.state = 'windup'; e.cast = t + 0.1; popup(P.pos, 'Behind you! Dodge!', hex2css(C)); addRing(x, z, 2.2, C, 0.3, true);
+    after(t, () => { dropMark(g); if (!run || run.over || !enemies.includes(e) || e.stun > 0) return; if (gfx.fx) arcFx(5, 0, e.evN % 2 ? 1 : -1, { life: 0.22, face: a, x, z, color: C }); else addRing(x + sa * 2, z + ca * 2, 2.8, C, 0.16, true); shake = Math.max(shake, 0.22); knightHit(e, (u, w) => { const d = Math.hypot(u - x, w - z); return d < 5.2 && (d < 1.3 || ((u - x) * sa + (w - z) * ca) / d > 0.55); }, e.dmg * 0.95); if (e.stun > 0) return; if (e.evN > 0) { e.evade = true; e.evT = 3; e.slip = 0.3; } else { e.evCd = 11 - e.ph; popup(e.g.position, 'Open!', '#fde68a'); } });
+  }
+  const trialText = (win) => { const T = run.trial; return win ? '<b style="color:#ffd76a">' + T.D.n + ', ' + T.D.t + ', smiles and lets go of the weapon. It is yours now.</b><br>' : '<b style="color:#ff8a94">' + (run.wave > 3 ? T.D.n + ' is still standing. You got to the last fight.' : 'You reached part ' + Math.max(1, run.wave) + ' of 4: ' + (TRIAL_ST[run.wave] || TRIAL_ST[1]) + '.') + '</b> You can try again as often as you like.<br>'; };
+
   function startRun(level, mission) {
     clearRun();
     const s = stats();
@@ -6150,6 +6221,7 @@
     if (run.rescue) { rescueWave(); return; }
     if (run.raid) { raidWave(); return; }
     if (run.duel) { duelWave(); return; }
+    if (run.trial) { trialWave(); return; }
     run.wave++;
     if (run.wave <= WAVES.length) {
       const ch = run.mission ? 0 : chapterOf(run.level), n = WAVES[run.wave - 1] + (ch >= 4 ? 1 : 0);
@@ -6221,7 +6293,7 @@
     persist();
     $('hud').classList.add('hidden');
     $('bossBarWrap').classList.add('hidden');
-    if (run.mission) $('resTitle').textContent = win ? 'X-Rank Mission Complete!' : 'Mission Failed';
+    if (run.mission) $('resTitle').textContent = win ? 'Trial complete!' : 'The trial is not over';
     else if (run.duel) $('resTitle').textContent = win ? 'You beat ' + run.duel.q.name + '!' : run.duel.q.name + ' wins';
     else if (run.raid) $('resTitle').textContent = win ? (run.raid.def.solo ? 'Mission cleared: ' : 'Raid cleared: ') + run.raid.def.name : run.raid.def.solo ? 'Defeated' : 'The raid was lost';
     else if (run.rescue) $('resTitle').textContent = win ? (run.rescue.saved.length === 4 ? 'Everyone came home' : run.rescue.saved.length + ' of 4 came home') : (run.rescue.lost.length === 4 ? 'The recruits were lost' : 'Defeated');
@@ -6235,12 +6307,13 @@
     }
     if (run.mats) html += '<div class="recipe">' + Object.keys(run.mats).map((k) => matTag(k, run.mats[k])).join('') + '</div>';
     if (run.unlockIxar) html += '<b style="color:#ffc04a">THE ANT OF DEATH IS YOURS</b><br>He comes with Corvane every time you use Gravecall, for ' + IXAR_MANA + ' mana. He is the strongest summon in the game.<br>';
-    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for good, and you can take the shadow of every 2nd boss. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
+    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for good, and you can take the shadow of every 2nd boss. The more you raise, the more mana it takes. They stay until they fall, and calling again brings back only the fallen. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
     if (run.bound) html += run.bound.map((t) => '<b style="color:#ff8a94">' + t + '.</b><br>').join('');
     if (run.raid && win && raidN() === 3) html += '<b style="color:#ff8a94">Gravecall is stronger:</b> the dead hit 25% harder, Corvane hits harder still, and two bosses can come at once.<br>';
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
     if (run.rescue && win) html += 'Saved: <b>' + listNames(run.rescue.saved) + '</b><br>+' + run.rescue.saved.length * 2 + '% damage and health, forever.<br>';
     if (run.rescue && !win) html += 'The Rift on the map has gone quiet, and it reads D-Rank again. You can answer the call once more.<br>';
+    if (run.trial) html += trialText(win);
     if (run.duel) html += duelText(win); else if (win) html += unlocked ? 'Rift ' + save.rift + ' (' + riftName(save.rift) + ') is now open. Return to headquarters to continue the story.' : (run.mission || run.rescue || run.raid ? '' : 'You replayed a cleared Rift.');
     else html += 'You dropped ' + (run.lost || 0) + ' of the gold you earned in this Rift. You keep the XP, gear and materials.';
     $('resStats').innerHTML = html;
@@ -6290,7 +6363,7 @@
     save.xm[id] = 'open';
     save.xmNotified[id] = true;
     const w = WEAPONS[id];
-    showNotice('X-RANK MISSION UNLOCKED', 'You now own the A-rank ' + w.names[4] + '. An X-rank mission has appeared on the Rift Map. You must be level ' + X_LEVEL + ' to enter. Reward for success: ' + w.names[5] + ' (X-Rank ' + w.cls + ' weapon). Expect a brutal fight.');
+    showNotice('X-RANK TRIAL UNLOCKED', 'You now own the A-rank ' + w.names[4] + '. The Trial of ' + w.names[5] + ' has appeared on the Rift Map. ' + TRIALS[id].n + ', ' + TRIALS[id].t + ', was the last to carry it, and will not hand it over. You must be level ' + X_LEVEL + ' to enter. You go alone. Expect to lose a few times.');
   }
   function checkXNotices() {
     for (const id of Object.keys(WEAPONS)) {
@@ -6401,7 +6474,7 @@
         } else {
           const note = document.createElement('div');
           note.className = 'meta';
-          note.textContent = rk === 5 ? 'X-Rank (max)' : (save.xm[id] === 'done' ? 'X-Rank mission done' : 'X-Rank mission open on the Rift Map');
+          note.textContent = rk === 5 ? 'X-Rank (max)' : (save.xm[id] === 'done' ? 'X-Rank trial done' : 'X-Rank trial open on the Rift Map');
           btns.appendChild(note);
         }
       }
@@ -6571,7 +6644,7 @@
       if (save.xm[id] !== 'open') continue;
       const b = document.createElement('button');
       b.className = 'xbtn' + (mapSel === 'X:' + id ? ' sel' : '');
-      b.textContent = 'X-Rank Mission: ' + WEAPONS[id].names[4] + ' line';
+      b.textContent = 'X-Rank Trial: ' + WEAPONS[id].names[5];
       b.addEventListener('click', () => { mapSel = 'X:' + id; renderMap(); });
       mis.appendChild(b);
     }
@@ -6582,8 +6655,8 @@
       $('mapInfo').innerHTML = '<b style="color:#7dd3fc">D-Rank Rift: Under the Tannery</b><br>Escort four recruits through their first real Rift.' + (save.rift === RESCUE_AT ? ' Rift ' + RESCUE_AT + ' stays closed until this is done.' : '') + (seen('rTurn') ? ' <b style="color:#ff6b78">It will not stay D-Rank. Bring full potions.</b>' : ' The reader says D. It said D three times.');
     } else if (isMission) {
       const id = mapSel.slice(2);
-      $('mapInfo').innerHTML = '<b style="color:#f87171">X-Rank Mission</b> &mdash; Reward for success: <b>' + WEAPONS[id].names[5] +
-        '</b> (X-Rank)<br>Very dangerous: tougher waves of every mutant type, then the Alpha Ant Queen. Level ' + X_LEVEL + ' needed to enter (you are level ' + save.lv + ').';
+      $('mapInfo').innerHTML = '<b style="color:#f87171">The Trial of ' + WEAPONS[id].names[5] + '</b> &mdash; Reward: <b>' + WEAPONS[id].names[5] +
+        '</b> (X-Rank)<br>The hardest fight there is. Four parts, no rest: elites, more elites, two guardians at once, then <b>' + TRIALS[id].n + ', ' + TRIALS[id].t + '</b>, the last one to carry it.<br>You go alone, with your ' + WEAPONS[id].names[4] + ', ' + TRIAL_POTS + ' health potions and no shadows. It grows with your level, so it is never easy. Level ' + X_LEVEL + ' needed to enter (you are level ' + save.lv + ').';
     } else {
       const power = (1 + 0.42 * (mapSel - 1) + 0.055 * (mapSel - 1) * (mapSel - 1)).toFixed(1), zs = riftZones(mapSel);
       const status = mapSel < save.rift ? 'Cleared (replay for gold and items)' : 'Not cleared yet';
@@ -6594,7 +6667,7 @@
     const btns = $('mapButtons');
     btns.innerHTML = '';
     const enter = document.createElement('button');
-    enter.textContent = mapSel === 'Q' ? (raidOpen().solo ? 'Go in alone' : 'Join the raid') : mapSel === 'R' ? 'Meet the recruits' : isMission ? 'Start X-Rank Mission' : 'Enter Rift ' + mapSel;
+    enter.textContent = mapSel === 'Q' ? (raidOpen().solo ? 'Go in alone' : 'Join the raid') : mapSel === 'R' ? 'Meet the recruits' : isMission ? 'Begin the trial' : 'Enter Rift ' + mapSel;
     if (isMission) enter.className = mapSel === 'Q' ? 'xbtn raid' : mapSel === 'R' ? 'xbtn rescue' : 'xbtn';
     enter.addEventListener('click', () => {
       const sel = mapSel;
@@ -6602,7 +6675,7 @@
       if (sel === 'Q') { startRaid(); return; }
       if (sel === 'R') { startRescue(); return; }
       if (typeof sel === 'string' && save.lv < X_LEVEL) { banner('Reach level ' + X_LEVEL + ' first'); mapSel = sel; openMap(); mapSel = sel; renderMap(); return; }
-      if (typeof sel === 'string') startRun(MISSION_LEVEL, sel.slice(2));
+      if (typeof sel === 'string') startTrial(sel.slice(2));
       else startRun(sel, null);
     });
     const close = document.createElement('button');
@@ -6928,8 +7001,9 @@
     $('hpText').textContent = 'HP ' + Math.ceil(P.hp) + ' / ' + s.maxHp;
     $('mpText').textContent = 'Mana ' + Math.floor(P.mp) + ' / ' + s.maxMp;
     $('riftText').classList.toggle('red', !!run.raid || (!!run.rescue && run.level > 10));
-    $('riftText').textContent = run.mission ? 'X-Rank Mission' : run.raid ? (run.raid.def.solo ? 'Solo: ' : run.raid.def.final ? 'Final battle: ' : 'Raid: ') + run.raid.def.name : run.rescue ? 'Tannery Rift (' + (run.level > 10 ? 'A' : 'D') + '-Rank)' : 'Rift ' + run.level + ' (' + RANKS[riftRankIdx(run.level)] + '-Rank)';
+    $('riftText').textContent = run.trial ? 'Trial: ' + WEAPONS[run.trial.id].names[5] : run.mission ? 'X-Rank Mission' : run.raid ? (run.raid.def.solo ? 'Solo: ' : run.raid.def.final ? 'Final battle: ' : 'Raid: ') + run.raid.def.name : run.rescue ? 'Tannery Rift (' + (run.level > 10 ? 'A' : 'D') + '-Rank)' : 'Rift ' + run.level + ' (' + RANKS[riftRankIdx(run.level)] + '-Rank)';
     $('waveText').textContent = run.wave > WAVES.length ? 'Boss' : 'Wave ' + Math.max(1, run.wave) + ' / ' + WAVES.length;
+    if (run.trial) $('waveText').textContent = run.wave > 3 ? 'The last master' : 'Part ' + Math.max(1, run.wave) + ' of 4: ' + TRIAL_ST[Math.max(1, run.wave)];
     if (!run.mission) $('waveText').textContent = 'Zone ' + (run.zone + 1) + '/' + run.zones + ' \u00b7 ' + $('waveText').textContent;
     updateLevelHud();
     if (run.map) $('waveText').textContent = 'Zone ' + (run.zone + 1) + '/' + run.zones + ' \u00b7 ' + (run.map.lock === run.map.lair ? (run.map.portal ? 'Find the portal' : 'Boss') : run.map.lock ? 'Challenge room' : 'Camps ' + run.map.done + ' / ' + run.map.packs.length);
@@ -6939,7 +7013,7 @@
     $('gold').textContent = goldN() + ' gold';
     { const q = curWeapon().shield ? 'Block' : 'Deflect'; if ($('tBlock').textContent !== q) $('tBlock').textContent = q; $('tBlock').classList.toggle('cool', P.defCd > 0); }
     $('wpnText').textContent = curWeapon().type + ' - ' + curName() + ' (' + RANKS[weaponRank(save.equipped || 'dagger')] + '-Rank)' + (curWeapon().shield && !isTouch ? '  [Right-click: block]' : '');
-    $('potText').textContent = isTouch ? 'Potions: ' + save.hpPot + ' HP' + potCd(P.potH) + ', ' + save.mpPot + ' MP' + potCd(P.potM) : 'Potions: ' + save.hpPot + ' [R]' + potCd(P.potH) + '  ' + save.mpPot + ' [F]' + potCd(P.potM) + '   Shop [B]';
+    const hpLeft = run.trial ? Math.min(save.hpPot, TRIAL_POTS - run.trial.pots) : save.hpPot; $('potText').textContent = isTouch ? 'Potions: ' + hpLeft + ' HP' + potCd(P.potH) + ', ' + save.mpPot + ' MP' + potCd(P.potM) : 'Potions: ' + hpLeft + ' [R]' + potCd(P.potH) + '  ' + save.mpPot + ' [F]' + potCd(P.potM) + '   Shop [B]';
     const setSkill = (id, label, key, cd, cost, show) => {
       const el = $(id);
       const ready = cd <= 0 && (cost === 0 || P.mp >= cost);
@@ -6957,7 +7031,7 @@
     const bm = SPECIALS[lineId].beam ? BEAMS[lineId] : null;
     setSkill('sk3', SPECIALS[lineId].name, bm ? 'Hold E' : 'E', P.cdS, bm ? manaCost(BEAM_MIN) : 0, bm ? manaCost(bm.mana) + '/s' : '');
     $('sk3').classList.toggle('ready', !!P.beam); $('tsk3').classList.toggle('ready', !!P.beam);
-    { const on = graveOn(), n = on ? graves().length : 0; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.list.length, ok = P.mp >= CORVANE_MANA; setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, CORVANE_MANA, plan.cost); const r = !(P.cdG > 0) && ok && can > 0; $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
+    { const on = graveOn() && !run.trial, n = on ? graves().length : 0; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.here + plan.list.length, ok = plan.any && plan.miss > 0; if (!plan.miss) setSkill('sk5', 'Shadows ' + plan.up, 'All here', 0, 0); else setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, plan.own ? CORVANE_MANA : 1, plan.cost); const r = !(P.cdG > 0) && ok && (plan.list.length > 0 || plan.up > 0); $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
     const ultReady = P.ult >= 100;
     const ultHtml = ULTS[eqId()].name + '<br>' + (ultReady ? '[Q] READY' : Math.floor(P.ult) + '%');
     for (const uid of ['sk4', 'tsk4']) {
@@ -6973,8 +7047,8 @@
     const boss = enemies.find((e) => e.boss);
     $('bossBarWrap').classList.toggle('hidden', !boss);
     if (boss) {
-      $('bossFill').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%'; $('shellBar').classList.toggle('hidden', !(boss.shell > 0)); if (boss.shell > 0) $('shellFill').style.width = (boss.shell / boss.shellMax) * 100 + '%';
-      $('bossName').textContent = boss.mission ? 'Alpha Ant Queen' : boss.name || MONSTERS[boss.kind].name; if (boss.shell > 0) $('bossName').textContent += ' \u00b7 break the shell'; else if (boss.evade) $('bossName').textContent += ' \u00b7 evasion';
+      { const T2 = run.trial ? enemies.filter((q) => q.boss) : [boss]; run.barMax = Math.max(run.trial && run.barW === run.wave ? run.barMax || 0 : 0, T2.reduce((a, q) => a + q.maxHp, 0)); run.barW = run.wave; $('bossFill').style.width = Math.max(0, T2.reduce((a, q) => a + Math.max(0, q.hp), 0) / run.barMax * 100) + '%'; } $('shellBar').classList.toggle('hidden', !(boss.shell > 0)); if (boss.shell > 0) $('shellFill').style.width = (boss.shell / boss.shellMax) * 100 + '%';
+      $('bossName').textContent = run.trial && run.wave === 3 ? enemies.filter((q) => q.boss).map((q) => MONSTERS[q.kind].name).join(' and ') : boss.mission ? 'Alpha Ant Queen' : boss.name || MONSTERS[boss.kind].name; if (boss.shell > 0) $('bossName').textContent += ' \u00b7 break the shell'; else if (boss.evade) $('bossName').textContent += ' \u00b7 evasion';
     }
   }
 
@@ -7442,7 +7516,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
