@@ -252,7 +252,7 @@
   .law { color: #ffb4a8; }
   #jrBtn { position: fixed; right: 144px; top: 48px; height: 40px; margin: 0; padding: 0 14px; z-index: 7; background: rgba(13,9,32,.66); border: 1px solid rgba(160,140,255,.45); border-radius: 8px; color: #d9d2ff; font-weight: 600; font-size: 14px; }
   body:not([data-mode="hq"]) #jrBtn, body:not([data-mode="hq"]) #trBtn { display: none; }
-  #undoCopy label { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 9px 0; font-size: 15px; } #undoCopy input, #undoCopy select { width: 170px; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 16px; color: #efeaff; background: #0f0a22; border: 1px solid #5b48a8; border-radius: 7px; } #undoDev p { line-height: 1.5; }
+  .undoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 26px; } #undoCopy h3 { margin: 16px 0 8px; } .undoGrid label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; } .undoGrid input, .undoGrid select { width: 122px; box-sizing: border-box; padding: 7px 9px; font: inherit; font-size: 16px; color: #efeaff; background: #0f0a22; border: 1px solid #5b48a8; border-radius: 7px; } #undoDev p { line-height: 1.5; } #undoErr { color: #ff9a9a; margin: 10px 0 0; }
   #trBtn { position: fixed; right: 232px; top: 48px; height: 40px; margin: 0; padding: 0 14px; z-index: 7; background: rgba(13,9,32,.66); border: 1px solid rgba(160,140,255,.45); border-radius: 8px; color: #d9d2ff; font-weight: 600; font-size: 14px; }
   #trHud { position: fixed; inset: 0; pointer-events: none; z-index: 6; text-shadow: 0 1px 3px #000; }
   #trTop { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; white-space: nowrap; padding: 6px 8px 6px 18px; background: rgba(13,9,32,.72); border: 1px solid rgba(160,140,255,.4); border-radius: 10px; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -411,17 +411,23 @@
 </div>
 
 <div id="undoDev" class="overlay hidden">
-  <div class="panel">
-    <h2>Leave developer mode?</h2>
+  <div class="panel wide">
+    <h2 id="undoTitle">Leave developer mode?</h2>
     <p id="undoText"></p>
     <div id="undoCopy">
-      <label>Level <input id="undoLv" type="number" min="1" max="100" value="60" inputmode="numeric"></label>
-      <label>Rifts cleared <input id="undoRift" type="number" min="0" max="100" value="20" inputmode="numeric"></label>
-      <label>Boss raids beaten <input id="undoRaids" type="number" min="0" max="5" value="0" inputmode="numeric"></label>
-      <label>Weapon <select id="undoW"></select></label>
-      <label>Weapon rank <select id="undoR"></select></label>
+      <div class="undoGrid">
+        <label>Level <input id="undoLv" type="number" min="1" max="100" inputmode="numeric"></label>
+        <label>Gold <input id="undoGold" type="number" min="0" max="9999999" inputmode="numeric"></label>
+        <label>Rifts cleared <input id="undoRift" type="number" min="0" max="100" inputmode="numeric"></label>
+        <label>Boss raids beaten <input id="undoRaids" type="number" min="0" max="5" inputmode="numeric"></label>
+        <label>Ascendant Stars <input id="undoStar" type="number" min="0" max="50" inputmode="numeric"></label>
+      </div>
+      <h3>Weapons</h3>
+      <div id="undoWs" class="undoGrid"></div>
     </div>
+    <p id="undoErr" role="alert"></p>
     <button id="undoYes">Go back</button>
+    <button id="undoHand" class="ghost">Fill it in myself</button>
     <button id="undoNo" class="ghost">Stay in developer mode</button>
   </div>
 </div>
@@ -728,7 +734,7 @@
     if (!C) { msg(text ? 'That code does not work.' : ''); return; }
     if (mode !== 'hq') { msg('Go back to headquarters to use a code.'); return; }
     if (C.dev) { devCode(); return; }
-    if (C.undo) { if (!save.dev && !save.pre) { msg('You are not in developer mode.'); return; } undoAsk(); return; }
+    if (C.undo) { undoAsk(); return; }
     if (!save.codes) { save.codes = {}; if (save.code) save.codes.JBLVOB = save.code; delete save.code; }
     if (save.codes[text] === 2) { msg('You already used this code.'); return; }
     if (!save.codes[text]) {
@@ -749,16 +755,27 @@
     for (const k of Object.keys(SCENES)) if (!/^(end|e_|p28|fin|marrNow|rec|xw_|xsix|xt_)/.test(k)) S[k] = 1; for (const k of Object.keys(RAID_SCENES)) S[k] = 1; // the two endings and the epilogue are still yours to choose
     addX(); setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.' + (save.pre ? ' The code JBLVOBANTIDEV makes you the way you were before.' : ''));
   }
-  function undoAsk() { // out of developer mode: back to the copy, or, when the code was used before there were copies, to what the player fills in
-    closeStatus(); paused = true; if (document.exitPointerLock) document.exitPointerLock(); let old = null; try { old = save.pre ? JSON.parse(save.pre) : null; } catch (e) {} $('undoCopy').classList.toggle('hidden', !!old); $('undoText').textContent = old ? 'You will be level ' + old.lv + ' again, with ' + old.gold + ' gold' + (old.equipped ? ' and your ' + WEAPONS[old.equipped].names[Math.min(5, (old.weapons[old.equipped] || 1) - 1)] : '') + ', exactly like before the developer code. Everything you did after it will be gone.' : 'You used the developer code before the game kept copies, so it does not know what you had. Fill it in and it will put you back there. Your armor, trinkets, boots and training stay, and you get your stat points back to spend again.';
-    if (!old) { const w = $('undoW'), r = $('undoR'); w.innerHTML = r.innerHTML = ''; for (const id of Object.keys(WEAPONS)) w.append(new Option(WEAPONS[id].name, id)); w.value = save.equipped || 'dagger'; RANKS.slice(0, 6).forEach((n, i) => r.append(new Option(n + '-Rank', i + 1))); r.value = 5; $('undoRaids').max = RAIDS.length; }
-    $('undoDev').classList.remove('hidden');
+  function undoCopyOf() { try { return save.pre ? JSON.parse(save.pre) : null; } catch (e) { return null; } }
+  function undoAsk(hand) { // out of developer mode: back to the copy, or to what the player fills in (also to repair a save that was filled in wrong)
+    if (isOpen('status')) closeStatus(); paused = true; if (document.exitPointerLock) document.exitPointerLock(); const old = hand ? null : undoCopyOf(), dev = !!save.dev; $('undoDev').dataset.hand = old ? '' : '1'; $('undoCopy').classList.toggle('hidden', !!old); $('undoHand').classList.toggle('hidden', !old); $('undoTitle').textContent = dev || old ? 'Leave developer mode?' : 'Put back what you had'; $('undoNo').textContent = dev ? 'Stay in developer mode' : 'Cancel';
+    $('undoText').textContent = old ? 'You will be level ' + old.lv + ' again, with ' + old.gold + ' gold and ' + Object.keys(old.weapons).length + (Object.keys(old.weapons).length === 1 ? ' weapon' : ' weapons') + ', exactly like before the developer code. Everything you did after it will be gone.' : 'Fill in what you had, with the rank of every weapon you owned. Your armor, trinkets, boots and training stay. You also get 10 of every crafting material, because the game cannot know how many you had.';
+    if (!old) {
+      const set = (id, v) => { $(id).value = v; }; set('undoLv', dev ? 60 : save.lv); set('undoRift', dev ? 20 : save.rift - 1); set('undoRaids', dev ? 0 : raidN()); set('undoGold', dev ? 5000 : save.gold); set('undoStar', dev ? 0 : matN('star')); $('undoRaids').max = RAIDS.length;
+      const W = $('undoWs'); W.innerHTML = ''; for (const id of Object.keys(WEAPONS)) { const l = document.createElement('label'), s = document.createElement('select'); s.dataset.w = id; s.append(new Option('Not owned', 0)); RANKS.slice(0, 6).forEach((n, i) => s.append(new Option(n + '-Rank', i + 1))); s.value = dev ? 0 : save.weapons[id] || 0; l.append(WEAPONS[id].name + ' ', s); W.append(l); }
+    }
+    $('undoErr').textContent = ''; $('undoDev').classList.remove('hidden');
   }
   function undoDev() {
-    let to = null; const num = (id, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+$(id).value) || lo)); try { to = save.pre ? JSON.parse(save.pre) : null; } catch (e) {}
-    if (!to) { to = JSON.parse(JSON.stringify(save)); const lv = num('undoLv', 1, MAX_LEVEL), rf = num('undoRift', 0, 100), id = $('undoW').value, rk = +$('undoR').value; Object.assign(to, { lv, xp: 0, rift: rf + 1, raid: num('undoRaids', 0, RAIDS.length), gold: Math.max(500, lv * 100), sp: POINTS_PER_LEVEL * (lv - 1), st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, starHalf: 0, weapons: { [id]: rk }, equipped: id, xm: {}, xmNotified: {} }); if (rk === 6) { to.xm[id] = 'done'; to.xmNotified[id] = 1; } else if (rk === 5) to.xm[id] = 'open'; for (const k of Object.keys(to.story.seen)) { const m = /^([pbc])(\d+)$/.exec(k); if (m && (m[1] === 'c' ? (m[2] - 1) * 4 : +m[2]) > rf) delete to.story.seen[k]; } }
-    delete to.dev; delete to.pre; resetSave(); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, to); $('undoDev').classList.add('hidden'); paused = false; persist(); addRecruits(); setWeaponModel(); updateStartStats(); enterHq(); showNotice('You are you again', 'Level ' + save.lv + ', ' + save.gold + ' gold' + (save.sp ? ' and ' + save.sp + ' stat points to spend' : '') + '. Developer mode is off.');
+    let to = $('undoDev').dataset.hand ? null : undoCopyOf(); const num = (id, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+$(id).value) || lo));
+    if (!to) {
+      to = JSON.parse(JSON.stringify(save)); const lv = num('undoLv', 1, MAX_LEVEL), rf = num('undoRift', 0, 100), own = {}, had = Object.assign({}, save.xm); for (const s of $('undoWs').querySelectorAll('select')) if (+s.value) own[s.dataset.w] = +s.value; const best = Object.keys(own).sort((a, b) => own[b] - own[a])[0]; if (!best) { $('undoErr').textContent = 'Pick at least one weapon.'; return; }
+      Object.assign(to, { rift: rf + 1, raid: num('undoRaids', 0, RAIDS.length), gold: num('undoGold', 0, 9999999), weapons: own, equipped: own[save.equipped] === own[best] ? save.equipped : best, xm: {}, xmNotified: {}, mats: Object.assign({}, save.dev ? {} : save.mats) }); if (save.dev) to.starHalf = 0; if (save.dev || lv !== save.lv) Object.assign(to, { lv, xp: 0, sp: POINTS_PER_LEVEL * (lv - 1), st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 } });
+      for (const id in own) if (own[id] === 6) { to.xm[id] = 'done'; to.xmNotified[id] = 1; } else if (own[id] === 5) { to.xm[id] = 'open'; if (!save.dev && had[id]) to.xmNotified[id] = save.xmNotified[id]; } for (const k of Object.keys(MATS)) if (k !== 'star') to.mats[k] = Math.max(to.mats[k] || 0, 10); to.mats.star = num('undoStar', 0, 50);
+      for (const k of Object.keys(to.story.seen)) { const m = /^([pbc])(\d+)$/.exec(k); if (m && (m[1] === 'c' ? (m[2] - 1) * 4 : +m[2]) > rf) delete to.story.seen[k]; }
+    }
+    delete to.dev; delete to.pre; resetSave(); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, to); $('undoDev').classList.add('hidden'); paused = false; persist(); addRecruits(); setWeaponModel(); updateStartStats(); enterHq(); const n = Object.keys(save.weapons).length; showNotice('You are you again', 'Level ' + save.lv + ', ' + save.gold + ' gold and ' + n + (n === 1 ? ' weapon' : ' weapons') + (save.sp ? '. You have ' + save.sp + ' stat points to spend' : '') + '. Forgot something? Type JBLVOBANTIDEV again and fix it.');
   }
+  $('undoHand').addEventListener('click', () => undoAsk(true));
   $('undoYes').addEventListener('click', undoDev); $('undoNo').addEventListener('click', () => { $('undoDev').classList.add('hidden'); paused = false; });
   function openCodePick(code) {
     const C = CODES[code], rk = C.rank, RN = RANKS[rk];
