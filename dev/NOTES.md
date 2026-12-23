@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v70: Vesper does 15% less damage.
 - v69: all of Vesper's attacks can be deflected, red Ricochet cuts included (a new color needs a new deflect).
 - v68: Crimson Tempest charges at most 6% a second (`CRIMSON_CHARGE`, about 20 seconds between uses; it was ready a second after it ended when fighting a group). To make up for it, the greatsword's normal hits do 15% more and heal 2% of max health.
 - v66: Crimson Tempest gives back 50% of the damage it does as health (`steal` in `strike`).

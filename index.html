@@ -6568,7 +6568,7 @@
   // ---------- Vesper Kane: too fast to follow, and sometimes not there at all ----------
   const V_FULL = 75, V_INV = 10, vHeld = () => Math.max(0, Math.min(60, V_FULL - save.lv)), vReal = () => 1 - vHeld() / 60, vMid = () => 4 * vReal() * (1 - vReal()); // percent he holds back: 60 at level 15, nothing from level 75
   const vMatch = () => Math.pow(RANK_MULT[weaponRank(eqId())] / RANK_MULT[4], 0.85) * Math.pow(1 + gear().atk / 10, 0.94) * (1 + 0.06 * SLOTS.filter((q) => xWorn(q)).length + (xWorn('trinket') ? 0.12 : 0)); // a better weapon does not turn them into a warm-up
-  const vHp = () => vMatch() * 2.7 * (curWeapon().kind === 'melee' ? 1 : 1.55) * (0.85 + 0.15 * vReal() + vMid() * 0.2), vDmg = () => 1.35 + 1.42 * vReal() + vMid() * 0.5, vOf = (e, L) => L[Math.min(e.ph, L.length) - 1];
+  const vHp = () => vMatch() * 2.7 * (curWeapon().kind === 'melee' ? 1 : 1.55) * (0.85 + 0.15 * vReal() + vMid() * 0.2), vDmg = () => 0.85 * (1.35 + 1.42 * vReal() + vMid() * 0.5), vOf = (e, L) => L[Math.min(e.ph, L.length) - 1];
   const vLive = (e, s) => run && !run.over && enemies.includes(e) && e.seq === s && !(e.stun > 0);
   function vHop(e, a, b) { // a flicker: gone from here, standing there
     const V = e.vs, p = e.g.position, k = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) + (Math.random() < 0.5 ? 1 : -1) * R(1, 2.7), r = R(a, b), v = new THREE.Vector3(P.pos.x + Math.sin(k) * r, 0, P.pos.z + Math.cos(k) * r); clampArena(v); vStreak(e, p.x, p.z, v.x, v.z); V.run = v; V.pause = vOf(e, [0.24, 0.18, 0.12, 0.07]);
