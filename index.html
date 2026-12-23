@@ -516,14 +516,14 @@
   function persist() { devTop(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   var tailRef = null; function tailOn() { return tailRef ? tailRef.tail > 0 : false; }
-  var fightK = 0; // 1 while you are in a battle: the +50% limit on speed from Agility is gone then
+  var fightK = 0; // 1 while you are in a battle: the +100% limit on move speed from Agility is gone then
   function stats() {
     const f = focusMods();
     return riftStats({
       maxHp: Math.round((100 + 20 * save.hpLv + gear().hp + 10 * save.st.vit) * f.hp * (save.story && save.story.end === 'break' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length)),
       maxMp: 60 + MP_PER_LEVEL * (save.lv - 1) + 15 * save.mpLv + gear().mp + 4 * save.st.mag,
       atk: (10 + 4 * save.atkLv + gear().atk) * f.atk * (save.story && save.story.end === 'wear' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length),
-      speed: (6 + 0.4 * save.spdLv + gear().spd) * (agiSpeed() + (1 + 0.01 * save.st.agi - agiSpeed()) * fightK) * f.spd * (tailOn() ? 1.3 : 1)
+      speed: (6 + 0.4 * save.spdLv + gear().spd) * (Math.min(2, agiMove()) + (agiMove() - Math.min(2, agiMove())) * fightK) * f.spd * (tailOn() ? 1.3 : 1)
     });
   }
 
@@ -592,6 +592,7 @@
   const PRIMARY = { dagger: 'str', spear: 'str', staff: 'mag', bow: 'per' }, MAGIC_BOW = { longbow: 10, crossbow: 10 }, primOf = (id) => (MAGIC_BOW[id] ? 'mag' : PRIMARY[WEAPONS[id].base]);
   // ---------- Difficulty: chosen in Settings. Normal is what every test and number in this game is based on ----------
   const DIFF = { easy: { n: 'Easy', hp: 0.7, dmg: 0.6, sp: 0.95, pace: 1.25, gold: 1, t: 'Monsters have 30% less health and hit 40% softer.' }, normal: { n: 'Normal', hp: 1, dmg: 1, sp: 1, pace: 1, gold: 1, t: 'The way the game is meant to be played.' }, hard: { n: 'Hard', hp: 1.3, dmg: 1.35, sp: 1.06, pace: 0.85, gold: 1.25, t: 'Monsters have 30% more health, hit 35% harder and attack more often. 25% more gold.' }, nightmare: { n: 'Nightmare', hp: 1.65, dmg: 1.8, sp: 1.12, pace: 0.7, gold: 1.6, t: 'Monsters have 65% more health, hit 80% harder and hardly ever rest. 60% more gold.' } }, DF = () => DIFF[save.diff] || DIFF.normal;
+  const agiMove = () => 1 + 0.02 * save.st.agi; // move speed only: 2% a point. In battle there is no limit, outside of it +100% is the most
   const agiSpeed = () => 1 + Math.min(0.5, 0.01 * save.st.agi);
   const agiAttack = () => 1 + Math.min(0.75, 0.015 * save.st.agi);
   const critChance = () => Math.min(0.7, 0.05 + 0.008 * save.st.per + (save.equipped && clsKey() === 'dagger' ? Math.min(0.25, 0.0015 * save.st.str) : 0) + (save.equipped && MAGIC_BOW[eqId()] ? Math.min(0.25, 0.0015 * save.st.mag) : 0));
@@ -600,7 +601,7 @@
   const pc = (v) => (Math.round(v * 10) / 10) + '%';
   const STATS = {
     str: ['Strength', 'Damage with Assassin and Tank weapons, and critical hits for Assassins', () => '+' + pc(save.st.str * 3) + ' damage'],
-    agi: ['Agility', 'Move speed (no limit in battle), attack speed, faster dodges and more time to deflect', () => '+' + pc(save.st.agi) + ' speed in battle, +' + pc((agiAttack() - 1) * 100) + ' attack speed, ' + defWin().toFixed(2) + 's to deflect'],
+    agi: ['Agility', 'Move speed (no limit in battle), attack speed, faster dodges and more time to deflect', () => '+' + pc((agiMove() - 1) * 100) + ' move speed, +' + pc((agiAttack() - 1) * 100) + ' attack speed, ' + defWin().toFixed(2) + 's to deflect'],
     vit: ['Vitality', 'Max health, and you take less damage', () => '+' + save.st.vit * 10 + ' health, ' + pc(toughness() * 100) + ' less damage taken'],
     per: ['Perception', 'Damage with the Bow and Wind Chakram, critical hits, item luck and more time to deflect', () => '+' + pc(save.st.per * 3) + ' bow damage, ' + pc(critChance() * 100) + ' critical chance'],
     mag: ['Magic Power', 'Damage with Mage weapons and the two magic bows (Moon Longbow and Phoenix Bow), plus skills, specials and ultimates for every class. Mage beams gain the most, and get wider. More mana.', () => '+' + pc(save.st.mag * 3) + ' magic damage, +' + save.st.mag * 4 + ' mana' + (BEAMS[eqId()] ? ', +' + beamPct(save.st.mag) + '% beam damage' : '')]
@@ -3555,7 +3556,7 @@
     if (R.stage === 'boss') { R.stage = 'end'; openScene(r.k + 'c', () => { finishRaid(); endRun(true); }); }
   }
   function finishRaid() {
-    const r = run.raid.def; if (run.raid.again) return; save.raid = raidN() + 1; save.gold += r.gold; run.earned += r.gold;
+    const r = run.raid.def; if (run.raid.again) { const g = r.final ? 5000 : 1500; save.gold += g; run.earned += g; return; } save.raid = raidN() + 1; save.gold += r.gold; run.earned += r.gold;
     gainMat(WEAPON_MAT[eqId()] + '1', 3, P.pos); if (save.raid > 1) gainMat(WEAPON_MAT[eqId()] + '2', save.raid - 1, P.pos);
     if (save.raid === 2) run.unlockGrave = true; if (r.final) { run.unlockIxar = true; gainMat('star', 1, P.pos); }
   }
@@ -7345,7 +7346,7 @@
     const mis = $('mapMissions');
     mis.innerHTML = '';
     if (raidOpen()) { const b = document.createElement('button'); b.className = 'xbtn raid' + (mapSel === 'Q' ? ' sel' : ''); b.textContent = (raidOpen().solo ? 'Solo mission: ' : raidOpen().final ? 'Final battle: ' : 'Raid: ') + raidOpen().name; b.addEventListener('click', () => { mapSel = 'Q'; renderMap(); }); mis.appendChild(b); }
-    if (save.dev) RAIDS.slice(0, raidN()).forEach((r) => { const b = document.createElement('button'); b.className = 'xbtn raid again'; b.textContent = 'Fight again: ' + r.name; b.addEventListener('click', () => { closeMap(); startRaid(r); }); mis.appendChild(b); });
+    RAIDS.slice(0, raidN()).reverse().forEach((r) => { const b = document.createElement('button'); b.className = 'xbtn raid again'; b.textContent = 'Fight again: ' + (r.final ? r.name + ' (final battle)' : r.name); b.addEventListener('click', () => { closeMap(); startRaid(r); }); mis.appendChild(b); });
     if (save.rift >= RESCUE_AT) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = rescueOpen() ? 'Escort: D-Rank Rift under the tannery' : save.rescue.v === 2 ? 'Play again: The Rift That Lied' : 'NEW: The Rift That Lied (rebuilt)'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
     for (const id of Object.keys(WEAPONS)) {
       if (save.xm[id] !== 'open') continue;
