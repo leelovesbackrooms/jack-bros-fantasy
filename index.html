@@ -377,6 +377,15 @@
   </div>
 </div>
 
+<div id="bossAsk" class="overlay hidden" role="dialog" aria-labelledby="askTitle">
+  <div class="panel">
+    <div class="warnBar" style="background:#7a1f33">SHADOW</div>
+    <h2 id="askTitle"></h2>
+    <p id="askBody" style="line-height:1.6"></p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button id="askYes">Take its shadow</button><button id="askNo" class="ghost">Leave it</button></div>
+  </div>
+</div>
+
 <div id="notice" class="overlay hidden">
   <div class="panel">
     <div class="warnBar">WARNING</div>
@@ -2370,6 +2379,7 @@
     if ((e.code === 'Space' || e.code.indexOf('Arrow') === 0) && !sceneRun) e.preventDefault();
     if (e.repeat) return;
     if (sceneRun) { if (e.code === 'Escape') sceneSkip(); else if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && e.target.tagName !== 'BUTTON')) { e.preventDefault(); sceneNext(); } return; }
+    if (isOpen('bossAsk')) { if (e.code === 'KeyE') answerBoss(true); else if (e.code === 'KeyX' || e.code === 'Escape') answerBoss(false); return; }
     if (e.code === 'Escape') { closeAnyOverlay(); return; }
     if (e.code === 'KeyG') { if (isOpen('gfx')) closeGfx(); else openGfx(); }
     if (isOpen('gfx')) return;
@@ -3310,15 +3320,29 @@
   const bossPicks = () => bossSave().pick.filter((k) => bossSave().own[k] && MONSTERS[k]).slice(-bossSlots());
   function bindBoss(e) {
     if (!graveOn() || NO_BIND[e.kind]) return; const B = bossSave(), name = e.name || MONSTERS[e.kind].name; B.n++;
-    if (B.n % 2) { after(1.4, () => popup(P.pos, 'One more boss, and it will follow you', '#ff8a94')); return; }
-    const o = B.own[e.kind], had = !!o; if (had) o.lv = Math.min(BOSS_LV, o.lv + 1); else { B.own[e.kind] = { name, lv: 1 }; B.pick = B.pick.filter((k) => k !== e.kind).concat(e.kind).slice(-bossSlots()); }
-    (run.bound = run.bound || []).push(had ? o.name + ' grew to level ' + o.lv : name + ' joined your Gravecall'); banner(had ? o.name + ' grows stronger' : name + ' will answer you now'); pillar(e.g.position.x, e.g.position.z, 2.6, 0xff5a66); addRing(e.g.position.x, e.g.position.z, 6, 0xff8a94, 0.8, true); persist();
+    if (B.n % 2) { after(1.4, () => popup(P.pos, 'One more boss, and you can take its shadow', '#ff8a94')); return; }
+    if (B.own[e.kind] && B.own[e.kind].lv >= BOSS_LV) { B.n--; after(1.4, () => popup(P.pos, bossName(e.kind) + ' is as strong as it gets. Take the next boss', '#ff8a94')); return; } // never waste a pick
+    askBoss({ kind: e.kind, name, x: e.g.position.x, z: e.g.position.z });
   }
+  const bossAsks = []; let askPaused = false, askAt = 0;
+  function askBoss(q) { bossAsks.push(q); if (!isOpen('bossAsk')) showBossAsk(); }
+  function showBossAsk() {
+    const q = bossAsks[0], o = bossSave().own[q.kind], n = o ? o.name : q.name; if (!isOpen('bossAsk')) { askPaused = paused; paused = true; } askAt = performance.now(); P.lmb = P.rmb = false; for (const k of Object.keys(keys)) keys[k] = false; if (document.exitPointerLock) document.exitPointerLock();
+    $('askTitle').textContent = o ? 'Make ' + n + ' stronger?' : 'Take the shadow of ' + n + '?'; $('askBody').textContent = (o ? 'It already fights for you. If you take this one, it grows from level ' + o.lv + ' to level ' + (o.lv + 1) + '.' : 'It will answer your Gravecall for good. Calling it costs ' + BOSS_MANA + ' mana.') + ' If you leave it, you keep your pick and can take the next boss instead.';
+    $('askYes').innerHTML = (o ? 'Make it stronger' : 'Take its shadow') + (isTouch ? '' : ' [E]'); $('askNo').innerHTML = 'Leave it' + (isTouch ? '' : ' [X]'); $('bossAsk').classList.remove('hidden'); for (const id of ['askYes', 'askNo']) { $(id).disabled = true; setTimeout(() => { $(id).disabled = false; }, 550); }
+  }
+  function answerBoss(yes) {
+    if (!bossAsks.length || performance.now() - askAt < 500) return; const q = bossAsks.shift(), B = bossSave(), o = B.own[q.kind], had = !!o, name = o ? o.name : q.name; // the short wait keeps a wild click from choosing
+    if (yes) { if (had) o.lv = Math.min(BOSS_LV, o.lv + 1); else { B.own[q.kind] = { name, lv: 1 }; B.pick = B.pick.filter((k) => k !== q.kind).concat(q.kind).slice(-bossSlots()); } if (run) (run.bound = run.bound || []).push(had ? name + ' grew to level ' + o.lv : name + ' joined your Gravecall'); banner(had ? name + ' grows stronger' : name + ' will answer you now'); pillar(q.x, q.z, 2.6, 0xff5a66); addRing(q.x, q.z, 6, 0xff8a94, 0.8, true); }
+    else { B.n--; if (run) (run.bound = run.bound || []).push('You left ' + name + ' behind. The next boss can still join you'); popup(P.pos, 'You can take the next boss', '#ff8a94'); }
+    persist(); if (bossAsks.length) { showBossAsk(); return; } $('bossAsk').classList.add('hidden'); paused = askPaused;
+  }
+  $('askYes').addEventListener('click', () => answerBoss(true)); $('askNo').addEventListener('click', () => answerBoss(false));
   function pickBoss(k) { const B = bossSave(), on = bossPicks(); B.pick = on.includes(k) ? on.filter((q) => q !== k) : on.concat(k).slice(-bossSlots()); persist(); renderBosses(); }
   function renderBosses() {
     const box = $('stBoss'); box.innerHTML = ''; box.classList.toggle('hidden', !graveOn()); if (!graveOn()) return;
     const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall army'; box.appendChild(h);
-    d.className = 'desc'; d.textContent = 'Kill 6 monsters and the 7th becomes your shadow for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and it joins you for good.' : 'Every 2nd boss you beat joins you for good.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Beating the same boss again makes it stronger.' : ''); box.appendChild(d);
+    d.className = 'desc'; d.textContent = 'Kill 6 monsters and the 7th becomes your shadow for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and you can take it for good.' : 'You can take every 2nd boss you beat.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Taking the same boss again makes it stronger.' : '') + ' Do not want one? Leave it, and you can take the next.'; box.appendChild(d);
     { const A = save.army || {}, q = document.createElement('div'), ks = Object.keys(A).filter((k) => MONSTERS[k] && A[k] > 0).sort((a, b) => A[b] - A[a]); q.className = 'desc'; q.id = 'armyList'; q.style.marginTop = '6px'; q.textContent = 'Saved army: ' + (ks.length ? armyCount() + ' (' + ks.map((k) => A[k] + ' ' + MONSTERS[k].name).join(', ') + '). Each call brings as many as your mana can pay for.' : 'nobody yet.'); box.appendChild(q); }
     const c = document.createElement('div'); c.className = 'desc'; c.style.marginTop = '6px'; const names = (n) => Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && mobMana(k) === n).map((k) => MONSTERS[k].name).join(', ');
     c.innerHTML = '<details><summary>Mana costs</summary><b>' + CORVANE_MANA + '</b> Corvane<br>' + (ixarOn() ? '<b>' + IXAR_MANA + '</b> the Ant of Death<br>' : '') + '<b>' + BOSS_MANA + '</b> each boss<br>' + [3, 2, 1].map((n) => '<b>' + n + '</b> ' + names(n)).join('<br>') + '</details>'; box.appendChild(c);
@@ -6211,7 +6235,7 @@
     }
     if (run.mats) html += '<div class="recipe">' + Object.keys(run.mats).map((k) => matTag(k, run.mats[k])).join('') + '</div>';
     if (run.unlockIxar) html += '<b style="color:#ffc04a">THE ANT OF DEATH IS YOURS</b><br>He comes with Corvane every time you use Gravecall, for ' + IXAR_MANA + ' mana. He is the strongest summon in the game.<br>';
-    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for good, and so does every 2nd boss. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
+    if (run.unlockGrave) html += '<b style="color:#ff8a94">NEW POWER: GRAVECALL</b><br>Every 7th monster you kill joins your army for good, and you can take the shadow of every 2nd boss. The more you raise, the more mana it takes. Press ' + (isTouch ? 'the Gravecall button' : 'T') + ' to raise all of them, with Corvane at the front, for ' + GRAVE_T + ' seconds.<br>';
     if (run.bound) html += run.bound.map((t) => '<b style="color:#ff8a94">' + t + '.</b><br>').join('');
     if (run.raid && win && raidN() === 3) html += '<b style="color:#ff8a94">Gravecall is stronger:</b> the dead hit 25% harder, Corvane hits harder still, and two bosses can come at once.<br>';
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
@@ -6293,7 +6317,7 @@
     paused = shopWasPaused;
   }
   function toggleShop() {
-    if (isOpen('mapOv') || isOpen('pick') || isOpen('notice') || isOpen('gfx') || isOpen('status') || isOpen('journal') || isOpen('scene') || isOpen('rebirth')) return;
+    if (isOpen('mapOv') || isOpen('pick') || isOpen('notice') || isOpen('gfx') || isOpen('status') || isOpen('journal') || isOpen('scene') || isOpen('rebirth') || isOpen('bossAsk')) return;
     if (isOpen('shop')) closeShop(); else openShop();
   }
   function closeAnyOverlay() {
@@ -6945,7 +6969,7 @@
     $('ultFill').style.width = Math.floor(P.ult) + '%';
     $('focusText').textContent = [focusText(), P.burnT > 0 ? 'BURNING' : '', P.chill > 0 ? 'CHILLED' : ''].filter(Boolean).join(' \u00b7 ');
     $('ultText').textContent = 'Ultimate ' + (ultReady ? 'READY [Q]' : Math.floor(P.ult) + '%');
-    { const on = graveOn() && !graveBusy(), left = MOB_EVERY - (save.mobN || 0), t = !on ? '' : (left <= 1 ? 'NEXT KILL IS YOUR SHADOW' : 'Next shadow in ' + left + ' kills') + (bossSave().n % 2 ? ' \u00b7 the next boss joins you' : ''); if ($('shadowText').textContent !== t) $('shadowText').textContent = t; }
+    { const on = graveOn() && !graveBusy(), left = MOB_EVERY - (save.mobN || 0), t = !on ? '' : (left <= 1 ? 'NEXT KILL IS YOUR SHADOW' : 'Next shadow in ' + left + ' kills') + (bossSave().n % 2 ? ' \u00b7 you can take the next boss' : ''); if ($('shadowText').textContent !== t) $('shadowText').textContent = t; }
     const boss = enemies.find((e) => e.boss);
     $('bossBarWrap').classList.toggle('hidden', !boss);
     if (boss) {
@@ -7418,7 +7442,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
