@@ -516,15 +516,14 @@
   function persist() { devTop(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
   var tailRef = null; function tailOn() { return tailRef ? tailRef.tail > 0 : false; }
-  var fightK = 0; // 1 while you are in a battle: Agility, boots and upgrades do not make you run faster then
-  function battleSpeed(v) { return v + (Math.min(v, 7) - v) * fightK; } // everybody runs at 7 in a battle
+  var fightK = 0; // 1 while you are in a battle: the +50% limit on speed from Agility is gone then
   function stats() {
     const f = focusMods();
     return riftStats({
       maxHp: Math.round((100 + 20 * save.hpLv + gear().hp + 10 * save.st.vit) * f.hp * (save.story && save.story.end === 'break' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length)),
       maxMp: 60 + MP_PER_LEVEL * (save.lv - 1) + 15 * save.mpLv + gear().mp + 4 * save.st.mag,
       atk: (10 + 4 * save.atkLv + gear().atk) * f.atk * (save.story && save.story.end === 'wear' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length),
-      speed: battleSpeed((6 + 0.4 * save.spdLv + gear().spd) * agiSpeed()) * f.spd * (tailOn() ? 1.3 : 1)
+      speed: (6 + 0.4 * save.spdLv + gear().spd) * (agiSpeed() + (1 + 0.01 * save.st.agi - agiSpeed()) * fightK) * f.spd * (tailOn() ? 1.3 : 1)
     });
   }
 
@@ -601,7 +600,7 @@
   const pc = (v) => (Math.round(v * 10) / 10) + '%';
   const STATS = {
     str: ['Strength', 'Damage with Assassin and Tank weapons, and critical hits for Assassins', () => '+' + pc(save.st.str * 3) + ' damage'],
-    agi: ['Agility', 'Attack speed, faster dodges, more time to deflect, and move speed outside of battles', () => '+' + pc((agiSpeed() - 1) * 100) + ' speed, +' + pc((agiAttack() - 1) * 100) + ' attack speed, ' + defWin().toFixed(2) + 's to deflect'],
+    agi: ['Agility', 'Move speed (no limit in battle), attack speed, faster dodges and more time to deflect', () => '+' + pc(save.st.agi) + ' speed in battle, +' + pc((agiAttack() - 1) * 100) + ' attack speed, ' + defWin().toFixed(2) + 's to deflect'],
     vit: ['Vitality', 'Max health, and you take less damage', () => '+' + save.st.vit * 10 + ' health, ' + pc(toughness() * 100) + ' less damage taken'],
     per: ['Perception', 'Damage with the Bow and Wind Chakram, critical hits, item luck and more time to deflect', () => '+' + pc(save.st.per * 3) + ' bow damage, ' + pc(critChance() * 100) + ' critical chance'],
     mag: ['Magic Power', 'Damage with Mage weapons and the two magic bows (Moon Longbow and Phoenix Bow), plus skills, specials and ultimates for every class. Mage beams gain the most, and get wider. More mana.', () => '+' + pc(save.st.mag * 3) + ' magic damage, +' + save.st.mag * 4 + ' mana' + (BEAMS[eqId()] ? ', +' + beamPct(save.st.mag) + '% beam damage' : '')]
@@ -7040,7 +7039,7 @@
     { id: 'hpLv', name: 'Vitality Charm', desc: '+20 max HP per level.', type: 'upgrade', base: 60, max: 10 },
     { id: 'mpLv', name: 'Mana Core', desc: '+15 max mana per level.', type: 'upgrade', base: 60, max: 10 },
     { id: 'atkLv', name: 'Power Charm', desc: '+4 attack (all weapons) per level.', type: 'upgrade', base: 80, max: 10 },
-    { id: 'spdLv', name: 'Swift Boots', desc: '+0.4 move speed per level, outside of battles.', type: 'upgrade', base: 70, max: 5 }
+    { id: 'spdLv', name: 'Swift Boots', desc: '+0.4 move speed per level.', type: 'upgrade', base: 70, max: 5 }
   ];
   function itemCost(it) { return it.type === 'item' ? it.base : it.base * (save[it.id] + 1); }
 
