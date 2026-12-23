@@ -500,9 +500,9 @@
   function stats() {
     const f = focusMods();
     return {
-      maxHp: Math.round((100 + 20 * save.hpLv + gear().hp + 10 * save.st.vit) * f.hp * (save.story && save.story.end === 'break' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0))),
+      maxHp: Math.round((100 + 20 * save.hpLv + gear().hp + 10 * save.st.vit) * f.hp * (save.story && save.story.end === 'break' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length)),
       maxMp: 60 + 15 * save.mpLv + gear().mp + 4 * save.st.mag,
-      atk: (10 + 4 * save.atkLv + gear().atk) * f.atk * (save.story && save.story.end === 'wear' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)),
+      atk: (10 + 4 * save.atkLv + gear().atk) * f.atk * (save.story && save.story.end === 'wear' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length),
       speed: (6 + 0.4 * save.spdLv + gear().spd) * f.spd * agiSpeed()
     };
   }
@@ -550,7 +550,7 @@
   const RANK_MULT = [1, 1.4, 2, 2.9, 4.2, 6.5];
   function weaponRank(id) { return weaponLv(id) - 1; }
   // tuned so every weapon clears the same Rift in a similar time and shape
-  const BAL = { dagger: 0.98, claws: 0.705, katana: 1.47, scythe: 1.42, staff: 0.83, frost: 1.81, storm: 1.38, void: 1.96, spear: 1.2, hammer: 1.14, greatsword: 1.36, gauntlets: 1.25, bow: 0.98, crossbow: 1.18, longbow: 1.02, chakram: 1.03 };
+  const BAL = { dagger: 0.98, claws: 0.705, katana: 1.47, scythe: 1.42, staff: 0.83, frost: 1.81, storm: 1.38, void: 1.96, spear: 1.2, hammer: 1.14, greatsword: 1.36, gauntlets: 1.25, bow: 0.98, crossbow: 1.18, longbow: 0.96, chakram: 1.03 };
   const GUARD = { dagger: 0.38, claws: 0.8, katana: 0.47, scythe: 0.55, storm: 0.7, void: 0.52, frost: 0.68, spear: 1.25, hammer: 1, greatsword: 0.86, gauntlets: 1.05, bow: 0.7, crossbow: 0.7, longbow: 0.7, chakram: 0.68 }; // share of damage taken
   function weaponDmg(id) { return BAL[id] * stats().atk * (1 + 0.03 * save.st[PRIMARY[WEAPONS[id].base]]) * WEAPONS[id].mult * RANK_MULT[weaponRank(id)]; }
   function curName() { const id = save.equipped || 'dagger'; return WEAPONS[id].names[weaponRank(id)]; }
@@ -659,8 +659,8 @@
     for (const id of Object.keys(WEAPONS)) { save.weapons[id] = 6; save.xm[id] = 'done'; save.xmNotified[id] = 1; }
     for (const slot of SLOTS) { save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot, rank: IM.length - 1, name: ITEM_NAMES.queen[SLOTS.indexOf(slot)] }, own = save.items.find((q) => q.slot === slot && q.rank === it.rank && q.name === it.name); if (!own) save.items.push(it); save.equip[slot] = (own || it).id; }
     save.rescue = { done: 1, saved: RECRUITS.map((r) => r.name) }; addRecruits();
-    for (const k of Object.keys(SCENES)) if (!/^(end|e_|p28|fin|marrNow|rec)/.test(k)) S[k] = 1; for (const k of Object.keys(RAID_SCENES)) S[k] = 1; // the two endings and the epilogue are still yours to choose
-    setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.');
+    for (const k of Object.keys(SCENES)) if (!/^(end|e_|p28|fin|marrNow|rec|xw_|xsix|xt_)/.test(k)) S[k] = 1; for (const k of Object.keys(RAID_SCENES)) S[k] = 1; // the two endings and the epilogue are still yours to choose
+    addX(); setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.');
   }
   function openCodePick(code) {
     const C = CODES[code], rk = C.rank, RN = RANKS[rk];
@@ -1956,9 +1956,11 @@
   const keep = (m) => { m.userData.keep = true; return m; };
 
   // ---------- The Ascendant: one outfit per class ----------
-  function makePlayer(cls) {
+  function makePlayer(cls, look) { // mages wear the hood; everyone else wears the Vanguard uniform
+    const LK = look || { spear: { skin: 0xe3b592, hair: 0x2a1c14, style: 'short' }, dagger: { skin: 0xe3b592, hair: 0x20222e, style: 'swept' }, bow: { skin: 0xe3b592, hair: 0x6a3f22, style: 'pony', cap: 1 }, staff: {} }[cls], hooded = cls === 'staff' || !!LK.hood;
     const T = gfx.models, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const P0 = { dagger: [0x414c74, 0x252b47, 0x2c3150, 0x5e3b2c], staff: [0x3b3d86, 0x23235a, 0x2a2a4e, 0x5a3a24], spear: [0x33487c, 0x1e2b52, 0x262c44, 0x4e3524], bow: [0x2f5148, 0x1b322d, 0x3a3328, 0x6b452a] }[cls];
+    if (!hooded) { P0[0] = 0x2c3d7a; P0[1] = 0x171e40; P0[2] = 0x262c44; } if (LK.coat) { P0[0] = LK.coat; P0[1] = LK.dark; }
     const ds = { side: THREE.DoubleSide };
     const cloth = charMat(Object.assign({ color: P0[0], roughness: 0.85, metalness: 0 }, ds), 'cloth'), dark = charMat(Object.assign({ color: P0[1], roughness: 0.9, metalness: 0 }, ds), 'cloth'), tunic = charMat({ color: P0[2], roughness: 0.8, metalness: 0 }, 'cloth');
     const leather = charMat({ color: P0[3], roughness: 0.6 }, 'leather'), steel = charMat({ color: 0xa9b4d0, metalness: 0.75, roughness: 0.3 }, 'metal'), gold = charMat({ color: 0xd9a84a, metalness: 0.75, roughness: 0.28 }, 'metal');
@@ -1980,25 +1982,47 @@
     band(0.232 * W, 1.02, 0.09, leather, 0.86); add(new THREE.BoxGeometry(0.1, 0.1, 0.035), gold, 0, 1.02, 0.205 * W); if (T) { add(new THREE.BoxGeometry(0.055, 0.055, 0.045), leather, 0, 1.02, 0.208 * W); add(new THREE.OctahedronGeometry(0.02), trim, 0, 1.02, 0.235 * W); }
     for (const p of [[0.18, 0.93, 0.13], [-0.2, 0.93, 0.1]]) { add(new THREE.BoxGeometry(0.11, 0.12, 0.075), leather, p[0], p[1], p[2]).rotation.y = p[0] * 2; if (T) { add(new THREE.BoxGeometry(0.118, 0.045, 0.083), leather, p[0], p[1] + 0.045, p[2]).rotation.y = p[0] * 2; add(gSph(0.012), gold, p[0] * 1.12, p[1] + 0.02, p[2] + 0.045); } }
 
+    const rimPts = [];
+    if (hooded) {
     // hood: open at the front, with a deep shadow and glowing eyes
     const ho = 0.98, hood = add(new THREE.SphereGeometry(0.235, seg(12, 20, 32, 44), seg(9, 14, 22, 30), Math.PI / 2 + ho, Math.PI * 2 - ho * 2, 0.0, 2.45), cloth, 0, 1.82, -0.015); hood.scale.set(0.98, 1.16, 1.16);
     add(gLathe([[0.3 * (tank ? 1.12 : 1), 1.45], [0.25, 1.53], [0.185, 1.6], [0.175, 1.66], [0.2, 1.72]], 0.3, Math.PI * 2 - 0.6), cloth, 0, 0, -0.015).scale.z = 0.92;
     add(gHorn([[0, 1.99, -0.16], [0, 2.0, -0.3], [0, 1.9, -0.42]], 0.13), cloth);
     add(gSph(0.195), voidM, 0, 1.81, 0.0, 0.95, 1.12, 1);
-    const rimPts = []; for (let i = 0; i <= 12; i++) { const a = -2.5 + i / 12 * 5.0; rimPts.push([Math.sin(a) * 0.165, 1.815 + Math.cos(a) * 0.215, 0.155 + Math.cos(a) * 0.045 - Math.abs(Math.sin(a)) * 0.02]); }
+     for (let i = 0; i <= 12; i++) { const a = -2.5 + i / 12 * 5.0; rimPts.push([Math.sin(a) * 0.165, 1.815 + Math.cos(a) * 0.215, 0.155 + Math.cos(a) * 0.045 - Math.abs(Math.sin(a)) * 0.02]); }
     add(gTube(rimPts, 0.026, 26), cloth); add(gTube(rimPts.map((p) => [p[0], p[1], p[2] + 0.024]), 0.0085, 26), trim);
     for (const sx of [-1, 1]) { const e = add(gSph(0.026), eyeMat, sx * 0.066, 1.835, 0.185); e.scale.set(1.5, 0.5, 0.45); e.rotation.z = sx * 0.28; }
     if (T >= 2) { // the shape of a masked face, just visible inside the hood
       const fm = charMat({ color: 0x14161f, roughness: 0.55 }, 'leather'); add(gSph(0.15), fm, 0, 1.76, 0.055, 0.84, 1, 0.92); add(gHorn([[0, 1.83, 0.185], [0, 1.78, 0.215], [0, 1.755, 0.195]], 0.024), fm); add(new THREE.BoxGeometry(0.17, 0.018, 0.05), fm, 0, 1.868, 0.17);
       for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.075 - i * 0.014, 0.006, 0.01), trim, 0, 1.732 - i * 0.02, 0.193 - i * 0.006);
     }
+    } else { // the Vanguard uniform: a face, hair, high collar, badge, armband and rank stripes
+      const plain = (c, r) => { const m = charMat({ color: c, roughness: r, metalness: 0 }, 'leather'); if (m.defines) { delete m.defines.DET; delete m.defines.HYP; } return m; }, sk = plain(LK.skin || 0xe3b592, 0.55), hr = charMat({ color: LK.hair || 0x2a1c14, roughness: 0.62, metalness: 0 }, 'fur'), wht = plain(0xf2f3fa, 0.3), blk = new THREE.MeshBasicMaterial({ color: 0x0b0a10 }), lip = plain(0x8a4a40, 0.7), sty = LK.style || 'short';
+      add(gCyl(0.06, 0.07, 0.2), sk, 0, 1.63, -0.005); add(gSph(0.15), sk, 0, 1.838, 0, 0.87, 1.05, 0.95); add(gSph(0.106), sk, 0, 1.766, 0.024, 0.88, 0.92, 0.96); add(gHorn([[0, 1.85, 0.134], [0, 1.812, 0.168], [0, 1.79, 0.146]], 0.0145), sk);
+      for (const sx of [-1, 1]) { add(gSph(0.034), sk, sx * 0.131, 1.818, -0.004, 0.42, 1.05, 0.75); add(gSph(0.0265), wht, sx * 0.053, 1.833, 0.119, 1.15, 0.72, 0.5); add(gSph(0.0155), eyeMat, sx * 0.051, 1.833, 0.1295, 0.95, 1.12, 0.45); add(gSph(0.007), blk, sx * 0.051, 1.833, 0.1365, 1, 1.15, 0.4); const b = add(new THREE.BoxGeometry(0.054, 0.0115, 0.018), hr, sx * 0.054, 1.868, 0.13); b.rotation.set(0, sx * 0.3, sx * 0.17); }
+      add(new THREE.BoxGeometry(0.05, 0.0085, 0.012), lip, 0, 1.752, 0.1255);
+      // hair
+      const cap = add(new THREE.SphereGeometry(0.163, seg(12, 20, 30, 40), seg(8, 12, 18, 24), 0, 6.284, 0, sty === 'short' || sty === 'beard' ? 1.62 : 1.78), hr, 0, 1.852, -0.012, 0.95, 1.05, 1.03); cap.rotation.x = -0.46;
+      const lock = (pts, r) => add(gHorn(pts, r), hr);
+      if (sty === 'short' || sty === 'beard') for (let i = -3; i <= 3; i++) lock([[i * 0.034, 1.955, 0.09], [i * 0.04, 1.965, 0.132], [i * 0.043, 1.918, 0.15]], 0.026);
+      if (sty === 'beard') { add(gSph(0.112), hr, 0, 1.738, 0.03, 0.96, 0.82, 0.96); for (let i = -2; i <= 2; i++) lock([[i * 0.036, 1.735, 0.1], [i * 0.036, 1.69, 0.125], [i * 0.022, 1.635 + Math.abs(i) * 0.02, 0.11]], 0.028); for (const sx of [-1, 1]) lock([[0, 1.772, 0.134], [sx * 0.034, 1.768, 0.133], [sx * 0.062, 1.745, 0.112]], 0.013); add(new THREE.BoxGeometry(0.044, 0.008, 0.012), lip, 0, 1.752, 0.137); }
+      if (sty === 'swept') { for (let i = -3; i <= 3; i++) { lock([[i * 0.036, 1.965, 0.105], [i * 0.043 + 0.012, 2.03, 0.05], [i * 0.05 + 0.02, 2.035, -0.09]], 0.036); lock([[i * 0.038, 1.95, -0.09], [i * 0.047, 1.93, -0.19], [i * 0.05, 1.86, -0.24]], 0.034); } lock([[0.06, 1.965, 0.1], [0.02, 1.945, 0.158], [-0.045, 1.885, 0.156]], 0.024); lock([[0.08, 1.95, 0.095], [0.075, 1.915, 0.15], [0.045, 1.878, 0.158]], 0.019); }
+      if (sty === 'pony' || sty === 'bun') { for (let i = -2; i <= 3; i++) lock([[i * 0.032 - 0.01, 1.962, 0.09], [i * 0.042, 1.945, 0.145], [i * 0.05 + 0.012, 1.885, 0.145]], 0.024); if (sty === 'bun') { add(gSph(0.068), hr, 0, 1.985, -0.125); add(new THREE.TorusGeometry(0.045, 0.011, 8, 22), gold, 0, 1.96, -0.1).rotation.x = 0.9; } else { add(new THREE.TorusGeometry(0.034, 0.013, 8, 22), gold, 0, 1.93, -0.165).rotation.x = 0.35; for (let i = -1; i <= 1; i++) lock([[i * 0.014, 1.93, -0.16], [i * 0.045, 1.9, -0.27], [i * 0.05, 1.7, -0.32], [i * 0.022, 1.47, -0.29]], 0.036); } for (const sx of [-1, 1]) lock([[sx * 0.115, 1.93, 0.07], [sx * 0.136, 1.86, 0.09], [sx * 0.126, 1.77, 0.095]], 0.017); }
+      if (sty === 'long' || sty === 'bob') { const e = sty === 'long' ? 1.38 : 1.68; for (let i = 0; i < 11; i++) { const a = 1.15 + i * 0.4, x = Math.sin(a) * 0.142, z = Math.cos(a) * 0.142; lock([[x * 0.8, 1.94, z * 0.8 - 0.01], [x * 1.12, 1.8, z * 1.12 - 0.015], [x * (sty === 'long' ? 1.2 : 1.08), e, z * 1.25 - 0.03]], 0.04); } for (let i = -3; i <= 3; i++) lock([[i * 0.03, 1.965, 0.09], [i * 0.04, 1.95, 0.142], [i * 0.043, 1.882, 0.15]], 0.024); }
+      if (LK.cap) { const bt = add(gSph(0.178), cloth, 0.03, 1.995, -0.02, 1.02, 0.36, 1.05); bt.rotation.z = -0.24; const bn = add(new THREE.TorusGeometry(0.15, 0.014, 8, seg(16, 24, 34, 44)), leather, 0.004, 1.968, -0.012, 0.98, 1.04, 1); bn.rotation.set(1.571 - 0.12, -0.12, 0); add(new THREE.OctahedronGeometry(0.026), gold, -0.052, 1.992, 0.142, 1, 1.25, 0.5); add(gSph(0.011), trim, -0.052, 1.992, 0.156); }
+      // high collar with gold edges
+      add(gLathe([[0.135, 1.525], [0.128, 1.57], [0.122, 1.625], [0.13, 1.672]], 0.5, 5.283), cloth, 0, 0, -0.004); for (const y of [[0.1335, 1.672], [0.139, 1.532]]) add(gLathe([[y[0] - 0.006, y[1] - 0.006], [y[0] + 0.004, y[1]], [y[0] - 0.006, y[1] + 0.006]], 0.5, 5.283), gold, 0, 0, -0.004); for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.03, 0.007), gold, sx * 0.086, 1.6, 0.098).rotation.y = sx * 0.75;
+      // buttons on both sides of the coat, a badge and shoulder boards
+      if (!tank) { for (const sx of [-1, 1]) { for (let i = 0; i < 5; i++) { const y = 1.13 + i * 0.075, r = 0.262 + Math.sin(i / 4 * 2.6) * 0.03; add(gSph(0.0155), gold, sx * Math.sin(0.68) * r, y, Math.cos(0.68) * r * 0.84 + 0.008, 1, 1, 0.55); } const b = add(new THREE.BoxGeometry(0.15, 0.026, 0.105), cloth, sx * 0.29, 1.522, 0); b.rotation.z = -sx * 0.34; const c = add(new THREE.BoxGeometry(0.154, 0.012, 0.112), gold, sx * 0.289, 1.511, 0); c.rotation.z = -sx * 0.34; for (let i = 0; i < 9; i++) { const a = -1.3 + i * 0.325; add(gCyl(0.0075, 0.006, 0.055), gold, sx * (0.372 + Math.cos(a) * 0.026), 1.468, Math.sin(a) * 0.064); } } }
+      const bx = tank ? 0.2 : 0.215, by = tank ? 1.42 : 1.36, bz = tank ? 0.2 : 0.2; const bd = add(new THREE.OctahedronGeometry(0.036), gold, bx, by, bz, 0.9, 1.3, 0.35); bd.rotation.y = 0.75; add(gSph(0.0125), trim, bx + 0.009, by, bz + 0.0105, 1, 1.3, 0.6);
+    }
 
     // class outfit
     if (rogue) {
       const st = add(new THREE.TorusGeometry(0.285, 0.022, seg(4, 6, 8, 10), seg(14, 22, 34, 48)), leather, 0, 1.25, 0); st.rotation.set(Math.PI / 2, 0.72, 0); st.scale.y = 0.86;
-      add(gLathe([[0.2, 1.5], [0.245, 1.56], [0.235, 1.62], [0.185, 1.66]]), dark, 0, 0, 0).scale.z = 0.95;
+      if (hooded) add(gLathe([[0.2, 1.5], [0.245, 1.56], [0.235, 1.62], [0.185, 1.66]]), dark, 0, 0, 0).scale.z = 0.95;
       if (T) for (let i = 0; i < 4; i++) { const k = i / 3 - 0.5, q = mesh(body, gCone(0.018, 0.13), steel, 0.02 - k * 0.24, 1.245 + k * 0.2, 0.235 - Math.abs(k) * 0.05); q.rotation.z = 2.4; add(gSph(0.015), gold, 0.06 - k * 0.24, 1.29 + k * 0.2, 0.238 - Math.abs(k) * 0.05); }
-      add(new THREE.SphereGeometry(0.135, seg(10, 16, 24, 32), seg(6, 9, 13, 18), 0, 6.284, 0, 1.6), steel, -sh, 1.44, 0, 1, 0.85, 1.05).rotation.z = 0.45;
+      if (hooded) add(new THREE.SphereGeometry(0.135, seg(10, 16, 24, 32), seg(6, 9, 13, 18), 0, 6.284, 0, 1.6), steel, -sh, 1.44, 0, 1, 0.85, 1.05).rotation.z = 0.45;
     } else if (mage) {
       add(folds(gLathe([[0.43, 1.2], [0.38, 1.32], [0.29, 1.46], [0.16, 1.57]], 0.38, 5.52), 11, 0.05, 1.5, 1.2), dark, 0, 0, 0).scale.z = 0.86;
       add(folds(gLathe([[0.434, 1.19], [0.436, 1.215]], 0.38, 5.52), 11, 0.05, 1.5, 1.2), trim, 0, 0, 0).scale.z = 0.86;
@@ -2009,14 +2033,14 @@
       add(gTube([[0, 1.07, 0.185], [0, 1.24, 0.25], [0, 1.4, 0.262], [0, 1.5, 0.19]], 0.014), gold); for (const sx of [-1, 1]) add(gTube([[sx * 0.02, 1.42, 0.262], [sx * 0.14, 1.45, 0.235], [sx * 0.24, 1.38, 0.15]], 0.012), gold);
       add(new THREE.OctahedronGeometry(0.05), trim, 0, 1.33, 0.262, 0.8, 1.2, 0.5);
       for (const sx of [-1, 1]) { for (let i = 0; i < (T ? 3 : 2); i++) { const q = add(new THREE.SphereGeometry(0.2 - i * 0.02, seg(10, 18, 28, 38), seg(6, 10, 14, 20), 0, 6.284, 0, 1.45), steel, sx * (sh + 0.01 + i * 0.035), 1.49 - i * 0.075, 0, 1, 0.72, 1.12); q.rotation.z = -sx * (0.35 + i * 0.2); const eg = new THREE.TorusGeometry(0.197 - i * 0.02, 0.011, 6, seg(12, 20, 32, 44)); eg.rotateX(Math.PI / 2); eg.translate(0, 0.03, 0); add(eg, gold, sx * (sh + 0.01 + i * 0.035), 1.49 - i * 0.075, 0, 1, 0.72, 1.12).rotation.z = -sx * (0.35 + i * 0.2); } add(gHorn([[sx * (sh + 0.05), 1.6, 0], [sx * (sh + 0.12), 1.7, 0], [sx * (sh + 0.13), 1.8, -0.03]], 0.04), gold); for (let i = 0; i < (T ? 3 : 1); i++) add(new THREE.BoxGeometry(0.17 - i * 0.012, 0.13, 0.022), steel, sx * (0.17 + i * 0.014), 0.9 - i * 0.095, 0.2 + i * 0.018).rotation.set(-0.16, sx * 0.4, 0); }
-      add(gTube([[-0.165, 1.93, 0.12], [-0.08, 1.985, 0.2], [0, 1.965, 0.225], [0.08, 1.985, 0.2], [0.165, 1.93, 0.12]], 0.02), gold); add(gHorn([[0, 1.96, 0.225], [0, 2.05, 0.23], [0, 2.13, 0.2]], 0.03), gold);
+      if (hooded) add(gTube([[-0.165, 1.93, 0.12], [-0.08, 1.985, 0.2], [0, 1.965, 0.225], [0.08, 1.985, 0.2], [0.165, 1.93, 0.12]], 0.02), gold); if (hooded) add(gHorn([[0, 1.96, 0.225], [0, 2.05, 0.23], [0, 2.13, 0.2]], 0.03), gold);
     } else {
       add(gLathe([[0.225, 1.05], [0.25, 1.18], [0.295, 1.36], [0.255, 1.48]], 0.2, 5.88), leather, 0, 0, 0.004).scale.z = 0.86;
       if (T) for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) { const q = add(gCyl(0.006, 0.006, 0.12), gold, 0, 1.12 + i * 0.075, 0.232 + i * 0.008); q.rotation.z = sx * 1.1; }
       const qv = new THREE.Group(); qv.position.set(-0.1, 1.32, -0.29); qv.rotation.z = -0.5; body.add(qv); mesh(qv, gCyl(0.082, 0.066, 0.56), leather); for (const y of [-0.2, 0.22]) mesh(qv, gCyl(0.088, 0.088, 0.035), gold, 0, y, 0);
       for (let i = 0; i < seg(3, 5, 7, 9); i++) { const a = i * 2.4, x = Math.cos(a) * 0.045, z = Math.sin(a) * 0.045; mesh(qv, gCyl(0.007, 0.007, 0.36), leather, x, 0.3, z); for (let k = 0; k < 3; k++) { const f = mesh(qv, new THREE.BoxGeometry(0.045, 0.1, 0.003), trim, x, 0.44, z); f.rotation.y = k * 1.05; } }
       const st = add(new THREE.TorusGeometry(0.295, 0.02, seg(4, 6, 8, 10), seg(14, 22, 34, 48)), leather, 0, 1.27, 0); st.rotation.set(Math.PI / 2, -0.72, 0); st.scale.y = 0.88;
-      add(new THREE.SphereGeometry(0.14, seg(10, 16, 24, 32), seg(6, 9, 13, 18), 0, 6.284, 0, 1.6), leather, sh, 1.44, 0, 1, 0.85, 1.05).rotation.z = -0.45; const fe = add(gSph(0.05), trim, -0.19, 1.98, -0.05, 0.35, 2.4, 0.9); fe.rotation.set(-0.5, 0, 0.5);
+      if (hooded) add(new THREE.SphereGeometry(0.14, seg(10, 16, 24, 32), seg(6, 9, 13, 18), 0, 6.284, 0, 1.6), leather, sh, 1.44, 0, 1, 0.85, 1.05).rotation.z = -0.45; const fe = add(gSph(0.05), trim, hooded ? -0.19 : 0.17, hooded ? 1.98 : 2.03, -0.05, 0.35, 2.4, 0.9); fe.rotation.set(-0.5, 0, 0.5);
     }
 
     // cape: a cloth sheet moved every frame
@@ -2050,8 +2074,9 @@
     };
     const lL = leg(-1), lR = leg(1);
     let runes = null; if (mage && T >= 2) { runes = keep(mesh(g, new THREE.TorusGeometry(0.62, 0.006, 5, 60), trim, 0, 1.12, 0)); runes.rotation.x = Math.PI / 2; for (let i = 0; i < (T === 3 ? 6 : 4); i++) { const a = i / (T === 3 ? 6 : 4) * 6.283; keep(mesh(runes, new THREE.OctahedronGeometry(0.04), trim, Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0, 0.6, 0.6, 1.6)); } }
+    if (!hooded) { const r = 0.094 * W; mesh(L.a, gLathe([[r * 0.97, -0.21], [r * 1.05, -0.2], [r * 1.07, -0.165], [r * 1.05, -0.13], [r * 0.97, -0.12]]), trim); for (const q of [L, Rr]) for (let i = 0; i < 3; i++) mesh(q.f, gLathe([[0.079, -0.028 + i * 0.022], [0.083, -0.022 + i * 0.022], [0.079, -0.016 + i * 0.022]]), gold); }
     if (hy()) hyperHero({ body, add, hem, W, cls, gold, steel, leather, trim, dark, L, R: Rr, lL, lR, rimPts, cape, base: P0[1], coat: (sx) => [[hr, hem], [hr * 0.92, hem + (0.98 - hem) * 0.35], [hr * 0.72, hem + (0.98 - hem) * 0.75], [0.24 * W, 1.02], [0.255 * W, 1.16], [0.295 * W, 1.34], [0.27 * W, 1.47]].map((p) => [sx * Math.sin(open) * p[0], p[1], Math.cos(open) * p[0] * 0.84 + 0.006]) });
-    bake(g); g.userData.cls = cls; g.userData.hyd = !!hy();
+    bake(g); g.userData.cls = cls; g.userData.look = look; g.userData.hyd = !!hy();
     const shadow = mesh(g, new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35 }), 0, 0.03, 0); shadow.rotation.x = -Math.PI / 2;
     g.userData.parts = { body, cape, scarf, runes, L, R: Rr, lL, lR };
     g.userData.tint = (hex) => { g.userData.hex = hex; trim.color.setHex(hex); trim.emissive.setHex(hex); eyeMat.color.setHex(hex).lerp(new THREE.Color(0xffffff), 0.45); if (scarf) scarf[0].material.color.setHex(hex).multiplyScalar(0.62); };
@@ -2384,12 +2409,12 @@
     bhound:   { body: 'hound', base: 'bullet', name: 'Grave Hound', hp: 60, dmg: 25, speed: 4.0, range: 1.9, radius: 0.75, reward: 25, drop: 0.11, size: 1.1, pal: [0x5b5563, 0xa89f8c, 0x7dff9a, 0x17141d] },
     ooze:     { body: 'slime', base: 'bloat', name: 'Grave Ooze', hp: 50, dmg: 34, speed: 3.3, range: 2.0, radius: 0.9, reward: 23, drop: 0.11, size: 1.1, pal: [0x4fae5a, 0xd9d2bd, 0xc8ffb0, 0x0e2412] },
     // Story bosses
-    cassian: { body: 'vanguard', base: 'queen', cls: 'spear', weapon: 'spear', name: 'Cassian', hp: 560, dmg: 27, speed: 3.6, range: 4.6, radius: 1.0, reward: 200, drop: 1, size: 1.55, armor: 0.2, boss: true, glow: 0xff7a4a, tone: 0x2a1216, pal: [0x5a2a24, 0x2a1216, 0xff7a4a, 0x14080a] },
+    cassian: { body: 'vanguard', base: 'queen', cls: 'spear', look: { skin: 0xe6c0a0, hair: 0xe0b84f, style: 'swept' }, weapon: 'spear', name: 'Cassian', hp: 560, dmg: 27, speed: 3.6, range: 4.6, radius: 1.0, reward: 200, drop: 1, size: 1.55, armor: 0.2, boss: true, glow: 0xff7a4a, tone: 0x2a1216, pal: [0x5a2a24, 0x2a1216, 0xff7a4a, 0x14080a] },
     king:    { body: 'vanguard', base: 'queen', cls: 'staff', weapon: 'greatsword', name: 'Aurel', hp: 760, dmg: 30, speed: 3.3, range: 5.0, radius: 1.4, reward: 500, drop: 1, size: 2.25, armor: 0.25, boss: true, glow: 0xffd76a, tone: 0x120d22, pal: [0x2a2140, 0x120d22, 0xffd76a, 0x080512] },
     ixar: { body: 'hiveking', base: 'queen', name: 'The Ant of Death', hp: 3700, dmg: 34, speed: 7.2, range: 4, radius: 1.0, reward: 900, drop: 1, size: 1.6, armor: 0.1, boss: true, glow: 0xffb020 },
-    corvane: { body: 'vanguard', base: 'queen', cls: 'spear', weapon: 'greatsword', name: 'Corvane', hp: 2150, dmg: 22, speed: 4.7, range: 4.4, radius: 1.1, reward: 420, drop: 1, size: 1.75, armor: 0.2, boss: true, glow: 0xff2230, tone: 0x0c0a0f, pal: [0x16121a, 0x0c0a0f, 0xff2230, 0x050406] },
-    ysolt: { body: 'vanguard', base: 'queen', cls: 'spear', weapon: 'spear', name: 'Ysolt', hp: 1950, dmg: 17, speed: 5, range: 4.6, radius: 1.0, reward: 520, drop: 1, size: 1.65, armor: 0.15, boss: true, glow: 0xffa24a, tone: 0x14100c, pal: [0x1e1812, 0x14100c, 0xffa24a, 0x080604] },
-    redwarden: { body: 'vanguard', base: 'queen', cls: 'spear', weapon: 'hammer', name: 'The Red Warden', hp: 820, dmg: 27, speed: 2.9, range: 4.8, radius: 1.5, reward: 350, drop: 1, size: 2.35, armor: 0.25, boss: true, glow: 0xff2d3d, tone: 0x1c060a, pal: [0x3a1016, 0x1c060a, 0xff2d3d, 0x0c0305] },
+    corvane: { body: 'vanguard', base: 'queen', cls: 'spear', look: { hood: 1 }, weapon: 'greatsword', name: 'Corvane', hp: 2150, dmg: 22, speed: 4.7, range: 4.4, radius: 1.1, reward: 420, drop: 1, size: 1.75, armor: 0.2, boss: true, glow: 0xff2230, tone: 0x0c0a0f, pal: [0x16121a, 0x0c0a0f, 0xff2230, 0x050406] },
+    ysolt: { body: 'vanguard', base: 'queen', cls: 'spear', look: { hood: 1 }, weapon: 'spear', name: 'Ysolt', hp: 1950, dmg: 17, speed: 5, range: 4.6, radius: 1.0, reward: 520, drop: 1, size: 1.65, armor: 0.15, boss: true, glow: 0xffa24a, tone: 0x14100c, pal: [0x1e1812, 0x14100c, 0xffa24a, 0x080604] },
+    redwarden: { body: 'vanguard', base: 'queen', cls: 'spear', look: { hood: 1 }, weapon: 'hammer', name: 'The Red Warden', hp: 820, dmg: 27, speed: 2.9, range: 4.8, radius: 1.5, reward: 350, drop: 1, size: 2.35, armor: 0.25, boss: true, glow: 0xff2d3d, tone: 0x1c060a, pal: [0x3a1016, 0x1c060a, 0xff2d3d, 0x0c0305] },
     // Zone guardians
     brood:    { base: 'queen', name: 'Brood Mother', hp: 240, dmg: 16, speed: 2.4, range: 3.2, radius: 1.7, reward: 60, drop: 1, size: 2.2, armor: 0.1, boss: true },
     colossus: { body: 'golem', base: 'queen', name: 'Magma Colossus', hp: 520, dmg: 24, speed: 2.5, range: 3.8, radius: 1.9, reward: 120, drop: 1, size: 2.7, armor: 0.2, boss: true, pal: [0x4a2a22, 0x2e1a18, 0xff8a1a, 0x1a0a06] },
@@ -2519,7 +2544,8 @@
     c5: ['The Hollow Crown', [
       ['marr', 'I read the whole archive last night. Every commander before me knew his name. Every one of them scratched it out and hung a plaque.'],
       ['marr', 'I had the plaque taken down. The city knows now. Half of them are on the walls with kitchen knives, waiting to hear how it ends.'],
-      ['marr', 'Go down the road he took. We will hold the door on this side.']]],
+      ['marr', 'Go down the road he took. We will hold the door on this side.'],
+      ['kes', 'All five of us will be standing in it. Nothing gets past. Go.']]],
     p17: ['The Road He Took', [
       ['nar', 'The road is paved with things people left for him. Bread, two centuries stale. Letters. A child\'s drawing of a man with the sun on his head.'],
       ['nar', 'None of it has been touched. He never knew it was here.']]],
@@ -2585,6 +2611,7 @@
     if (save.rescue && save.rescue.done && !seen('r1')) return 'r1';
     const rq = raidOpen(); castRaid();
     for (let i = 1; i < save.rift && i <= STORY_END; i++) { if (i < STORY_END && !seen('p' + i)) return 'p' + i; if (i === RESCUE_AT - 1 && !seen('r0')) return 'r0'; if (i % 4 === 0 && i < STORY_END && !seen('c' + (i / 4 + 1))) return 'c' + (i / 4 + 1); }
+    castX(); { const k = xPending(); if (k) return k; }
     if (rq && !rq.final && !seen(rq.k)) return rq.k;
     if (save.rift > STORY_END && !save.story.end) return 'end';
     castAct2(); { const k = act2Pending(); if (k) return k; } if (raidN() >= 4 && save.story.nell && !seen('fin')) return 'fin';
@@ -2604,12 +2631,15 @@
     if (id === 'ixar') return S(body('#0c1a15') + '<path d="M44 40C30 26 26 14 18 4c14 6 26 14 34 30zM76 40C90 26 94 14 102 4 88 10 76 18 68 34zM52 32c-4-10-3-18-2-26 5 7 8 15 8 24zM68 32c4-10 3-18 2-26-5 7-8 15-8 24z" fill="#8a6226"/><path d="M36 50c4-16 14-22 24-22s20 6 24 22c0 20-12 44-24 54C48 94 36 70 36 50z" fill="#173229"/><path d="M52 78l8 26 8-26-8 8z" fill="#0c1a15"/><path d="M40 50q14 2 16 16-14 2-16-16zM80 50q-14 2-16 16 14 2 16-16z" fill="' + c + '"/><path d="M50 88q-8 10 4 18M70 88q8 10-4 18" stroke="#8a6226" stroke-width="4" fill="none"/><path d="M60 34v14" stroke="' + c + '" stroke-width="2"/>');
     if (id === 'ghost') return S('<g opacity=".78">' + body('#6f8fc4') + '<path d="M39 60c0-18 9-28 21-28s21 10 21 28c0 17-10 34-21 38S39 77 39 60z" fill="#cfe2ff"/><path d="M44 74c4 22 10 34 16 38 6-4 12-16 16-38-8 8-24 8-32 0z" fill="#9fbdf0"/><path d="M38 62c-6-22 8-36 22-36s28 14 22 36c-3-12-8-18-22-18s-19 6-22 18z" fill="#9fbdf0"/>' + eyes(60, '#ffffff') + '<path d="M38 44q22-9 44 0" stroke="#ffffff" stroke-width="1.500" fill="none" opacity=".7"/></g>');
     if (id === 'nell') return S('<circle cx="94" cy="100" r="30" fill="#ffc45a" opacity=".28"/>' + body('#3a3550') + '<path d="M30 104c6-10 16-14 30-14s24 4 30 14l-10 12H40z" fill="#8a5a2a"/>' + face('#e8c4a2') + '<path d="M35 84c-6-34 4-58 25-58s31 24 25 58l-7-4c4-16 2-28-8-34-10 6-20 6-28 2-4 10-4 22 0 32z" fill="#c9b184"/>' + eyes(60) + mouth + '<path d="M94 74v10M84 84h20l-3 26H87z" stroke="#2a2620" stroke-width="3" fill="#ffdc9a"/><path d="M82 84l12-9 12 9z" fill="#2a2620"/>');
+    if (id === 'you' && save.equipped && clsKey() !== 'staff') return S(body('#2c3d7a') + '<path d="M34 104l14-14 12 12 12-12 14 14-6 16H40z" fill="#171e40"/><path d="M34 104l14-14 12 12 12-12 14 14" stroke="#e8b858" stroke-width="3" fill="none"/><path d="M84 116l6 8-6 9-6-9z" fill="#e8b858"/>' + face('#e3b592') + '<path d="M36 62c-5-26 9-38 24-38 17 0 29 13 23 38-3-9-6-15-10-18-7 5-17 5-26 0-5 4-8 9-11 18z" fill="#2a1c14"/>' + eyes(59, c) + mouth);
+    { const X = { juno: ['#f0c4a0', '#d9622a'], bram: ['#7a4e34', '#1c1412'], vesp: ['#e8cdbb', '#15131f'], kes: ['#c99270', '#b9bfd0'] }[id]; if (X) return S(body('#e4e8f4') + '<path d="M34 104l14-14 12 12 12-12 14 14-6 16H40z" fill="#2a2350"/><path d="M34 104l14-14 12 12 12-12 14 14M22 118l12-12M98 118l-12-12" stroke="#e8b858" stroke-width="3" fill="none"/><path d="M78 114l10 12M88 114l-10 12" stroke="' + c + '" stroke-width="3.5"/>' + (id === 'vesp' ? '<path d="M34 50c-6 30-6 52-2 66h12V54zM86 50c6 30 6 52 2 66H76V54z" fill="' + X[1] + '"/>' : id === 'juno' ? '<path d="M80 40c22 6 20 36 8 58 2-22 0-38-10-48z" fill="' + X[1] + '"/>' : '') + face(X[0]) + '<path d="M36 62c-5-26 9-38 24-38 17 0 29 13 23 38-3-9-6-15-10-18-7 5-17 5-26 0-5 4-8 9-11 18z" fill="' + X[1] + '"/>' + eyes(59) + (id === 'bram' ? '<path d="M40 66c1 22 9 32 20 32s19-10 20-32c-5 8-12 9-20 9s-15-1-20-9z" fill="' + X[1] + '"/><path d="M54 81q6 4 12 0" stroke="#b5705a" stroke-width="2.500" fill="none"/>' : mouth) + (id === 'juno' ? '<path d="M34 38c4-18 44-24 54-4-14-4-38-2-54 4z" fill="#2a2350"/><circle cx="46" cy="32" r="4" fill="#e8b858"/>' : id === 'kes' ? '<path d="M70 62l5 13" stroke="#8a5a44" stroke-width="2.500"/>' : '')); }
+    if (id === 'orrin') return S(body('#e4e8f4') + '<path d="M22 112c-6-54 8-92 38-92s44 38 38 92c-10-8-20-12-38-12s-28 4-38 12z" fill="#cfd6ea"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#070914"/>' + eyes(60, c) + '<path d="M44 74c4 24 10 36 16 42 6-6 12-18 16-42-8 9-24 9-32 0z" fill="#f2f4fb"/><path d="M20 118l9-16 2 9 9-3-10 18-1-9z" fill="' + c + '"/>');
     if (id === 'you') return S(body('#34427f') + '<path d="M22 112c-6-54 8-92 38-92s44 38 38 92c-10-8-20-12-38-12s-28 4-38 12z" fill="#2b3566"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#05060d"/>' + eyes(62, '#bfeaff'));
     const spikes = id === 'king' ? '#ffd76a' : c; return S(body('#15102a') + '<path d="M36 66c0-24 8-36 24-36s24 12 24 36-10 34-24 34-24-10-24-34z" fill="#0a0716"/><path d="M34 42l4-26 10 16 12-22 12 22 10-16 4 26c-16-8-36-8-52 0z" fill="' + spikes + '"/>' + eyes(64, c) + (id === 'king' ? '<path d="M42 76l8 14M78 76l-8 14" stroke="#ffd76a" stroke-width="2" opacity=".7"/>' : ''));
   }
   let sceneRun = null;
   function openScene(key, done) {
-    castAct2(); if (window.__noStory && key === 'p28') save.story.nell = 'home';
+    castAct2(); castX(); if (/^x(0|_)/.test(key)) xVisit = true; if (window.__noStory && key === 'p28') save.story.nell = 'home';
     if (window.__noStory) { save.story.seen[key] = 1; if (key === 'end') save.story.end = 'break'; if (done) done(); return; }
     const wasPaused = paused; paused = true; P.lmb = P.rmb = false;
     if (document.exitPointerLock) document.exitPointerLock();
@@ -2624,7 +2654,7 @@
     R0.full = L[1]; R0.shown = 0; box.textContent = ''; $('sceneNext').classList.toggle('hidden', isChoice); $('sceneSkip').classList.toggle('hidden', isChoice); $('sceneNext').textContent = R0.i === SCENES[R0.key][1].length - 1 ? 'Done' : 'Next';
     const slow = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (!slow) { R0.shown = R0.full.length; box.textContent = R0.full; } else R0.timer = setInterval(() => { R0.shown = Math.min(R0.full.length, R0.shown + 2); box.textContent = R0.full.slice(0, R0.shown); if (R0.shown >= R0.full.length) clearInterval(R0.timer); }, 22);
-    if (isChoice) for (const c of L[2]) { const b = document.createElement('button'); b.textContent = c[0]; b.addEventListener('click', () => { const two = R0.key === 'p28'; save.story.seen[R0.key] = 1; if (two) save.story.nell = c[1]; else save.story.end = c[1]; persist(); closeScene(false); openScene('e_' + c[1], () => { if (two) showNell(); else showEnding(); }); }); ch.appendChild(b); }
+    if (isChoice) for (const c of L[2]) { const b = document.createElement('button'); b.textContent = c[0]; b.addEventListener('click', () => { if (c[2]) { closeScene(false); c[2](); return; } const two = R0.key === 'p28'; save.story.seen[R0.key] = 1; if (two) save.story.nell = c[1]; else save.story.end = c[1]; persist(); closeScene(false); openScene('e_' + c[1], () => { if (two) showNell(); else showEnding(); }); }); ch.appendChild(b); }
     else if (!('ontouchstart' in window)) $('sceneNext').focus();
   }
   function sceneNext() {
@@ -2635,7 +2665,7 @@
   }
   function sceneSkip() { const R0 = sceneRun; if (!R0) return; const L = SCENES[R0.key][1], c = L.findIndex((q) => q[0] === 'choice'); if (c >= 0) { R0.i = c; sceneLine(); } else closeScene(true); }
   function closeScene(finish) {
-    const R0 = sceneRun; if (!R0) return; clearInterval(R0.timer); sceneRun = null; $('scene').classList.add('hidden'); paused = R0.wasPaused; save.story.seen[R0.key] = 1; if (R0.key === 'fin' && !save.story.fin) { save.story.fin = 1; finGift(); } persist();
+    const R0 = sceneRun; if (!R0) return; clearInterval(R0.timer); sceneRun = null; $('scene').classList.add('hidden'); paused = R0.wasPaused; save.story.seen[R0.key] = 1; if (R0.key === 'x0') addX(); if (R0.key === 'xsix' && !save.story.six) { save.story.six = 1; save.gold += 10000; showNotice('The sixth X-Rank', 'You have beaten all five X-Ranks. Reward: 10,000 gold, and your name on the plaque.'); } if (R0.key === 'fin' && !save.story.fin) { save.story.fin = 1; finGift(); } persist();
     if (finish && R0.done) R0.done(); if (finish && mode === 'hq' && !R0.done) playPending();
   }
   function playPending() { const k = pendingScene(); updateObjective(); if (k) openScene(k); }
@@ -2663,7 +2693,7 @@
     for (const l of open) { const d = document.createElement('details'); d.className = 'lore'; const s = document.createElement('summary'); s.textContent = l[1]; const p = document.createElement('p'); p.textContent = l[2]; d.appendChild(s); d.appendChild(p); box.appendChild(d); }
     if (open.length < LORE.length) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = 'Clear more Rifts to find the rest.'; box.appendChild(p); }
     head('Story so far (choose a scene to read it again)');
-    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('e_break', 'e_wear', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
+    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('e_break', 'e_wear', 'x0'); for (const q of XR) order.push('x_' + q.k, 'xw_' + q.k); order.push('xsix', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
     const w = document.createElement('div'); w.className = 'scRow'; for (const k of order) if (seen(k) && SCENES[k]) { const b = document.createElement('button'); b.className = 'ghost'; b.textContent = SCENES[k][0]; b.addEventListener('click', () => { closeJournal(); openScene(k, () => { openJournal(); }); }); w.appendChild(b); } box.appendChild(w);
     $('journal').classList.remove('hidden');
   }
@@ -2758,7 +2788,7 @@
     run.order = [0]; run.zones = 1; run.zone = 0; run.theme = 0; applyTheme(0); WAVES = [1, 1, 1]; run.wave = 1; run.delay = 2;
     run.rescue = { stage: 'calm', n: 0, saved: [], lost: [], gate: 0, spawn: 0, crack: null };
     RECRUITS.forEach((r, i) => {
-      const h = makePlayer(r.cls), w = buildWeaponModel(r.weapon, 0), bar = new THREE.Group(); h.userData.tint(r.col); h.scale.setScalar(0.92); h.add(w); tagShadows(h);
+      const h = makePlayer(r.cls, lookOf(r.name)), w = buildWeaponModel(r.weapon, 0), bar = new THREE.Group(); h.userData.tint(r.col); h.scale.setScalar(0.92); h.add(w); tagShadows(h);
       const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x0b0716, transparent: true, opacity: 0.75, depthTest: false })), fg = new THREE.Sprite(new THREE.SpriteMaterial({ color: r.col, depthTest: false })); bg.scale.set(1.24, 0.17, 1); fg.scale.set(1.18, 0.1, 1); fg.center.set(0, 0.5); bg.renderOrder = 5; fg.renderOrder = 6; bar.add(bg); bar.add(fg); bar.position.y = 2.55; h.add(bar);
       const x = [-2.6, 2.6, 4, -4][i], z = [2, 2, 4, 4][i]; h.position.set(x, 0, z); scene.add(h);
       const hp = Math.round(260 * r.hp); allies.push({ r, g: h, w, fg, st: 'up', hp, maxHp: hp, cd: 1 + i * 0.3, swing: 0, ph: i, spd: 0, down: 0, help: 0, mark: null });
@@ -2955,7 +2985,7 @@
   Object.assign(BANTER.up, { Cassian: 'I was resting.', Marr: 'We will not speak of this.', Dorrin: 'Is my shield still here? Good.', Sela: 'Thank you. Now give me some room.', Imre: 'I am supposed to do that for you!' });
 
   function spawnAlly(r, x, z, hp, extra) {
-    const h = makePlayer(r.cls), w = buildWeaponModel(r.weapon, 'FDCBAX'.indexOf(r.rank)); h.userData.tint(r.col); h.scale.setScalar(0.96); h.add(w); tagShadows(h);
+    const h = makePlayer(r.cls, lookOf(r.name)), w = buildWeaponModel(r.weapon, 'FDCBAX'.indexOf(r.rank)); h.userData.tint(r.col); h.scale.setScalar(0.96); h.add(w); tagShadows(h);
     const a = Object.assign({ r, g: h, w, fg: allyBar(h, r.col, 2.55), st: 'up', hp, maxHp: hp, cd: 1 + Math.random(), swing: 0, ph: Math.random() * 6, spd: 0, down: 0, help: 0, mark: null }, extra); h.position.set(x, 0, z); scene.add(h); allies.push(a); return a;
   }
   function allyBar(h, c, y) {
@@ -3184,6 +3214,8 @@
       ['nar', 'The bell at the gate will not stop ringing. There is smoke in the east, and everyone in the room is trying not to look at you.'],
       ['marr', 'A Rift opened under Harrowfield an hour ago. I know that is your town. I came to find you before I told anybody else.'],
       ['wren', 'Vesk laid one egg that she never told anyone about. It was behind the door for two hundred years, eating the light of everyone who died down here. When the King stood up, it got out.'],
+      ['marr', 'The five X-Ranks were nearest, so they went in first.'], ['cass', 'And?'],
+      ['marr', 'They are alive. He put all five of them down in under a minute. Then he said thank you.'],
       ['cass', 'The people who ran are calling it the Ant of Death. Get your coat, prodigy. We are all coming.']]],
     q4a: ['Harrowfield', [
       ['nar', 'You learned to walk on this street. The roof of the bakery is on fire. The old well is full of ants, and they are still climbing out.'],
@@ -3208,6 +3240,7 @@
     q4c: ['Get Up', [
       ['nar', 'The Ant of Death falls in the middle of your street, and does not get up again. All around the town, the fires begin to go out.'],
       ['nar', 'One cellar door opens. Then another. Everybody you grew up with comes out, blinking, into the smoke.'],
+      ['kes', 'Five of us could not even scratch him. I am very glad that somebody climbed.'],
       ['corv', 'He is dead. And the dead hear you. What will you do with him?'],
       ['you', 'He broke my town. He can help me guard it.'], ['you', 'Get up.'],
       ['nar', 'And the Ant of Death gets up.']]]
@@ -3317,7 +3350,7 @@
       ['wren', 'There was a guild for that, once. The lamplighters. Aurel\'s father was the last name on the list.'],
       ['pell', 'Then who has been doing the rounds?']]],
     b24: ['The One Who Stopped', [
-      ['nar', 'Somebody is standing under the last lamp in the street. Same hood. Same boots. The weapon in their hands is brand new, and so are they.'],
+      ['nar', 'Somebody is standing under the last lamp in the street. Same coat. Same boots. The weapon in their hands is brand new, and so are they.'],
       ['you', 'That is me. That is me on the day I walked in from the east gate.'],
       ['echo', 'You kept going. Every time you took a step, you left me standing on the one below.'],
       ['echo', 'She says that if I put you back where you started, everybody gets to sleep.'], ['you', 'Who says?'],
@@ -3397,6 +3430,7 @@
       ['nar', 'Harrowfield, on the first warm evening of the year. Somebody has carried the long table out into the street, and it is not nearly long enough.'],
       ['imre', 'I brought sandwiches! It is finally after!'],
       ['ixar', 'I have learned a new one. "Please pass the bread." Is that how you say it?'], ['dor', 'That is exactly how you say it, big man.'],
+      ['juno', 'Twenty gold says he eats the whole table.'], ['bram', 'Nobody take that bet.'],
       ['nell', nellHome() ? 'My chair wobbles. I like it.' : 'I can only stay until dusk. I have a street to see to.'],
       ['cass', 'Four hundred throws today. The last one was the best I have ever done. I am just mentioning it.'],
       ['marr', 'I have counted everybody six times. I may count them again.'],
@@ -3411,7 +3445,7 @@
   }
   function showNell() { showNotice(nellHome() ? 'Six Chairs' : 'The Long Street', 'You finished Chapter 7. Reward: ' + (nellHome() ? '+10% XP forever, and Nell has moved into headquarters.' : '+10% gold from monsters forever.') + (raidN() < 3 ? ' You still have raids to finish, and then one last battle at level 80.' : raidN() < 4 ? ' One battle is left. It opens at level 80.' : ' Go back to headquarters. Somebody has set a table.')); addNell(); updateObjective(); }
   function finGift() { save.gold += 10000; if (!save.mats) save.mats = {}; save.mats.star = (save.mats.star || 0) + 2; persist(); showNotice('The End', 'You finished the whole story. Hettie sent you home with 10,000 gold and 2 Ascendant Stars, wrapped in a tea towel.'); updateObjective(); }
-  LORE.push(
+  LORE.push([6, 'The five X-Ranks', 'Kestrel Dray, Bram Holloway, Vesper Kane, Juno Ashgrove and Orrin Thale. Their coats are white because, for thirty-one years, nothing has ever got close enough to stain one.'],
     [22, 'Lamplighters', 'They walked the city at dusk with a ladder and a flame. A good one could do four hundred lamps and still be home for supper.'],
     [23, 'Wicklings', 'What is left of a small flame when nobody comes back to look after it. They only bite because they are cold.'],
     [24, 'The street below', 'It is the street the five grew up on. Every house is right, down to the door knockers. Someone has kept it tidy.'],
@@ -3429,7 +3463,7 @@
     echo: { body: 'vanguard', base: 'queen', get cls() { return (WEAPONS[save.equipped] || WEAPONS.dagger).base; }, get weapon() { return save.equipped || 'dagger'; }, name: 'The One Who Stopped', hp: 760, dmg: 26, speed: 4.6, range: 4.0, radius: 0.9, reward: 320, drop: 1, size: 1.35, armor: 0.15, boss: true, glow: 0x9fd0ff, tone: 0x1a2438, pal: [0x26324c, 0x1a2438, 0x9fd0ff, 0x0a0e18] },
     nell: { body: 'vanguard', base: 'queen', cls: 'staff', weapon: 'staff', name: 'Nell', hp: 860, dmg: 26, speed: 4.0, range: 4.6, radius: 1.0, reward: 600, drop: 1, size: 1.5, armor: 0.2, boss: true, glow: 0xffc46b, tone: 0x3a3550, pal: [0x3a3550, 0x2a2640, 0xffc46b, 0x100e1a] }
   });
-  Object.assign(ITEM_NAMES, { nell: ["Lamplighter's Coat", 'Pocket Lantern', "Lamplighter's Boots"], echo: ['Old Hood', 'First Rank Stone', 'East Gate Boots'] });
+  Object.assign(ITEM_NAMES, { nell: ["Lamplighter's Coat", 'Pocket Lantern', "Lamplighter's Boots"], echo: ['Old Coat', 'First Rank Stone', 'East Gate Boots'] });
   THEMES.push({ name: 'The Lamplit Street', bg: 0x070a18, ground: 0x1c2132, rim: 0xffc45a, rings: [0x4a4028, 0x343044], center: 0x4a3c1c, pillar: 0x2c3148, amb: 0x7a86b0, sun: 0xffe0b0, pts: 0xffd890, prop: 0x2c3148, propEm: 0x3a2a0a, shape: 'rock',
     kinds: { worker: 'wickling', soldier: 'lampbreak', spitter: 'snuffer', bullet: 'soothound', bloat: 'oildrinker' }, guardian: 'bigsnuff', hazard: '' });
   Object.assign(STORY_ZONES, { 21: [4, 1, 9], 22: [2, 9, 0], 23: [0, 4, 9], 24: [1, 2, 9], 25: [9, 1, 4], 26: [2, 9, 5], 27: [9, 4, 5], 28: [5, 2, 9] });
@@ -3475,6 +3509,136 @@
     OBSTACLES.push({ x, z, r: 0.5, rec: 1 }); INTERACTS.push({ id: 'recN', x, z, range: 2.3, text: 'Press E \u2014 Talk to Nell' });
   }
 
+  // ---------- The five X-Ranks: they live at headquarters, join the story, and will spar with you ----------
+  const LOOKS_OF = { Marr: { skin: 0xa9714f, hair: 0xcfd4e2, style: 'short' }, Cassian: { skin: 0xe6c0a0, hair: 0xe0b84f, style: 'swept' }, Dorrin: { skin: 0xc48a62, hair: 0x2a1a12, style: 'beard' }, Sela: { skin: 0x8a5a3c, hair: 0xd8d0c4, style: 'bun', cap: 1 }, Tamsin: { skin: 0xe2b18c, hair: 0x3b2417, style: 'bob' }, Rill: { skin: 0xf0c9a6, hair: 0xb5452a, style: 'pony', cap: 1 }, Bex: { skin: 0xc98d66, hair: 0x5b3fa0, style: 'swept' }, Pell: { skin: 0xd9a27a, hair: 0x4a2f1c, style: 'beard', coat: 0x1c7a45, dark: 0x14301f }, Sorrel: { skin: 0x9a6a48, hair: 0x1f1512, style: 'long', coat: 0x5b2f8f, dark: 0x2a1445 } };
+  const lookOf = (n) => LOOKS_OF[n] || null, XC = 0xe4e8f4, XD = 0x2a2350;
+  const XR = [
+    { k: 'juno', id: 'recXjuno', name: 'Juno Ashgrove', nick: 'the Long Shot', cls: 'bow', w: 'longbow', col: 0xffc83a, at: 7, lv: 8, x: 6.4, z: 4.1, hp: 1200, dmg: 36, speed: 4.6, range: 4.4, look: { skin: 0xf0c4a0, hair: 0xd9622a, style: 'pony', cap: 1, coat: XC, dark: XD }, theme: 1 },
+    { k: 'bram', id: 'recXbram', name: 'Bram Holloway', nick: 'the Wall', cls: 'spear', w: 'spear', col: 0x5ab4ff, at: 10, lv: 12, x: -6.6, z: 3.8, hp: 1500, dmg: 40, speed: 3.3, range: 4.8, look: { skin: 0x7a4e34, hair: 0x1c1412, style: 'beard', coat: XC, dark: XD }, theme: 2 },
+    { k: 'vesp', id: 'recXvesp', name: 'Vesper Kane', nick: 'the Quiet Knife', cls: 'dagger', w: 'katana', col: 0xc07aff, at: 13, lv: 15, x: -6.7, z: -2.3, hp: 1250, dmg: 38, speed: 5.4, range: 4.0, look: { skin: 0xe8cdbb, hair: 0x15131f, style: 'long', coat: XC, dark: XD }, theme: 4 },
+    { k: 'orrin', id: 'recXorrin', name: 'Orrin Thale', nick: 'the Storm', cls: 'staff', w: 'storm', col: 0x7de0ff, at: 17, lv: 19, x: 6.4, z: -2.4, hp: 1300, dmg: 38, speed: 3.4, range: 4.4, look: { coat: XC, dark: XD }, theme: 0 },
+    { k: 'kes', id: 'recXkes', name: 'Kestrel Dray', nick: 'rank one', cls: 'spear', w: 'greatsword', col: 0xff5a6a, at: 19, lv: 24, x: 0, z: -6.5, hp: 1600, dmg: 40, speed: 4.8, range: 4.8, look: { skin: 0xc99270, hair: 0xb9bfd0, style: 'swept', coat: XC, dark: XD }, theme: 5 }
+  ];
+  const xrOf = (k) => XR.find((q) => q.k === k), xrWon = (k) => !!(save.xr && save.xr[k]); let xVisit = false;
+  for (const q of XR) { MONSTERS['xr_' + q.k] = { body: 'vanguard', base: 'queen', cls: q.cls, weapon: q.w, look: q.look, name: q.name, hp: q.hp, dmg: q.dmg, speed: q.speed, range: q.range, radius: 0.9, reward: 260, drop: 0, size: q.k === 'bram' ? 1.6 : 1.4, armor: 0.12, boss: true, glow: q.col, pal: [XC, XD, q.col, 0x100e1a] }; NO_BIND['xr_' + q.k] = 1; }
+  Object.assign(CAST, { juno: ['Juno Ashgrove, X-Rank', '#ffc83a', 'juno'], bram: ['Bram Holloway, X-Rank', '#8ccaff', 'bram'], vesp: ['Vesper Kane, X-Rank', '#cf9bff', 'vesp'], orrin: ['Orrin Thale, X-Rank', '#9be8ff', 'orrin'], kes: ['Kestrel Dray, X-Rank', '#ff8a96', 'kes'] });
+  Object.assign(SCENES, {
+    x0: ['The Five', [
+      ['nar', 'The whole hall goes quiet at once. Five people in white coats have walked in, and everybody else has stopped pretending to be busy.'],
+      ['wren', 'Those are the X-Ranks. All of them. There are eleven thousand Vanguards in this city, and five of those.'],
+      ['juno', 'Is that the one whose number moves? They are so SMALL. Twenty gold says they do not last the month.'],
+      ['bram', 'Juno. They can hear you.'], ['juno', 'I know! I want them to bet too.'],
+      ['orrin', 'Impossible, of course. Numbers do not move. I should like to take a closer look, with tongs.'],
+      ['nar', 'You count them again, and there are only four. The fifth one is standing right behind you.'],
+      ['vesp', 'You left your back open.'],
+      ['kes', 'Enough. I am Kestrel Dray. I have been rank one since the day the sky tore, and nobody has ever climbed up to meet me. Come and find me when you have something to show.'],
+      ['marr', 'They are staying at headquarters from today. Try not to break anything. I was talking to them.']]],
+    x_juno: ['Twenty Gold', [
+      ['juno', 'You are still alive! Do you know how much money I have lost on you? I keep betting against you, and you keep walking back in.'],
+      ['you', 'You could stop betting.'], ['juno', 'I absolutely could not.'],
+      ['juno', 'New bet. You and me, in the training yard. If you win, I pay up, and I tell you what you are doing wrong with your shoulder.']]],
+    xw_juno: ['Paid in Full', [
+      ['juno', 'Ow. OW. Fine! Twenty gold. I counted it out already. I had a feeling.'],
+      ['juno', 'You drop your shoulder just before you swing. Everybody can see it coming. There. Now they cannot.'],
+      ['juno', 'From now on I am betting on you. Please do not make it weird.']]],
+    xw_bram: ['One Step Back', [
+      ['nar', 'The Wall takes one step back. He looks down at his own foot, amazed.'],
+      ['bram', 'Well, look at that. I have never seen the floor from over here.'],
+      ['bram', 'I made you a scarf as well. It has your initial on it. I was not sure which one, so I did all of them.']]],
+    xw_vesp: ['A Long Conversation', [
+      ['vesp', 'You closed your back.'], ['you', 'Thank you.'], ['vesp', 'Hm.'],
+      ['nar', 'It is the longest conversation anyone has had with her all year. She looks pleased. You are almost sure.']]],
+    x_orrin: ['A Theory About You', [
+      ['orrin', 'Sit down. No, not there, that is an experiment. Not there either, that is my lunch.'],
+      ['orrin', 'I have been the cleverest person in every room for sixty years, and I missed it. We X-Ranks are not the best of anybody. We are only the five biggest pieces of a broken crown.'],
+      ['you', 'So you never earned it.'],
+      ['orrin', 'Not one of us. You are the only person in this whole city who has ever earned a number. I find that extremely annoying, and rather wonderful.'],
+      ['orrin', 'Now hit me with everything you have. For science.']]],
+    xw_orrin: ['Excellent Results', [
+      ['orrin', 'Remarkable! My eyebrows are on fire! Somebody write that down!'],
+      ['orrin', 'Your light does not push, you know. It listens first, and then it fits. They say the King was like that.'],
+      ['orrin', 'Do be careful with it. And do come back on Thursday. I have a much bigger one.']]],
+    xw_kes: ['Rank Two', [
+      ['nar', 'Her sword is on the ground. She looks at it for a while. Then she starts to laugh, and once she has started, she cannot stop.'],
+      ['kes', 'Thirty-one years. Do you have any idea how heavy it is, being the best one?'],
+      ['you', 'I can carry it for a bit.'],
+      ['kes', 'Good. I am going to go and eat an entire cake, and nobody is going to ask me to save them.']]],
+    xsix: ['Six', [
+      ['nar', 'The plaque beside the gate says THE FIVE X-RANKS OF AUREL. Somebody has scratched out the word FIVE with a knife. Above it, very neatly, they have cut the word SIX.'],
+      ['juno', 'It was Vesper.'], ['vesp', 'It was not.'], ['orrin', 'The lettering is superb.'], ['vesp', 'Thank you.'],
+      ['bram', 'Wren! Bring your pencils! We are having a group portrait!'],
+      ['kes', 'Stand in the middle. No, further in. There. That is where you go.']]]
+  });
+  function castX() { // some of what they say depends on how far the story has moved
+    SCENES.rMeet[1][1][1] = 'They really sent us an F? Look at that ' + (save.equipped && clsKey() === 'staff' ? 'hood' : 'coat') + '. I have seen scarecrows with better gear.';
+    const late = save.rift > 16, done = save.rift > STORY_END;
+    SCENES.x_bram = ['The Wall', [
+      ['nar', 'Bram Holloway is the largest person you have ever met. He is sitting on two chairs, and he is knitting.'],
+      ['bram', 'People ask me how I once held a door for nine hours. There is no trick. You decide that whoever is behind you matters more than your arms do.'],
+      ['bram', late ? 'This is a scarf for Cassian. He says he is not cold. He is always cold.' : save.rift > 8 ? 'This is a scarf for Cassian. Wherever he has gone, he will be cold, and he will not have packed one.' : 'This is a scarf for Cassian. He says he does not want one. He does.'],
+      ['bram', 'Would you like to try and push me over? Everybody would like to. Go on, I do not mind.']]];
+    SCENES.x_vesp = ['The Locked Room', [
+      ['nar', 'There is a note on your pillow. Your door was locked. So was your window.'],
+      ['vesp', late ? '"You sleep on your left side. That is a mistake. V."' : '"I found your friend with the spear. He is not hiding from you. He is trying to keep something away from you. V."'],
+      ['you', 'How did she even get in?'], ['nar', 'From directly behind you, somebody says:'], ['vesp', 'Quietly.'],
+      ['vesp', late ? 'Nobody ever sees me. You nearly did, just then. Fight me until you do.' : 'He looked straight at me and asked me to go home. Nobody ever sees me. You will need to be faster than I was. Fight me until you are.']]];
+    SCENES.x_kes = ['Rank One', [
+      ['kes', done ? 'I asked Marr to send me down to that last chair instead of you. She said no. I have not forgiven her yet.' : 'Soon you will go down to the last chair. I asked Marr to send me instead. She said no.'],
+      ['kes', 'Thirty-one years as rank one. I always thought it meant that when the worst day came, I would be the one to go.'],
+      ['you', 'Are you angry with me?'], ['kes', done ? 'I was frightened for you. It looks exactly the same on me.' : 'I am frightened for you. It looks exactly the same on me.'],
+      ['kes', done ? 'One fight, and do not hold back. I want to know what it looks like when somebody climbs all the way up.' : 'One fight. If you can beat me, I will believe that you are coming back.']]];
+  }
+  function xPending() {
+    if (save.rift <= 5) return null; for (const q of XR) if (xrWon(q.k) && !seen('xw_' + q.k)) return 'xw_' + q.k;
+    if (XR.every((q) => xrWon(q.k)) && !seen('xsix')) return 'xsix'; if (xVisit) return null; // one new meeting per visit
+    if (!seen('x0')) return 'x0'; for (const q of XR) if (save.rift > q.at && !seen('x_' + q.k)) return 'x_' + q.k; return null;
+  }
+  const XTALK = { // [before you have properly met, ready to spar, after you have won]
+    juno: ['Not now, I am taking bets. You are at forty to one. Do not let it upset you.', 'Ready to lose? I mean me. I have a very bad feeling about it.', 'I won sixty gold on you this week! I bought a hat. It is under the other hat.'],
+    bram: ['Hello! Mind the wool.', 'Come on, then. Give me a good push.', 'My arms ache. It is lovely. Are you eating enough?'],
+    vesp: ['...', 'Try to find me.', 'I am behind you. No. Look again.'],
+    orrin: ['Do not touch that. Or that. In fact, float, if you can.', 'My instruments are ready. So are the buckets of water.', 'I have written four hundred pages about you. Chapter nine is just the word HOW.'],
+    kes: ['Come back when you have something to show me.', 'Whenever you are ready. I will not go easy on you. It would be rude.', 'It is a good view from second place. You can see somebody\'s back, and know that it is covered.']
+  };
+  function talkX(q) {
+    const met = seen('x_' + q.k), won = xrWon(q.k), line = XTALK[q.k][won ? 2 : met ? 1 : 0];
+    SCENES['xt_' + q.k] = [q.name + ', ' + q.nick, met || won ? [[q.k, line], ['choice', won ? 'Spar with ' + q.name.split(' ')[0] + ' again?' : 'Spar with ' + q.name.split(' ')[0] + '? Suggested level: ' + (1 + (q.lv - 1) * 3) + '. You lose nothing if you are beaten.', [['Spar', '', () => startDuel(q)], ['Not now', '', () => {}]]]] : [[q.k, line]]];
+    openScene('xt_' + q.k, () => {});
+  }
+  function startDuel(q) {
+    startRun(q.lv, null); run.order = [q.theme]; run.zones = 1; run.zone = 0; run.theme = q.theme; applyTheme(q.theme); WAVES = [1]; run.wave = 0; run.delay = 1.6; run.duel = { q, first: !xrWon(q.k), out: false };
+    banner(q.name + ', ' + q.nick);
+  }
+  function duelWave() {
+    const D = run.duel; if (D.out) { if (D.first) { save.xr = save.xr || {}; save.xr[D.q.k] = 1; save.gold += 500 * D.q.lv; run.earned += 500 * D.q.lv; if (XR.every((z) => xrWon(z.k))) { gainMat('star', 2, P.pos); } } endRun(true); return; }
+    D.out = true; spawnEnemy('xr_' + D.q.k, { x: 0, z: -9 }); banner({ juno: '"Twenty gold on me!"', bram: '"Whenever you are ready."', vesp: '"Behind you."', orrin: '"For science!"', kes: '"Show me."' }[D.q.k]);
+  }
+  function duelText(win) {
+    const D = run.duel, n = D.q.name.split(' ')[0]; if (!win) return n + ' helps you up. It was only practice, so you lost nothing. Talk to ' + n + ' at headquarters to try again.';
+    return D.first ? '<b style="color:#ffd76a">' + n + ' has taught you something: +2% damage and health, forever.</b> (' + XR.filter((z) => xrWon(z.k)).length + ' of 5 X-Ranks beaten)' : 'A good practice fight.';
+  }
+  function xrMoves(e, dist, dt) {
+    const k = e.kind.slice(3), q = xrOf(k), C = q.col, live = () => run && !run.over && enemies.indexOf(e) >= 0, half = e.hp < e.maxHp * 0.5, p = e.g.position; e.dashCd = (e.dashCd === undefined ? 5 : e.dashCd) - dt; e.runeCd = (e.runeCd === undefined ? 2.8 : e.runeCd) - dt; e.wall = Math.max(0, (e.wall || 0) - dt);
+    const hit = (x, z, r, wait, m) => { if (Math.hypot(x, z) > ARENA + 1) return; addRing(x, z, r, C, wait, false); after(wait, () => { if (!live()) return; addRing(x, z, r, C, 0.28, true); scene.add(sprite(x, 0.8, z, r * 1.5, C, 0.35, 0.7)); if (Math.hypot(P.pos.x - x, P.pos.z - z) < r + 0.1) hurtPlayer(e.dmg * m); }); };
+    if (half && !e.said) { e.said = 1; banner({ juno: '"Double or nothing!"', bram: '"Oh, very good!"', vesp: '"Faster."', orrin: '"FASCINATING!"', kes: '"There you are."' }[k]); if (k === 'kes') e.speed *= 1.18; }
+    if (e.runeCd <= 0 && !(e.stun > 0)) {
+      const a = Math.atan2(P.pos.x - p.x, P.pos.z - p.z);
+      if (k === 'juno') { e.runeCd = half ? 3.6 : 4.8; for (let i = 0; i < (half ? 9 : 6); i++) after(i * 0.16, () => { if (!live()) return; const s = i % 3 ? R(1.5, 5) : 0, b = R(0, 6.283); hit(P.pos.x + Math.cos(b) * s, P.pos.z + Math.sin(b) * s, 1.7, 0.85, 0.6); }); } // a rain of arrows
+      else if (k === 'bram') { e.runeCd = half ? 5 : 6.5; e.wall = 2.2; popup(p, 'Shield up!', '#8ccaff'); for (let i = 1; i <= 3; i++) after(0.45 * i, () => { if (!live()) return; const n = i * 6, r = i * 3.1; for (let j = 0; j < n; j++) hit(p.x + Math.cos(j / n * 6.283) * r, p.z + Math.sin(j / n * 6.283) * r, 1.25, 0.8, 0.75); }); shake = Math.max(shake, 0.2); } // rings of shockwaves with gaps in time
+      else if (k === 'vesp') { const n = half ? 4 : 2; e.runeCd = n * 0.62 + (half ? 3.4 : 4.4); for (let i = 0; i < n; i++) after(i * 0.62, () => { if (!live() || e.stun > 0) return; const x = P.pos.x - Math.sin(P.face) * 1.6, z = P.pos.z - Math.cos(P.face) * 1.6; hit(x, z, 2.3, 0.55, 0.7); after(0.55, () => { if (!live()) return; p.x = x; p.z = z; clampArena(p); }); }); } // cuts from behind
+      else if (k === 'orrin') { e.runeCd = half ? 4 : 5.2; for (let i = 0; i < (half ? 14 : 9); i++) after(i * 0.11, () => { if (!live()) return; const b = i * 2.4, s = i % 4 ? 2 + i * 0.55 : 0, x = P.pos.x + Math.cos(b) * s, z = P.pos.z + Math.sin(b) * s; hit(x, z, 1.6, 0.8, 0.6); after(0.8, () => { if (live() && i % 2 === 0) lightning(x + 1, z - 1, x, z, C); }); }); if (dist < 6) { const b = a + Math.PI + R(-0.6, 0.6); scene.add(sprite(p.x, 1.2, p.z, 4, C, 0.4, 0.8)); p.x += Math.sin(b) * 8; p.z += Math.cos(b) * 8; clampArena(p); scene.add(sprite(p.x, 1.2, p.z, 4, C, 0.4, 0.8)); } } // a storm, and he steps away from you
+      else { e.runeCd = half ? 3.4 : 4.6; for (const d of half ? [-0.5, 0, 0.5] : [0]) for (let i = 0; i < 7; i++) after(i * 0.07 + Math.abs(d) * 0.4, () => { if (live()) hit(e.sx + Math.sin(a + d) * (2.4 + i * 2.6), e.sz + Math.cos(a + d) * (2.4 + i * 2.6), 1.55, 0.7, 0.8); }); e.sx = p.x; e.sz = p.z; } // sword waves
+    }
+    if (e.dashCd <= 0 && dist > 5 && k !== 'orrin') { e.state = 'charge'; e.t = 0.55; e.dashCd = (k === 'bram' ? 7 : 4.5) * (half ? 0.8 : 1); return true; }
+    return false;
+  }
+  function addX() { // the five stand around headquarters once you have met them
+    if (!seen('x0')) return;
+    for (const q of XR) { if (folk.some((f) => f.userData.rec === q.id)) continue; const h = makePlayer(q.cls, q.look), p = h.userData.parts; h.scale.setScalar(q.k === 'bram' ? 1.12 : 0.98); h.position.set(q.x, 0, q.z); h.rotation.y = Math.atan2(-q.x, 1.5 - q.z); h.userData.tint(q.col); h.userData.rec = q.id; p.R.a.rotation.set(-0.35, 0, 0.12); p.R.f.rotation.x = -1.2; p.L.a.rotation.set(-0.3, 0, -0.12); p.L.f.rotation.x = -1.25;
+      const w = buildWeaponModel(q.w, 5), g = new THREE.Group(); g.add(w); g.userData.extra = 1; if (q.k === 'orrin') { g.position.set(0.05, 1.0, 0.22); g.scale.setScalar(0.7); } else { const b = new THREE.Box3().setFromObject(w); w.position.z = -(b.min.z + b.max.z) / 2; g.position.set(0, 1.25, -0.34); g.rotation.set(Math.PI / 2, 0, 0); const o = new THREE.Group(); o.add(g); o.userData.extra = 1; g.userData.extra = 0; g.rotation.set(-Math.PI / 2, 0.6, 0); g.scale.setScalar(0.82); h.add(o); } if (q.k === 'orrin') h.add(g);
+      tagShadows(h); hqGroup.add(h); folk.push(h); OBSTACLES.push({ x: q.x, z: q.z, r: 0.55, rec: 1 }); INTERACTS.unshift({ id: q.id, x: q.x, z: q.z, range: 2.1, text: 'Press E \u2014 Talk to ' + q.name + ', X-Rank' }); }
+  }
+
   // ---------- Rebirth: begin again from level 1, permanently stronger ----------
   const REBIRTH_LV = 30;
   const rebirths = () => save.rb || 0;
@@ -3499,10 +3663,10 @@
 
   // saved recruits move into headquarters
   function addRecruits() {
-    addNell();
+    addNell(); addX();
     rescued().forEach((n) => {
       if (folk.some((f) => f.userData.rec === n)) return;
-      const i = RECRUITS.findIndex((r) => r.name === n), r = RECRUITS[i], x = [-7.2, -5.2, 5.4, 7.4][i], z = [6.4, 7.6, 7.6, 6.4][i], h = makePlayer(r.cls), p = h.userData.parts; h.scale.setScalar(0.92); h.position.set(x, 0, z); h.rotation.y = Math.atan2(-x, 1 - z); h.userData.tint(r.col); h.userData.rec = n; tagShadows(h); p.R.a.rotation.set(-0.3, 0, 0.12); p.R.f.rotation.x = -0.7; p.L.a.rotation.set(-0.15, 0, -0.12); p.L.f.rotation.x = -0.4; hqGroup.add(h); folk.push(h);
+      const i = RECRUITS.findIndex((r) => r.name === n), r = RECRUITS[i], x = [-7.2, -5.2, 5.4, 7.4][i], z = [6.4, 7.6, 7.6, 6.4][i], h = makePlayer(r.cls, lookOf(r.name)), p = h.userData.parts; h.scale.setScalar(0.92); h.position.set(x, 0, z); h.rotation.y = Math.atan2(-x, 1 - z); h.userData.tint(r.col); h.userData.rec = n; tagShadows(h); p.R.a.rotation.set(-0.3, 0, 0.12); p.R.f.rotation.x = -0.7; p.L.a.rotation.set(-0.15, 0, -0.12); p.L.f.rotation.x = -0.4; hqGroup.add(h); folk.push(h);
       OBSTACLES.push({ x, z, r: 0.5, rec: 1 }); INTERACTS.push({ id: 'rec' + i, x, z, range: 1.9, text: 'Press E \u2014 Talk to ' + n });
       SCENES['rec' + i] = [n, [[['tam', 'odo', 'rill', 'bex'][i], r.line]]];
     });
@@ -3510,8 +3674,8 @@
 
   // ---------- Human bosses, built from the hero model ----------
   function buildVanguard(type) {
-    const def = MONSTERS[type], g = new THREE.Group(), h = makePlayer(def.cls), p = h.userData.parts, mats = []; h.scale.setScalar(def.size); g.add(h); h.userData.tint(def.glow);
-    h.traverse((m) => { if (m.isMesh && m.material.isMeshStandardMaterial && m.material.emissive.getHex() === 0 && mats.indexOf(m.material) < 0) { m.material.color.lerp(new THREE.Color(def.tone), 0.72); mats.push(m.material); } });
+    const def = MONSTERS[type], g = new THREE.Group(), h = makePlayer(def.cls, def.look), p = h.userData.parts, mats = []; h.scale.setScalar(def.size); g.add(h); h.userData.tint(def.glow);
+    h.traverse((m) => { if (m.isMesh && m.material.isMeshStandardMaterial && m.material.emissive.getHex() === 0 && mats.indexOf(m.material) < 0) { if (def.tone !== undefined) m.material.color.lerp(new THREE.Color(def.tone), 0.72); mats.push(m.material); } });
     const w = buildWeaponModel(def.weapon, type === 'echo' ? 0 : 5); h.add(w); if (type === 'nell') lampDress(g, h, p, w); if (KNIGHTS[type]) knightDress(type, p, mats);
     if (type === 'king') { const c = new THREE.Group(); c.position.set(0, 2.05, -0.02); c.rotation.x = -0.12; p.body.add(c); const gm = charMat({ color: 0xffd76a, emissive: 0x7a5200, metalness: 0.7, roughness: 0.25 }); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; mesh(c, gHorn([[Math.sin(a) * 0.23, -0.05, Math.cos(a) * 0.24], [Math.sin(a) * 0.29, 0.12, Math.cos(a) * 0.3], [Math.sin(a) * 0.27, i % 2 ? 0.26 : 0.42, Math.cos(a) * 0.28]], 0.035), gm); } const r = mesh(c, new THREE.TorusGeometry(0.235, 0.03, 8, 30), gm, 0, -0.05, 0); r.rotation.x = Math.PI / 2; const halo = mesh(g, new THREE.TorusGeometry(1.05, 0.03, 6, 60), glowMat(def.glow, 0.8), 0, 1.85 * def.size, -0.55 * def.size); g.userData.halo = halo; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; const s = mesh(halo, gCone(0.05, 0.42), glowMat(def.glow, 0.8), Math.cos(a) * 1.3, Math.sin(a) * 1.3, 0); s.rotation.z = a - Math.PI / 2; } }
     const sh = mesh(g, new THREE.CircleGeometry(def.radius, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35 }), 0, 0.03, 0); sh.rotation.x = -Math.PI / 2; const v = new THREE.Vector3(); let up = 0;
@@ -3524,6 +3688,7 @@
   }
   // extra attacks for named bosses
   function bossMoves(e, dist, dt) {
+    if (e.kind.indexOf('xr_') === 0) return xrMoves(e, dist, dt);
     if (e.kind === 'echo' || e.kind === 'nell') return act2Moves(e, dist, dt);
     if (e.kind !== 'king' && e.kind !== 'cassian' && e.kind !== 'redwarden') return false;
     e.dashCd = (e.dashCd === undefined ? 4 : e.dashCd) - dt; e.runeCd = (e.runeCd === undefined ? 6 : e.runeCd) - dt;
@@ -3784,7 +3949,7 @@
     const crit = Math.random() < critChance();
     if (crit) dmg *= critMult();
     let amount = Math.max(1, Math.round(dmg * (0.9 + Math.random() * 0.2)));
-    if (e.armor) amount = Math.max(1, Math.round(amount * (1 - e.armor)));
+    if (e.armor) amount = Math.max(1, Math.round(amount * (1 - e.armor))); if (e.wall > 0) amount = Math.max(1, Math.round(amount * 0.3));
     e.hp -= amount;
     e.flash = 0.12;
     popup(e.g.position, crit ? amount + '!' : String(amount), crit ? '#ff9f43' : '#fde68a');
@@ -3801,7 +3966,7 @@
   }
 
   function killEnemy(e) {
-    if (KNIGHTS[e.kind]) leaveKneeling(e); else if (e.boss) bindBoss(e); else addGrave(e);
+    if (KNIGHTS[e.kind] || (run.duel && e.boss)) leaveKneeling(e); else if (e.boss) bindBoss(e); else addGrave(e);
     if (!allyBlow && clsKey() === 'dagger') { P.streak = Math.min(10, (P.streak || 0) + 1); P.streakT = 10; if (P.streak === 10 && !P.streakMax) { P.streakMax = true; banner('Kill streak at full power!'); addRing(P.pos.x, P.pos.z, 3, col(), 0.5, true); } }
     if (run && run.rescue) rescueKill();
     focusOnKill(e);
@@ -4801,7 +4966,7 @@
   }
 
   // ---------- Headquarters flow ----------
-  function enterHq() { showStreet(false);
+  function enterHq() { showStreet(false); xVisit = false; addX();
     clearRun();
     mode = 'hq';
     paused = false;
@@ -4859,6 +5024,7 @@
     else if (hqNear.id === 'map') openMap();
     else if (hqNear.id === 'marr') talkMarr();
     else if (hqNear.id === 'wren') openJournal();
+    else if (hqNear.id.indexOf('recX') === 0) talkX(XR.find((q) => q.id === hqNear.id));
     else if (hqNear.id.indexOf('rec') === 0) openScene(hqNear.id, () => {});
   }
 
@@ -4925,6 +5091,7 @@
   function nextWave() {
     if (run.rescue) { rescueWave(); return; }
     if (run.raid) { raidWave(); return; }
+    if (run.duel) { duelWave(); return; }
     run.wave++;
     if (run.wave <= WAVES.length) {
       const ch = run.mission ? 0 : chapterOf(run.level), n = WAVES[run.wave - 1] + (ch >= 4 ? 1 : 0);
@@ -4968,7 +5135,7 @@
   }
 
   function endRun(win) {
-    if (win) { gainXp(run.mission ? 3000 : 40 * run.level); if (!run.mission) gainMat(coreKey(run.level), 1, P.pos); }
+    const again = run.duel && !run.duel.first; if (win && !again) { gainXp(run.mission ? 3000 : 40 * run.level); if (!run.mission) gainMat(coreKey(run.level), 1, P.pos); }
     stopBeam(0);
     run.over = true;
     mode = 'result';
@@ -4978,8 +5145,8 @@
     let unlocked = false;
     let xWeapon = null;
     if (win && run.rescue) finishRescue();
-    if (win && !run.mission && !run.rescue && !run.raid && run.level === save.rift) { save.rift++; unlocked = true; }
-    if (win) save.mkt = {}; // the market restocks
+    if (win && !run.mission && !run.rescue && !run.raid && !run.duel && run.level === save.rift) { save.rift++; unlocked = true; }
+    if (win && !run.duel) save.mkt = {}; // the market restocks
     if (win && run.mission) {
       save.weapons[run.mission] = 6;
       save.xm[run.mission] = 'done';
@@ -4987,7 +5154,7 @@
       setWeaponModel();
     }
     if (!win) { run.lost = Math.floor(run.earned / 4); save.gold = Math.max(0, save.gold - run.lost); }
-    if (win) {
+    if (win && !again) {
       const it = rollItem('rift', run.level);
       addItem(it);
       run.found.push(it);
@@ -4996,6 +5163,7 @@
     $('hud').classList.add('hidden');
     $('bossBarWrap').classList.add('hidden');
     if (run.mission) $('resTitle').textContent = win ? 'X-Rank Mission Complete!' : 'Mission Failed';
+    else if (run.duel) $('resTitle').textContent = win ? 'You beat ' + run.duel.q.name + '!' : run.duel.q.name + ' wins';
     else if (run.raid) $('resTitle').textContent = win ? (run.raid.def.solo ? 'Mission cleared: ' : 'Raid cleared: ') + run.raid.def.name : run.raid.def.solo ? 'Defeated' : 'The raid was lost';
     else if (run.rescue) $('resTitle').textContent = win ? (run.rescue.saved.length === 4 ? 'Everyone came home' : run.rescue.saved.length + ' of 4 came home') : (run.rescue.lost.length === 4 ? 'The recruits were lost' : 'Defeated');
     else $('resTitle').textContent = win ? 'Rift ' + run.level + ' Cleared!' : 'Defeated';
@@ -5014,7 +5182,7 @@
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
     if (run.rescue && win) html += 'Saved: <b>' + listNames(run.rescue.saved) + '</b><br>+' + run.rescue.saved.length * 2 + '% damage and health, forever.<br>';
     if (run.rescue && !win) html += 'The Rift on the map has gone quiet, and it reads D-Rank again. You can answer the call once more.<br>';
-    if (win) html += unlocked ? 'Rift ' + save.rift + ' (' + riftName(save.rift) + ') is now open. Return to headquarters to continue the story.' : (run.mission || run.rescue || run.raid ? '' : 'You replayed a cleared Rift.');
+    if (run.duel) html += duelText(win); else if (win) html += unlocked ? 'Rift ' + save.rift + ' (' + riftName(save.rift) + ') is now open. Return to headquarters to continue the story.' : (run.mission || run.rescue || run.raid ? '' : 'You replayed a cleared Rift.');
     else html += 'You dropped ' + (run.lost || 0) + ' of the gold you earned in this Rift. You keep the XP, gear and materials.';
     $('resStats').innerHTML = html;
     $('result').classList.remove('hidden');
@@ -5548,7 +5716,7 @@
             e.slamRing = addRing(ex, ez, 7, 0xef4444, 1.2, false);
             e.slamCd = (e.mission ? 6 : 7) * (e.rage ? 0.6 : 1);
           } else if (e.sumCd <= 0) {
-            const n = MONSTERS[e.kind].body === 'vanguard' ? 1 : Math.min(3, 16 - enemies.length);
+            const n = run.duel ? 0 : MONSTERS[e.kind].body === 'vanguard' ? 1 : Math.min(3, 16 - enemies.length);
             for (let i = 0; i < n; i++) {
               const a = Math.random() * Math.PI * 2;
               spawnEnemy((THEMES[run.theme] || THEMES[0]).kinds.worker, { x: ex + Math.cos(a) * 3, z: ez + Math.sin(a) * 3 });
@@ -5806,8 +5974,8 @@
   // ---------- Hyper detail (Absolute Perfection only): hero, monsters, weapons ----------
   const pfCapeTex = {};
   function capeTex(cls, base) { // an embroidered cape: gold border, corner knots, crest
-    if (pfCapeTex[cls]) return pfCapeTex[cls]; const col = '#' + new THREE.Color(base).lerp(new THREE.Color(0xffffff), 0.12).getHexString();
-    return (pfCapeTex[cls] = canvasTex(768, 1024, (x) => { const W = 768, H = 1024; x.fillStyle = col; x.fillRect(0, 0, W, H); for (let i = 0; i < 5200; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.09)'; x.fillRect(Math.random() * W, Math.random() * H, 1.5, 9 + Math.random() * 22); }
+    const key = cls + base; if (pfCapeTex[key]) return pfCapeTex[key]; const col = '#' + new THREE.Color(base).lerp(new THREE.Color(0xffffff), 0.12).getHexString();
+    return (pfCapeTex[key] = canvasTex(768, 1024, (x) => { const W = 768, H = 1024; x.fillStyle = col; x.fillRect(0, 0, W, H); for (let i = 0; i < 5200; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.09)'; x.fillRect(Math.random() * W, Math.random() * H, 1.5, 9 + Math.random() * 22); }
       x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 3; for (let j = 0; j < 15; j++) for (let i = 0; i < 9; i++) { const u = 60 + i * 82 + (j % 2) * 41, v = 60 + j * 68; x.beginPath(); x.moveTo(u, v - 24); x.quadraticCurveTo(u + 22, v, u, v + 24); x.quadraticCurveTo(u - 22, v, u, v - 24); x.stroke(); }
       const gold = (w) => { x.strokeStyle = '#e8b858'; x.lineWidth = w; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 5; x.shadowOffsetY = 3; }; gold(11); x.strokeRect(24, 24, W - 48, H - 48); gold(4); x.strokeRect(46, 46, W - 92, H - 92);
       gold(5); for (let i = 0; i < 26; i++) for (const e of [0, 1]) { x.beginPath(); x.arc(e ? W - 74 : 74, 84 + i * 34, 11, e ? 1.57 : -1.57, e ? 4.71 : 1.57); x.stroke(); } for (let i = 0; i < 18; i++) { x.beginPath(); x.arc(84 + i * 35.3, H - 76, 12, 3.14, 6.28); x.stroke(); }
@@ -5825,7 +5993,7 @@
     add(bd(0.034), trim, 0, 1.515, 0.258, 1, 1, 0.55); const b1 = add(new THREE.TorusGeometry(0.041, 0.008, 8, 28), gold, 0, 1.515, 0.252); for (let i = 0; i < 8; i++) { const a = i * 0.785; add(gCone(0.008, 0.028), gold, Math.sin(a) * 0.057, 1.515 + Math.cos(a) * 0.057, 0.25).rotation.z = -a; }
     for (let i = 0; i < 26; i++) { const a = 0.5 + i / 25 * 5.28; add(bd(0.0085), i % 5 ? gold : trim, Math.sin(a) * 0.243 * W, 1.02, Math.cos(a) * 0.243 * W * 0.86); } // belt studs
     rimPts.forEach((p, i) => { add(bd(0.0088), gold, p[0] * 1.09, p[1] + 0.012, p[2] + 0.014); if (i < rimPts.length - 1) { const n = rimPts[i + 1]; add(bd(0.0055), trim, (p[0] + n[0]) * 0.545, (p[1] + n[1]) / 2 + 0.012, (p[2] + n[2]) / 2 + 0.014); } });
-    add(new THREE.OctahedronGeometry(0.021), trim, 0, 2.045, 0.212, 0.8, 1.4, 0.6); ring(body, 0.026, 0.005, gold, 0, 2.045, 0.205);
+    if (rimPts.length) { add(new THREE.OctahedronGeometry(0.021), trim, 0, 2.045, 0.212, 0.8, 1.4, 0.6); ring(body, 0.026, 0.005, gold, 0, 2.045, 0.205); }
     const vial = (x, y, z, c, r) => { const v = new THREE.Group(); v.position.set(x, y, z); v.rotation.z = r; body.add(v); mesh(v, gLathe([[0.002, -0.05], [0.024, -0.042], [0.028, -0.01], [0.012, 0.018], [0.012, 0.036]]), charMat({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.08 })); mesh(v, gCyl(0.011, 0.011, 0.022), leather, 0, 0.044, 0); ring(v, 0.026, 0.0035, gold, 0, -0.012, 0, 1.571); ring(v, 0.014, 0.003, gold, 0, 0.022, 0, 1.571); };
     vial(0.255 * W, 0.93, 0.03, 0xff3b4a, 0.12); vial(0.262 * W, 0.93, -0.045, 0x3aa0ff, -0.08); vial(-0.262 * W, 0.92, 0.0, 0x46e07a, -0.1);
     const scr = add(gCyl(0.019, 0.019, 0.16), charMat({ color: 0xeadfbe, roughness: 0.9 }, 'leather'), -0.09, 0.945, -0.195); scr.rotation.z = 1.4; for (const s of [-1, 1]) add(bd(0.022), gold, -0.09 + s * 0.082, 0.945 + s * 0.014, -0.195, 0.6, 1, 1);
@@ -5931,7 +6099,7 @@
       const glass = (c) => S({ color: c, emissive: c, emissiveIntensity: 0.5, roughness: 0.05 }); [0xff4a5a, 0x4a9aff, 0x5ae08a, 0xffc04a, 0xc07aff].forEach((c, i) => { const m = glass(c); if (m.defines) delete m.defines.DET; const x = X - 1.2 + i * 0.62; lathe([[0.001, 0], [0.12, 0.01], [0.15, 0.1], [0.12, 0.2], [0.04, 0.28], [0.045, 0.37]], m, x, 1.35, Z - 0.35); cyl(0.045, 0.036, 0.08, wood, x, 1.75, Z - 0.35, 14); tor(0.046, 0.012, gold, x, 1.68, Z - 0.35, (q) => { q.rotation.x = P2; }); });
       for (let b = 0; b < 5; b++) { const x = X - 1.1 + b * 0.55, z = Z + 1.2; cyl(0.008, 0.008, 0.3, woodD, x, 3.75, z, 6); many(new THREE.SphereGeometry(0.05, 8, 6), leaf, 16, (i) => ({ x: x + Math.cos(i * 2.4) * 0.05 * (1 + i * 0.05), y: 3.6 - i * 0.026, z: z + Math.sin(i * 2.4) * 0.05 * (1 + i * 0.05), sx: 0.5, sy: 1.6, sz: 0.5, rz: Math.cos(i * 2.4) * 0.6, rx: Math.sin(i * 2.4) * 0.6 })); }
       for (let i = 0; i < 9; i++) { box(0.03, 1.1, 0.03, woodD, X - 1.95 + i * 0.4875, 0.6, Z + 0.71); if (i < 8) { box(0.34, 0.8, 0.02, wood, X - 1.71 + i * 0.4875, 0.6, Z + 0.71); add(new THREE.OctahedronGeometry(0.06), gold, X - 1.71 + i * 0.4875, 0.62, Z + 0.73, (q) => { q.scale.z = 0.4; }); } } box(4.45, 0.05, 0.06, gold, X, 1.27, Z + 0.92);
-      const shopM = (x, z, ry, cls, tint, hatC) => { const h = makePlayer(cls), p = h.userData.parts; h.position.set(x, 0, z); h.rotation.y = ry; h.userData.tint(tint); p.R.a.rotation.set(-0.7, 0, 0.12); p.R.f.rotation.x = -0.9; p.L.a.rotation.set(-0.6, 0, -0.12); p.L.f.rotation.x = -0.9; G.add(h); const m = S({ color: hatC, roughness: 0.8 }, 'cloth'), ht = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(V2([[0.52, 0], [0.5, 0.03], [0.27, 0.05], [0.24, 0.12], [0.19, 0.34], [0.1, 0.55], [0.01, 0.72]])).getPoints(50), 48), m); ht.position.set(0, 2.0, -0.04); ht.rotation.x = -0.16; h.add(ht); mesh(ht, new THREE.TorusGeometry(0.235, 0.022, 10, 44), gold, 0, 0.11, 0).rotation.x = P2; mesh(ht, new THREE.OctahedronGeometry(0.045), new THREE.MeshBasicMaterial({ color: tint }), 0, 0.12, 0.25); HQP.folk = (HQP.folk || []).concat(h); }; shopM(X, Z - 1.3, 0, 'bow', 0x86efac, 0x14532d); HQP.hide.push(keeper); shopM(MKT_POS.x + 0.95, MKT_POS.z, -P2, 'staff', 0xd8b4fe, 0x9a6a10); for (const q of mktFolk) HQP.hide.push(q);
+      const shopM = (x, z, ry, cls, tint, hatC) => { const h = makePlayer(cls, lookOf(cls === 'bow' ? 'Pell' : 'Sorrel')), p = h.userData.parts; h.position.set(x, 0, z); h.rotation.y = ry; h.userData.tint(tint); p.R.a.rotation.set(-0.7, 0, 0.12); p.R.f.rotation.x = -0.9; p.L.a.rotation.set(-0.6, 0, -0.12); p.L.f.rotation.x = -0.9; G.add(h); const m = S({ color: hatC, roughness: 0.8 }, 'cloth'), ht = new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(V2([[0.52, 0], [0.5, 0.03], [0.27, 0.05], [0.24, 0.12], [0.19, 0.34], [0.1, 0.55], [0.01, 0.72]])).getPoints(50), 48), m); ht.position.set(0, 2.0, -0.04); ht.rotation.x = -0.16; h.add(ht); mesh(ht, new THREE.TorusGeometry(0.235, 0.022, 10, 44), gold, 0, 0.11, 0).rotation.x = P2; mesh(ht, new THREE.OctahedronGeometry(0.045), new THREE.MeshBasicMaterial({ color: tint }), 0, 0.12, 0.25); HQP.folk = (HQP.folk || []).concat(h); }; shopM(X, Z - 1.3, 0, 'bow', 0x86efac, 0x14532d); HQP.hide.push(keeper); shopM(MKT_POS.x + 0.95, MKT_POS.z, -P2, 'dagger', 0xd8b4fe, 0x9a6a10); for (const q of mktFolk) HQP.hide.push(q);
       // market: sacks, a lantern, heaps of gems
       const X2 = MKT_POS.x, Z2 = MKT_POS.z; for (const s of [-1, 1]) lantern(X2 - 0.95, 3.05, Z2 + s * 1.5, 0xc9a2ff); many(new THREE.OctahedronGeometry(0.075, 0), S({ color: 0xffffff, roughness: 0.06, metalness: 0.1 }, 'slime'), 120, (i) => { const c = i % 5; return Object.assign(one(X2 - 0.2 + R(-0.27, 0.27), 1.5 + R(0, 0.14), Z2 - 1.5 + c * 0.75 + R(-0.24, 0.24), R(0.6, 1.3)), { rx: R(0, 3), ry: R(0, 3) }); }, (i) => [0xe2e8f0, 0x86efac, 0xff8a3c, 0x7dd3fc, 0xc084fc][i % 5]); for (let i = 0; i < 4; i++) { const x = X2 - 1.15 - (i % 2) * 0.2, z = Z2 - 1.75 + i * 1.17; lathe([[0.001, 0], [0.26, 0.02], [0.3, 0.2], [0.24, 0.42], [0.1, 0.52], [0.14, 0.62]], S({ color: 0x9a7a4a, roughness: 0.95 }, 'cloth'), x, 0, z); tor(0.105, 0.02, woodD, x, 0.52, z, (q) => { q.rotation.x = P2; }); } }
     // map table: a little glowing country with mountains, towers and pins
@@ -5951,7 +6119,7 @@
     if (typeof folk !== 'undefined') reFolk();
   }
   function reFolk() { // everyone in headquarters at the new level of detail
-    folk.forEach((h, i) => { const u = h.userData, n = makePlayer(u.cls), a = u.parts, b = n.userData.parts; if (u.hyd === !!hy()) return; n.position.copy(h.position); n.rotation.copy(h.rotation); n.scale.copy(h.scale); n.userData.tint(u.hex || 0x8f7bff); n.userData.rec = u.rec; for (const s of ['R', 'L']) { b[s].a.rotation.copy(a[s].a.rotation); b[s].f.rotation.copy(a[s].f.rotation); } for (const c of h.children.slice()) if (c.userData.extra) n.add(c); tagShadows(n); hqGroup.remove(h); hqGroup.add(n); folk[i] = n; });
+    folk.forEach((h, i) => { const u = h.userData, n = makePlayer(u.cls, u.look), a = u.parts, b = n.userData.parts; if (u.hyd === !!hy()) return; n.position.copy(h.position); n.rotation.copy(h.rotation); n.scale.copy(h.scale); n.userData.tint(u.hex || 0x8f7bff); n.userData.rec = u.rec; for (const s of ['R', 'L']) { b[s].a.rotation.copy(a[s].a.rotation); b[s].f.rotation.copy(a[s].f.rotation); } for (const c of h.children.slice()) if (c.userData.extra) n.add(c); tagShadows(n); hqGroup.remove(h); hqGroup.add(n); folk[i] = n; });
     if (shieldMesh.userData.plus) shieldMesh.userData.plus.visible = !!hy(); else if (hy()) { const p = shieldMesh.userData.plus = new THREE.Group(), gd = charMat({ color: 0xe0a83e, metalness: 0.8, roughness: 0.25 }, 'metal'), bl = new THREE.MeshBasicMaterial({ color: 0x9bdcff }); shieldMesh.add(p); for (let i = 0; i < 24; i++) { const a = i * 0.2618; mesh(p, new THREE.SphereGeometry(i % 3 ? 0.016 : 0.028, 12, 8), gd, Math.cos(a) * 0.44, 0.06, Math.sin(a) * 0.44); if (i % 3 === 0) { const q = mesh(p, gHorn([[0.2, 0.07, 0], [0.3, 0.09, 0.05], [0.4, 0.07, 0.0]], 0.022), gd, 0, 0, 0); q.rotation.y = a; mesh(p, new THREE.OctahedronGeometry(0.022), bl, Math.cos(a + 0.39) * 0.33, 0.07, Math.sin(a + 0.39) * 0.33, 1, 0.6, 1.8).rotation.y = -a - 0.39; } } for (const r of [0.2, 0.38]) mesh(p, new THREE.TorusGeometry(r, 0.012, 9, 60), gd, 0, 0.065, 0).rotation.x = Math.PI / 2; }
   }
 
@@ -6191,7 +6359,7 @@
   }
 
   // people in headquarters
-  const folk = [['spear', 3.4, -4.6, 0.1, 0x7cc4ff], ['staff', -9.6, 1.2, 1.35, 0x9be7a8]].map((f) => { const h = makePlayer(f[0]); h.position.set(f[1], 0, f[2]); h.rotation.y = f[3]; h.userData.tint(f[4]); tagShadows(h); hqGroup.add(h); const p = h.userData.parts; p.R.a.rotation.set(-0.35, 0, 0.12); p.R.f.rotation.x = -1.2; p.L.a.rotation.set(-0.3, 0, -0.12); p.L.f.rotation.x = -1.25; return h; });
+  const folk = [['spear', 3.4, -4.6, 0.1, 0x7cc4ff], ['staff', -9.6, 1.2, 1.35, 0x9be7a8]].map((f) => { const h = makePlayer(f[0], f[0] === 'spear' ? lookOf('Marr') : undefined); h.position.set(f[1], 0, f[2]); h.rotation.y = f[3]; h.userData.tint(f[4]); tagShadows(h); hqGroup.add(h); const p = h.userData.parts; p.R.a.rotation.set(-0.35, 0, 0.12); p.R.f.rotation.x = -1.2; p.L.a.rotation.set(-0.3, 0, -0.12); p.L.f.rotation.x = -1.25; return h; });
   OBSTACLES.push({ x: 3.4, z: -4.6, r: 0.7 }, { x: -9.6, z: 1.2, r: 0.7 }, { x: -8.7, z: 1.4, r: 0.6 });
   { const w = litMat({ color: 0x6b4423 }), l = new THREE.Group(); l.position.set(-8.6, 0, 1.4); l.rotation.y = 1.35 + Math.PI; mesh(l, new THREE.CylinderGeometry(0.1, 0.28, 1.05, 10), w, 0, 0.52, 0); const t = mesh(l, new THREE.BoxGeometry(0.85, 0.07, 0.6), w, 0, 1.12, 0); t.rotation.x = 0.35; for (const sx of [-1, 1]) { const pg = mesh(l, new THREE.BoxGeometry(0.34, 0.04, 0.46), litMat({ color: 0xf1e6cc }), sx * 0.18, 1.18, 0); pg.rotation.set(0.35, 0, sx * 0.1); } tagShadows(l); hqGroup.add(l); }
   addRecruits();
@@ -6199,7 +6367,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
