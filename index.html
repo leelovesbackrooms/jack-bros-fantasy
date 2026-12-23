@@ -6350,7 +6350,7 @@
   }
 
   // ---------- Deflect: meet a hit at the last moment and it goes back to whoever threw it ----------
-  const DEF_STUN = 5, defWin = () => Math.min(0.95, 0.4 + 0.0022 * save.st.agi + 0.0022 * save.st.per); // Agility and Perception make the timing kinder
+  const DEF_STUN = 5, defWin = () => Math.min(1, 0.5 + 0.0022 * save.st.agi + 0.0022 * save.st.per); // Agility and Perception make the timing kinder
   function deflect() {
     if (P.defCd > 0 || P.dodgeT > 0 || !run || run.over || mode !== 'run') return; P.defT = P.defW = defWin(); P.defCd = P.defT + 0.45; P.swing = Math.max(P.swing, 0.2);
     const g = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.045, 6, 40), new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); g.position.set(P.pos.x, 1.35, P.pos.z); addBfx({ mesh: g, life: P.defT, step(dt, k) { g.position.set(P.pos.x + Math.sin(P.face) * 0.35, 1.35, P.pos.z + Math.cos(P.face) * 0.35); g.rotation.y = P.face; g.scale.setScalar(0.75 + 0.35 * k); g.material.opacity = P.defT > 0 ? 0.9 : 0; } });
