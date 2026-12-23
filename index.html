@@ -6350,9 +6350,9 @@
   }
 
   // ---------- Deflect: meet a hit at the last moment and it goes back to whoever threw it ----------
-  const DEF_STUN = 5, defWin = () => Math.min(0.55, 0.18 + 0.0015 * save.st.agi + 0.0015 * save.st.per); // Agility and Perception make the timing kinder
+  const DEF_STUN = 5, defWin = () => Math.min(0.95, 0.4 + 0.0022 * save.st.agi + 0.0022 * save.st.per); // Agility and Perception make the timing kinder
   function deflect() {
-    if (P.defCd > 0 || P.dodgeT > 0 || !run || run.over || mode !== 'run') return; P.defT = P.defW = defWin(); P.defCd = P.defT + 0.7; P.swing = Math.max(P.swing, 0.2);
+    if (P.defCd > 0 || P.dodgeT > 0 || !run || run.over || mode !== 'run') return; P.defT = P.defW = defWin(); P.defCd = P.defT + 0.45; P.swing = Math.max(P.swing, 0.2);
     const g = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.045, 6, 40), new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); g.position.set(P.pos.x, 1.35, P.pos.z); addBfx({ mesh: g, life: P.defT, step(dt, k) { g.position.set(P.pos.x + Math.sin(P.face) * 0.35, 1.35, P.pos.z + Math.cos(P.face) * 0.35); g.rotation.y = P.face; g.scale.setScalar(0.75 + 0.35 * k); g.material.opacity = P.defT > 0 ? 0.9 : 0; } });
   }
   function dropGuard(e) { e.seq = (e.seq || 0) + 1; e.evade = false; if (e.vs) e.vs.run = null; if (e.xs) xDrop(e);
@@ -6607,7 +6607,7 @@
   function vRico(e) {
     const V = e.vs, p = e.g.position, s = vStart(e, 99), a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) + R(-0.5, 0.5); kitName(e, 'Ricochet'); e.g.rotation.order = 'YXZ'; for (const m of V.twin) m.visible = false; V.run = null;
     V.wall = { s, t: -0.5, dur: vOf(e, [6.5, 7.5, 8.8, 10.5]), rate: 0.9, sec: 0, m: 'leap', x: p.x, z: p.z, A: { x: Math.sin(a) * V_WALL, z: Math.cos(a) * V_WALL }, q: [], next: 0.85 * V.slow, n: 0, gid: 0, left: 0, red: Math.random() < 0.5, hurt: 0, got: 0, last: -9 };
-    if (!V.ricoSaid) { V.ricoSaid = 1; banner('Deflect every cut! Red cuts can be dodged too.'); }
+    if (!V.ricoSaid) { V.ricoSaid = 1; banner('Deflect every cut! Each one slows him down. Red cuts can be dodged too.'); }
   }
   function vRicoEnd(e) { const V = e.vs, W = V.wall, p = e.g.position; if (!W) return; for (const c of W.q) dropMark(c.g); V.wall = null; p.y = 0; e.g.rotation.x = 0; if (e.state === 'windup') { e.state = 'chase'; e.cast = 0; } V.ricoCd = vOf(e, [24, 19, 16, 12]); }
   function vRicoSplash(p, a, c) { burst(p.x, p.y + 0.4, p.z, c, 12, 7, 0.35); const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); m.position.set(p.x, p.y + 0.5, p.z); m.rotation.y = a; addBfx({ mesh: m, life: 0.4, step(dt, k) { m.scale.setScalar(1 + k * 3.4); m.material.opacity = 0.9 * (1 - k); } }); } // a ring on the wall where his feet hit it
@@ -6626,7 +6626,7 @@
       const u = Math.min(1, (W.t - W.t0) / 0.34); p.x = W.x + (W.B.x - W.x) * u; p.z = W.z + (W.B.z - W.z) * u; p.y = 4.4 * (1 - u * u); face(Math.atan2(P.pos.x - p.x, P.pos.z - p.z), 0.9 * (1 - u)); if (u < 1) return; const clean = !W.hurt; vRicoEnd(e); addRing(p.x, p.z, 3.4, 0xc07aff, 0.35, true); V.hop = 0; V.t = 2.4;
       if (clean) { e.stun = 3; V.t = 0.6; banner('PERFECT! He never touched you.'); popup(p, 'He slipped. HIT HIM!', '#fde68a'); P.ult = Math.min(100, P.ult + 25); } else popup(p, 'He is out of breath. NOW!', '#fde68a'); return;
     }
-    const sec = Math.floor(W.t); if (sec > W.sec) { W.sec = sec; const r = 0.9 * Math.pow(RICO_MAX / 0.9, Math.min(1, sec / Math.floor(W.dur - 1.6))); if (r > W.rate) { W.rate = r; popup(P.pos, r > RICO_MAX - 0.05 ? 'TOO FAST TO SEE!' : r.toFixed(1) + ' cuts a second', '#e9d2ff'); shake = Math.max(shake, 0.1 + 0.04 * sec); } } // faster every second
+    const sec = Math.floor(W.t); if (sec > W.sec) { W.sec = sec; const r = 0.9 * Math.pow(RICO_MAX / 0.9, Math.min(1, sec / Math.floor(W.dur - 1.6))) * (W.drag || 1); if (r > W.rate) { W.rate = r; popup(P.pos, r > RICO_MAX - 0.05 ? 'TOO FAST TO SEE!' : r.toFixed(1) + ' cuts a second', '#e9d2ff'); shake = Math.max(shake, 0.1 + 0.04 * sec); } } // faster every second
     const lead = (0.48 + 0.26 / W.rate) * V.slow; while (W.next <= W.dur && W.next - lead <= W.t) vRicoPlan(e, W);
     for (const c of W.q) if (c.g) c.g.children[0].material.opacity = 0.14 + 0.5 * Math.max(0, 1 - (c.t - W.t) / c.T);
     const c = W.q[0]; if (!c) { if (W.next > W.dur) { W.m = 'land'; W.t0 = W.t; W.x = p.x; W.z = p.z; const v = new THREE.Vector3(P.pos.x + (p.x - P.pos.x) * 0.24, 0, P.pos.z + (p.z - P.pos.z) * 0.24); clampArena(v); W.B = v; } return; }
@@ -6640,7 +6640,7 @@
     if (W.rate > 3.4) e.g.visible = false; else if (W.rate > 2 && c.go) e.g.visible = Math.floor(W.t * 30) % 2 === 0; // you see him less and less
   }
   function vRicoGuard(e, W, c) { // steel on steel. Your guard stays up while the same color keeps coming; a new color needs a new deflect
-    const n = W.q[1], hot = c.red; W.got++; run.defl = (run.defl || 0) + 1; P.defT = n && n.gid === c.gid ? Math.max(P.defT, n.t - W.t + 0.05) : 0; P.defCd = P.defT; P.invuln = Math.max(P.invuln, 0.05); P.ult = Math.min(100, P.ult + 3); shake = Math.max(shake, hot ? 0.38 : 0.28); popup(P.pos, hot ? 'Deflected!' : 'Blocked!', hot ? '#ffd0a0' : '#9bdcff'); burst(P.pos.x, 1.35, P.pos.z, hot ? 0xffc890 : 0xbfe6ff, hot ? 22 : 14, 9, 0.35); addRing(P.pos.x, P.pos.z, hot ? 3.2 : 2.6, hot ? V_RED : V_BLUE, 0.3, true); hitEnemy(e, weaponDmg(eqId()) * (hot ? 1 : 0.5), true);
+    const n = W.q[1], hot = c.red; W.got++; W.drag = Math.max(0.4, (W.drag || 1) * RICO_DRAG); W.rate = Math.max(0.8, W.rate * RICO_DRAG); if (W.got % 3 === 1) popup(e.g.position, 'Slower!', '#ffe08a'); run.defl = (run.defl || 0) + 1; P.defT = n && n.gid === c.gid ? Math.max(P.defT, n.t - W.t + 0.05) : 0; P.defCd = P.defT; P.invuln = Math.max(P.invuln, 0.05); P.ult = Math.min(100, P.ult + 3); shake = Math.max(shake, hot ? 0.38 : 0.28); popup(P.pos, hot ? 'Deflected!' : 'Blocked!', hot ? '#ffd0a0' : '#9bdcff'); burst(P.pos.x, 1.35, P.pos.z, hot ? 0xffc890 : 0xbfe6ff, hot ? 22 : 14, 9, 0.35); addRing(P.pos.x, P.pos.z, hot ? 3.2 : 2.6, hot ? V_RED : V_BLUE, 0.3, true); hitEnemy(e, weaponDmg(eqId()) * (hot ? 1 : 0.5), true);
   }
   function vRicoCut(e, W, c, off) { // the moment he passes you
     const p = e.g.position; if (c.red) {
@@ -6651,7 +6651,7 @@
     }
     W.hurt++; W.last = W.t; hurtPlayer(e.dmg * RICO_DMG * Math.min(1, 2.2 / W.rate) * (P.block ? 2 : 1), e); if (gfx.fx) arcFx(2.6, 0, c.id % 2 ? 1 : -1, { life: 0.18, face: c.a, x: P.pos.x, z: P.pos.z, color: c.red ? V_RED : V_BLUE });
   }
-  const RICO_DMG = 0.42;
+  const RICO_DMG = 0.42, RICO_DRAG = 0.93; // every cut you deflect takes 7% of his speed, for the rest of that Ricochet
   function vTwin(g) { const K = []; g.traverse((q) => { K.push([q, q.userData]); q.userData = {}; }); const m = g.clone(true); for (const [q, u] of K) q.userData = u; return m; } // a copy of his shape only; copying everything he carries would freeze the game
   function vVanish(e) { const V = e.vs, p = e.g.position; V.inv = V_INV; V.step = 0.3; burst(p.x, 1.3, p.z, 0xc07aff, 26, 6, 0.5); addRing(p.x, p.z, 3, 0xc07aff, 0.35, true); if (!V.said) { V.said = 1; banner('"Blink."'); } popup(P.pos, 'He is invisible! Watch the floor', '#cf9bff'); for (const m of V.twin) m.visible = false; }
   function vespTick(e, dt) { // runs every frame, stunned or not

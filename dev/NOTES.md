@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v71: the deflect window is about twice as long for every fight (0.4 s + Agility and Perception, up to 0.95 s), and a missed deflect is ready again sooner. Every deflected Ricochet cut slows him by 7% (`RICO_DRAG`) for the rest of that Ricochet.
 - v70: Vesper does 15% less damage.
 - v69: all of Vesper's attacks can be deflected, red Ricochet cuts included (a new color needs a new deflect).
 - v68: Crimson Tempest charges at most 6% a second (`CRIMSON_CHARGE`, about 20 seconds between uses; it was ready a second after it ended when fighting a group). To make up for it, the greatsword's normal hits do 15% more and heal 2% of max health.
