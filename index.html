@@ -570,7 +570,7 @@
   const RANK_MULT = [1, 1.4, 2, 2.9, 4.2, 6.5];
   function weaponRank(id) { return weaponLv(id) - 1; }
   // tuned so every weapon clears the same Rift in a similar time and shape
-  const BAL = { dagger: 1.132, claws: 0.855, katana: 1.543, scythe: 1.543, staff: 0.966, frost: 1.965, storm: 1.421, void: 2.165, spear: 1.721, hammer: 1.454, greatsword: 1.499, gauntlets: 1.665, bow: 1.077, crossbow: 1.177, longbow: 0.877, chakram: 1.11 };
+  const BAL = { dagger: 1.132, claws: 0.855, katana: 1.543, scythe: 1.543, staff: 0.966, frost: 1.965, storm: 1.421, void: 2.165, spear: 1.721, hammer: 1.454, greatsword: 1.72, gauntlets: 1.665, bow: 1.077, crossbow: 1.177, longbow: 0.877, chakram: 1.11 };
   const GUARD = { dagger: 0.252, claws: 0.666, katana: 0.279, scythe: 0.441, storm: 0.549, void: 0.432, frost: 0.432, spear: 1.035, hammer: 0.9, greatsword: 0.747, gauntlets: 0.855, bow: 0.657, crossbow: 0.954, longbow: 0.491, chakram: 0.594, staff: 0.9 }; // share of damage taken
   function weaponDmg(id) { return BAL[id] * stats().atk * (1 + 0.03 * save.st[primOf(id)]) * WEAPONS[id].mult * RANK_MULT[weaponRank(id)]; }
   function curName() { const id = save.equipped || 'dagger'; return WEAPONS[id].names[weaponRank(id)]; }
@@ -5448,6 +5448,7 @@
     e.g.position.x += dx / d * m; e.g.position.z += dz / d * m; clampArena(e.g.position);
   }
   // o: stun, dot (dps), leech, push, slow, noKnock
+  const CRIMSON_CHARGE = 6; // percent a second at most
   let stole = 0; // health taken back, shown as one green number instead of a hundred small ones
   function lifesteal(hp) { const mx = stats().maxHp, g = Math.min(hp, Math.max(0, mx - P.hp)); if (g <= 0) return; P.hp = Math.min(mx, P.hp + g); const was = stole; stole += g; if (!was) after(0.4, () => { popup(P.pos, '+' + Math.round(stole), '#86efac'); if (gfx.fx) for (let i = 0; i < 6; i++) spark(P.pos.x + R(-0.6, 0.6), R(0.3, 1.6), P.pos.z + R(-0.6, 0.6), 0, 1.6, 0, 0xff5468, 0.6, 0); stole = 0; }); }
   function strike(e, dmg, o) {
@@ -5623,7 +5624,7 @@
     const r = fin ? 4.6 : 2.6, k = fin ? 0.6 : 1.9, x = P.pos.x + Math.sin(P.face) * k, z = P.pos.z + Math.cos(P.face) * k;
     after(0.16, () => { const t = target(6); const n = area(x, z, r, d * (fin ? 1.4 : 1), { stun: fin ? 1.1 : 0.25, push: 0.8 }); shake = Math.max(shake, fin ? 0.32 : 0.18); if (n) { P.mp = Math.min(stats().maxMp, P.mp + 5); land(t); } });
   }
-  function atGreat(w, fin, d) { const e = sweep(fin ? 4.2 : w.range, fin ? -2 : -0.15, d * (fin ? 1.4 : 1), { leech: 0.008 }); if (fin) addRing(P.pos.x, P.pos.z, 4.2, w.col, 0.28, true); land(e); }
+  function atGreat(w, fin, d) { const e = sweep(fin ? 4.2 : w.range, fin ? -2 : -0.15, d * (fin ? 1.4 : 1), { leech: 0.02 }); if (fin) addRing(P.pos.x, P.pos.z, 4.2, w.col, 0.28, true); land(e); }
   function atFists(w, fin, d) { land(sweep(w.range, 0.1, d)); if (fin) { shoot({ shape: 'wave', speed: 18, life: 0.35, dmg: d * 1.5, rad: 1.5, pierce: true }); heal(0.012); } }
   function atBow(w, fin, d) { shoot({ n: fin ? 2 : 1, spread: 0.07, speed: 38, life: 1.4, dmg: d * (fin ? 0.85 : 1), shape: 'arrow', basic: true }); }
   // ---------- Phoenix Bow ----------
@@ -5816,6 +5817,7 @@
   // ---------- Per-frame: delayed hits, lasting areas, orbiting blades, fading effects ----------
   const orbs = [];
   function updateAttacks(dt) {
+    if (eqId() === 'greatsword') { if (!(P.ulting > 0)) P.ultCap = Math.min(100, (P.ultCap || 0) + dt * CRIMSON_CHARGE); P.ult = Math.min(P.ult, P.ultCap || 0); } // Crimson Tempest is too strong to be ready again right away, however many enemies you hit
     updateBeam(dt); P.comboT = Math.max(0, P.comboT - dt); P.ulting = Math.max(0, P.ulting - dt); P.pact = Math.max(0, P.pact - dt); P.rage = Math.max(0, P.rage - dt); P.wind = Math.max(0, P.wind - dt);
     for (let i = tasks.length - 1; i >= 0; i--) tasks[i].t -= dt;
     const due = tasks.filter((t) => t.t <= 0).sort((a, b) => a.t - b.t);
@@ -6190,7 +6192,7 @@
     if (mode !== 'run' || paused || run.over || P.ult < 100) return;
     if (!enemies.length) { popup(P.pos, 'No targets', '#fbbf24'); return; }
     const id = eqId();
-    P.ulting = ULTS[id].dur + 0.6;
+    P.ulting = ULTS[id].dur + 0.6; P.ultCap = 0;
     P.ult = 0;
     ultFlash();
     P.swing = 0.25;
@@ -6857,7 +6859,7 @@
     P.pos.set(0, 0, 0);
     P.face = 0;
     P.hp = s.maxHp; P.mp = s.maxMp; if (!save.hpPot) save.hpPot = 1; // never start a Rift without a health potion
-    P.atkCd = 0; P.swing = 0; P.dodgeT = 0; P.dodgeCd = 0; P.defT = 0; P.defCd = 0; P.invuln = 0; P.cd1 = 0; P.cd2 = 0; P.fort = 0; P.ult = 0; P.cdS = 0; P.flurry = null; P.barrage = null; P.buf = { haste: 0, power: 0, fury: 0, rapid: 0, stacks: 0, stackT: 0 };
+    P.atkCd = 0; P.swing = 0; P.dodgeT = 0; P.dodgeCd = 0; P.defT = 0; P.defCd = 0; P.invuln = 0; P.cd1 = 0; P.cd2 = 0; P.fort = 0; P.ult = 0; P.ultCap = 0; P.cdS = 0; P.flurry = null; P.barrage = null; P.buf = { haste: 0, power: 0, fury: 0, rapid: 0, stacks: 0, stackT: 0 };
     WAVES = mission ? [5, 7, 9] : ZONE_WAVES[0].slice();
     run = { level, mission: mission || null, wave: 0, delay: 1.2, earned: 0, kills: 0, over: false, found: [], zone: 0, order: mission ? [3] : riftZones(level) };
     run.zones = run.order.length; run.theme = run.order[0];

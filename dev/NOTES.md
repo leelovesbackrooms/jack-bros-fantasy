@@ -58,6 +58,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v68: Crimson Tempest charges at most 6% a second (`CRIMSON_CHARGE`, about 20 seconds between uses; it was ready a second after it ended when fighting a group). To make up for it, the greatsword's normal hits do 15% more and heal 2% of max health.
 - v66: Crimson Tempest gives back 50% of the damage it does as health (`steal` in `strike`).
 - v65: an Ascendant Star can be used twice.
 - v64: saves that finished the old version of that mission get the crowning on their next visit to headquarters.
