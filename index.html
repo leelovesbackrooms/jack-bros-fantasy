@@ -838,7 +838,7 @@
     egg: { slot: 'trinket', name: 'Wyrm Egg', col: 0xff8a3a, pw: 'Baby Dragon', t: 'It hatched! A baby dragon flies with you and spits fire at your enemies. It grows with every hit and every win. When it is fully grown it goes into a fury, burns everything for 4.5 seconds, and turns little again.' },
     mirror: { slot: 'trinket', name: 'Mirror of Two Selves', col: 0x7fd4ff, pw: 'Second You', t: 'A copy of you, made of light, steps out of the mirror and fights beside you. It attacks when you attack. Your ultimate calls two more copies for 6 seconds.' },
     rift: { slot: 'trinket', name: 'Pocket Rift', col: 0xa06aff, pw: 'Black Hole', t: 'Your hit opens a black hole. It pulls small enemies in, swallows enemy shots, and then blows up. Ready again after 7 seconds.', cd: 7 },
-    step: { slot: 'boots', name: 'Vesper\'s Step', col: 0xc07aff, pw: 'Thirty Cuts', t: 'After a dodge, 30 deep slashes flash around you and cut everything within 5 feet. Small enemies are pinned in place until the last one lands. Ready again after 1.8 seconds.', cd: 1.8 },
+    step: { slot: 'boots', name: 'Vesper\'s Step', col: 0xc07aff, pw: 'Seventy-Five Cuts', t: 'After a dodge, 75 slashes flash around you and cut everything within 5 feet. Small enemies are pinned in place until the last one lands. Ready again after 1.8 seconds.', cd: 1.8 },
     gale: { slot: 'boots', name: 'Galewind Greaves', col: 0x7affd8, pw: 'Tailwind', t: 'After a dodge you move 30% faster and attack 25% faster for 3 seconds.' },
     quake: { slot: 'boots', name: 'Titan Treads', col: 0xd8a45a, pw: 'Aftershock', t: 'Dodging shakes the ground and stuns everything around you for a second. Bosses shake it off sooner. Every 5 seconds.', cd: 5 }
   }, XG = { cd: {}, grow: 0, fury: 0, extra: 0, prey: null, calm: 9, tail: 0, busy: false, tick: 0 }; tailRef = XG;
@@ -859,13 +859,13 @@
   function gearDodge(x, z) {
     if (!run || run.over) return; if (xHas('gale')) { XG.tail = 3; if (gfx.fx) streakFx(x, z, P.face, 4, 1.2, 0x7affd8, 0.3); }
     if (xHas('quake') && xReady('quake')) { XG.cd.quake = XGEAR.quake.cd; after(0.2, () => { if (!run || run.over) return; const p = P.pos; for (let i = 1; i < 4; i++) after(i * 0.06, () => addRing(p.x, p.z, 1.8 * i, 0xd8a45a, 0.35, true)); burst(p.x, 0.3, p.z, 0xb99a6a, 30, 7, 0.6); shake = Math.max(shake, 0.4); for (const e of xNear(p.x, p.z, 5.4)) { stunE(e, 1); xHit(e, 0.2); } }); }
-    if (xHas('step') && xReady('step')) { XG.cd.step = XGEAR.step.cd; XG.cuts = 0; for (let i = 0; i < 30; i++) after(0.1 + i * 0.026, () => stepCut(i)); }
+    if (xHas('step') && xReady('step')) { XG.cd.step = XGEAR.step.cd; XG.cuts = 0; for (let i = 0; i < 75; i++) after(0.1 + i * 0.0145, () => stepCut(i)); }
   }
   const FEET5 = 1.52; // 5 feet, measured to the edge of whatever you hit
-  function stepCut(i) { // one of the thirty
-    if (!run || run.over) return; const p = P.pos, a = i * 2.4 + R(-0.4, 0.4), c = i % 3 ? 0xc07aff : 0xffffff; XG.cuts++; if (i === 0) addRing(p.x, p.z, FEET5 + 0.5, 0xc07aff, 0.8, false);
-    if (gfx.fx) { const l = 3.9 + R(-0.5, 0.6), o = R(-0.75, 0.75); streakFx(p.x - Math.sin(a) * l / 2 + Math.cos(a) * o, p.z - Math.cos(a) * l / 2 - Math.sin(a) * o, a, l, 0.95, c, 0.26, R(0.5, 1.9)); if (i % 3 === 0) arcFx(FEET5 + 0.7, R(-0.5, 0.5), i % 2 ? 1 : -1, { life: 0.22, y: R(0.7, 1.7), face: a, x: p.x, z: p.z, color: 0xc07aff }); } else if (i % 5 === 0) addRing(p.x, p.z, FEET5 + 0.4, 0xc07aff, 0.12, true);
-    if (i % 6 === 0) shake = Math.max(shake, 0.12); const L = xNear(p.x, p.z, FEET5); if (!L.length) return; let n = L[0], b = 99; for (const e of L) { const d = Math.hypot(e.g.position.x - p.x, e.g.position.z - p.z); if (d < b) { b = d; n = e; } } for (const e of L.slice(0, 10)) { XG.quiet = e !== n; XG.many = true; xHit(e, 0.095); if (e.hp > 0 && !e.boss) stunE(e, 0.35); } XG.quiet = XG.many = false;
+  function stepCut(i) { // one of the 75
+    if (!run || run.over) return; const p = P.pos, a = i * 2.4 + R(-0.4, 0.4), c = i % 3 ? 0xc07aff : 0xffffff; XG.cuts++; if (i === 0) addRing(p.x, p.z, FEET5 + 0.5, 0xc07aff, 1.15, false);
+    if (gfx.fx > 1 || (gfx.fx && i % 2)) { const l = 3.9 + R(-0.5, 0.6), o = R(-0.75, 0.75); streakFx(p.x - Math.sin(a) * l / 2 + Math.cos(a) * o, p.z - Math.cos(a) * l / 2 - Math.sin(a) * o, a, l, 0.95, c, 0.26, R(0.5, 1.9)); if (i % 3 === 0) arcFx(FEET5 + 0.7, R(-0.5, 0.5), i % 2 ? 1 : -1, { life: 0.22, y: R(0.7, 1.7), face: a, x: p.x, z: p.z, color: 0xc07aff }); } else if (!gfx.fx && i % 10 === 0) addRing(p.x, p.z, FEET5 + 0.4, 0xc07aff, 0.12, true);
+    if (i % 12 === 0) shake = Math.max(shake, 0.12); const L = xNear(p.x, p.z, FEET5); if (!L.length) return; let n = L[0], b = 99; for (const e of L) { const d = Math.hypot(e.g.position.x - p.x, e.g.position.z - p.z); if (d < b) { b = d; n = e; } } for (const e of L.slice(0, 10)) { XG.quiet = e !== n || i % 2 > 0; XG.many = true; xHit(e, 0.052); if (e.hp > 0 && !e.boss) stunE(e, 0.35); } XG.quiet = XG.many = false;
   }
   function gearUlt() {
     if (!xHas('mirror') || !run) return; XG.extra = 6; popup(P.pos, 'THREE OF YOU!', '#9be4ff'); addRing(P.pos.x, P.pos.z, 4, 0x7fd4ff, 0.5, true);

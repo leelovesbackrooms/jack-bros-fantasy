@@ -54,6 +54,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v60: Vesper's Step does 75 slashes instead of 30.
 - v59: three all-new X-Rank trinkets replaced the old three (their ideas were asked to go): Wyrm Egg (a dragon that grows), Mirror of Two Selves (copies of you), Pocket Rift (black hole). Old ones in a save turn into new ones. Vesper's Step is much stronger.
 - v58: better X-Rank trinkets (Storm Idol thunderstorms, Crown Shards guard that stops a hit, Hourglass that slows time). X-Ranks now also scale with your trinket.
 - v57: Vesper's Step does 30 slashes within 5 feet after a dodge.
