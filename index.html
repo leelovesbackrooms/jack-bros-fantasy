@@ -2375,7 +2375,7 @@
   if (isTouch) enableTouch();
   window.addEventListener('touchstart', enableTouch, { passive: true, once: true });
   window.addEventListener('keydown', (e) => {
-    keys[e.code] = true;
+    keys[e.code] = true; if (mode === 'run' && run && run.show) { e.preventDefault(); return; }
     if ((e.code === 'Space' || e.code.indexOf('Arrow') === 0) && !sceneRun) e.preventDefault();
     if (e.repeat) return;
     if (sceneRun) { if (e.code === 'Escape') sceneSkip(); else if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && e.target.tagName !== 'BUTTON')) { e.preventDefault(); sceneNext(); } return; }
@@ -2539,7 +2539,7 @@
     fx.push({ mesh: m, life, maxLife: life, radius, grow });
     return fx[fx.length - 1];
   }
-  function clearRun() { riftClear();
+  function clearRun() { if (run) run.show = null; document.body.classList.remove('show'); showBar.classList.add('hidden'); riftClear();
     clearAllies();
     clearAttacks();
     for (const e of enemies) scene.remove(e.g);
@@ -2990,7 +2990,7 @@
     } else if (R0.stage === 'boss') { if (!R0.boss) { R0.boss = true; spawnEnemy('redwarden'); banner('The Red Warden!'); } else endRun(true); }
   }
   function hurtAlly(a, d) {
-    if (a.st !== 'up' || a.inv > 0) return; a.inv = 0.35; a.hp -= d; popup(a.g.position, '-' + Math.round(d), '#fca5a5');
+    if (a.st !== 'up' || a.inv > 0) return; if (a.r.star) { a.inv = 0.6; popup(a.g.position, 'Too slow', '#cf9bff'); return; } a.inv = 0.35; a.hp -= d; popup(a.g.position, '-' + Math.round(d), '#fca5a5');
     if (a.hp <= 0 && a.shade) { dissolve(a); return; }
     if (a.hp <= 0) { a.hp = 0; a.st = 'down'; a.down = 24; a.help = 0; banner(a.r.name + ' is down! Stand beside them to help them up.'); a.mark = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 7, 18, 1, true), gfx.fx ? fxMat(5, 0xff5566, { c2: 0xffffff }) : glowMat(0xff5566, 0.35)); a.mark.position.set(a.g.position.x, 3.5, a.g.position.z); if (a.mark.material.uniforms) a.mark.material.uniforms.t.value = 0.25; scene.add(a.mark); }
   }
@@ -3028,12 +3028,12 @@
           a.slam = 4; a.swing = 0.25; const x = e.g.position.x, z = e.g.position.z; addRing(x, z, 4.6, 0xff8a94, 0.4, true); pillar(x, z, 1.5, 0xff5a66); shake = Math.max(shake, 0.2); for (const k of enemies.slice()) if (k.hp > 0 && !k.asleep && dist2(k, x, z) < 4.6 + k.radius) allyHit(k, a.pw * 1.6 * (k.boss ? SHADE_BOSS : 1), 0xff8a94);
         }
         if (e && e.hp > 0 && ed < a.r.reach + e.radius + 1 && a.cd <= 0) {
-          a.cd = 1.15; a.swing = 0.25; const d = a.shade ? a.pw * (e.boss ? SHADE_BOSS * (a.grave ? Math.min(1, Math.sqrt(40 / allies.length)) : 1) : 1) : a.r.pow * (run.raid ? Math.min(e.maxHp * 0.03, skillBase() * 0.45) : run.level < 10 ? 16 : Math.min(e.maxHp * 0.04, skillBase() * 0.4)), ang = a.g.rotation.y;
+          a.cd = a.r.quick || 1.15; a.swing = 0.25; const d = a.shade ? a.pw * (e.boss ? SHADE_BOSS * (a.grave ? Math.min(1, Math.sqrt(40 / allies.length)) : 1) : 1) : a.r.pow * (run.raid ? Math.min(e.maxHp * 0.03, skillBase() * 0.45) : run.level < 10 ? 16 : Math.min(e.maxHp * 0.04, skillBase() * 0.4)), ang = a.g.rotation.y;
           if (a.crowd) allyHit(e, d, a.r.col);
           else if (a.r.reach > 5) { const sh = shotMesh(a.r.cls === 'bow' ? 'arrow' : 'leaf', a.r.col); sh.position.set(p.x, 1.2, p.z); sh.rotation.y = ang; const x0 = p.x, z0 = p.z; prop(sh, 0.22, (k) => { sh.position.set(x0 + (e.g.position.x - x0) * k, 1.2, z0 + (e.g.position.z - z0) * k); }); after(0.22, () => { allyHit(e, d, a.r.col); }); }
           else { if (gfx.fx) streakFx(p.x, p.z, ang, 2.6, 0.8, a.r.col, 0.2); allyHit(e, d, a.r.col); }
         }
-        const s = leaving ? 5.6 : 4.6; p.x += mx * s * dt; p.z += mz * s * dt; clampArena(p);
+        const s = a.r.sp || (leaving ? 5.6 : 4.6); if (a.r.sp && gfx.fx && (mx || mz) && Math.random() < dt * 14) streakFx(p.x, p.z, Math.atan2(mx, mz), 2.4, 0.8, a.r.col, 0.18, 1.1); p.x += mx * s * dt; p.z += mz * s * dt; clampArena(p);
         if (leaving && R0.gate <= 0 && Math.hypot(p.x, p.z + 20.5) < 3.2) { a.st = 'safe'; R0.saved.push(a.r.name); R0.gate = 7; a.g.visible = false; addRing(0, -20.5, 3, 0x9bdcff, 0.5, true); banner(a.r.name + ' is out!'); }
       }
       // pose
@@ -3056,7 +3056,7 @@
   function allyHit(e, d, c) { if (e.hp <= 0 || run.over || e.evade) return; let n = Math.max(1, Math.round(d * (1 - (e.armor || 0)))); if (e.shell > 0) shellHit(e, n); else e.hp -= n; e.flash = 0.1; if (allies.length < 9 || Math.random() < 6 / allies.length) popup(e.g.position, String(n), hex2css(c)); if (e.hp <= 0) { allyBlow = true; killEnemy(e); allyBlow = false; } }
   function updateParty() {
     const R0 = run && (run.rescue || run.raid), team = allies.filter((a) => !a.shade), box = $('party'); box.classList.toggle('hidden', !R0 || !team.length || (!!run.rescue && R0.stage === 'boss')); if (!R0) return;
-    let html = team.map((a) => { const s = a.st, k = Math.round(a.hp / a.maxHp * 100); return '<div class="' + s + '"><span>' + a.r.name + ' <u>' + a.r.rank + '</u></span><i><b style="width:' + (s === 'down' ? Math.min(100, a.help / 1.8 * 100) : s === 'safe' ? 100 : s === 'out' ? 0 : k) + '%;background:' + (s === 'down' ? '#86efac' : hex2css(a.r.col)) + '"></b></i><em>' + (s === 'down' ? 'DOWN ' + Math.ceil(a.down) + 's' : s === 'safe' ? 'Safe' : s === 'out' ? 'Out cold' : s === 'lost' ? 'Lost' : '') + '</em></div>'; }).join('');
+    let html = team.map((a) => { const s = a.st, k = Math.round(a.hp / a.maxHp * 100); return '<div class="' + s + '"><span>' + a.r.name + ' <u>' + a.r.rank + '</u></span><i><b style="width:' + (s === 'down' ? Math.min(100, a.help / 1.8 * 100) : s === 'safe' ? 100 : s === 'out' ? 0 : k) + '%;background:' + (s === 'down' ? '#86efac' : hex2css(a.r.col)) + '"></b></i><em>' + (s === 'down' ? 'DOWN ' + Math.ceil(a.down) + 's' : s === 'safe' ? 'Safe' : s === 'out' ? 'Out cold' : s === 'heal' ? 'Healing' : s === 'lost' ? 'Lost' : '') + '</em></div>'; }).join('');
     html += '<div class="me"><span>You <u>' + (run.rescue && run.level < 10 ? 'F' : RANKS[Math.min(4, hunterRank())]) + '</u></span><small>' + (run.raid ? 'The Ascendant' : run.level < 10 ? 'Carries the bags' : 'Read again') + '</small></div>';
     if (box._h !== html) { box._h = html; box.innerHTML = html; }
   }
@@ -3077,7 +3077,7 @@
     { at: 4, lv: 4, k: 'q1', name: 'The Drowned Choir', theme: 4, party: ['dor', 'sela', 'imre'], waves: [6, 7, 8], boss: 'lich', bossName: 'The Choirmaster', bossHp: 4.5, info: 'A bell tower sank overnight, and it is singing. Fight beside a raid party of three.', gold: 900 },
     { at: 8, lv: 8, k: 'q2', name: 'The Waiting Hall', theme: 7, solo: true, party: [], waves: [6, 8], boss: 'corvane', bossName: 'Corvane, the Waiting Knight', bossHp: 1, info: 'Four raids went under the old palace. None came back. This time, one person goes: you. A knight is guarding an empty chair. <b style="color:#ff6b78">Extremely dangerous. Bring full potions.</b>', gold: 2500 },
     { at: 14, lv: 14, k: 'q3', name: 'The Oathbreaker', theme: 6, party: ['marr', 'dor', 'sela'], waves: [8, 9, 10], boss: 'ysolt', bossName: 'Ysolt, the Oathbreaker', bossHp: 1, info: 'A second palace knight is walking up out of the deep road, and two hundred dead are walking behind her.', gold: 6000 },
-    { at: 21, lv: 27, need: 80, k: 'q4', name: 'The Ant of Death', final: true, theme: 8, party: ['marr', 'dor', 'sela', 'imre'], waves: [10, 11, 12], boss: 'ixar', bossName: 'The Ant of Death', bossHp: 1, info: 'Harrowfield, the town you grew up in, is burning. The Ant of Death and his swarm came up through the well. <b style="color:#ffc04a">The final battle. Bring everything.</b>', gold: 20000 }
+    { at: 21, lv: 27, need: 80, k: 'q4', name: 'The Ant of Death', final: true, theme: 8, party: ['marr', 'dor', 'sela', 'imre', 'vesp'], waves: [10, 11, 12], boss: 'ixar', bossName: 'The Ant of Death', bossHp: 1, info: 'Harrowfield, the town you grew up in, is burning. The Ant of Death and his swarm came up through the well. Vesper Kane is going with you. <b style="color:#ffc04a">The final battle. Bring everything.</b>', gold: 20000 }
   ];
   const raidN = () => save.raid || 0;
   const raidOpen = () => { const r = RAIDS[raidN()]; return r && save.equipped && save.rift >= r.at && save.lv >= (r.need || 0) ? r : null; };
@@ -3169,7 +3169,7 @@
     const r = again || raidOpen(); if (!r) return; castRaid();
     startRun(r.lv, null); run.order = [r.theme]; run.zones = 1; run.zone = 0; run.theme = r.theme; applyTheme(r.theme); WAVES = [1, 1, 1]; run.wave = 1; run.delay = 2;
     run.raid = { again: !!again, def: r, stage: 'wave', n: 0, lost: [], saved: [], t: 0 };
-    const s = stats(); raidParty(r).forEach((k, i) => { const p = RAID_PEOPLE[k]; spawnAlly(p, [-2.6, 2.6, 4, -4][i], [2, 2, 4, 4][i], Math.round((s.maxHp * 1.1 + 200) * p.hp)); });
+    const s = stats(); raidParty(r).forEach((k, i) => { const p = RAID_PEOPLE[k]; spawnAlly(p, [-2.6, 2.6, 4, -4, 0][i], [2, 2, 4, 4, -3][i], Math.round((s.maxHp * 1.1 + 200) * p.hp)); });
     if (r.boss === 'corvane') buildHall(); if (r.final) buildTown();
     for (const k in talkIdx) delete talkIdx[k]; talkCd = 3; talkAge = 0; banner((r.solo ? 'Solo mission: ' : 'Raid: ') + r.name); updateParty();
     if (!seen(r.k + 'a')) openScene(r.k + 'a', () => {});
@@ -3183,7 +3183,7 @@
     }
     if (R.stage === 'wave') {
       R.stage = 'boss'; const s = stats(); P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.5); P.mp = s.maxMp;
-      const go = () => { if (r.final) dropParty(); spawnEnemy(r.boss, { x: 0, z: r.boss === 'corvane' ? -13 : -15 }); const b = enemies[enemies.length - 1]; b.name = r.bossName; b.maxHp *= r.bossHp; b.hp = b.maxHp; R.boss = b; banner(r.bossName); };
+      const go = () => { if (r.final) dropParty(); spawnEnemy(r.boss, { x: 0, z: r.boss === 'corvane' ? -13 : -15 }); const b = enemies[enemies.length - 1]; b.name = r.bossName; b.maxHp *= r.bossHp; b.hp = b.maxHp; R.boss = b; banner(r.bossName); if (r.final) startShow(b); };
       if (!seen(r.k + 'b')) openScene(r.k + 'b', go); else go(); return;
     }
     if (R.stage === 'boss') { R.stage = 'end'; openScene(r.k + 'c', () => { finishRaid(); endRun(true); }); }
@@ -3404,8 +3404,10 @@
       ['nar', 'The bell at the gate will not stop ringing. There is smoke in the east, and everyone in the room is trying not to look at you.'],
       ['marr', 'A Rift opened under Harrowfield an hour ago. I know that is your town. I came to find you before I told anybody else.'],
       ['wren', 'Vesk laid one egg that she never told anyone about. It was behind the door for two hundred years, eating the light of everyone who died down here. When the King stood up, it got out.'],
-      ['marr', 'The five X-Ranks were nearest, so they went in first.'], ['cass', 'And?'],
-      ['marr', 'They are alive. He put all five of them down in under a minute. Then he said thank you.'],
+      ['marr', 'Four of the X-Ranks were nearest, so they went in first.'], ['cass', 'And?'],
+      ['marr', 'They are alive. He put all four of them down in under a minute. Then he said thank you.'],
+      ['nar', 'Nobody sees the door open. Vesper Kane is simply standing next to you.'],
+      ['vesp', 'I was not with them. I should have been. I am coming with you.'],
       ['cass', 'The people who ran are calling it the Ant of Death. Get your coat, prodigy. We are all coming.']]],
     q4a: ['Harrowfield', [
       ['nar', 'You learned to walk on this street. The roof of the bakery is on fire. The old well is full of ants, and they are still climbing out.'],
@@ -3416,6 +3418,7 @@
       ['nar', 'All at once, the ants stop, and step aside. Something walks down the middle of your street, very politely, and looks at each of you in turn.'],
       ['ixar', 'Hello. I have all of your voices. I have been practicing. "Nobody gets left." Is that how you say it?'],
       ['nar', 'There are four small sounds, very close together. Marr is on the ground. So are Dorrin, and Sela, and Imre. You did not see him move. You only saw him come back.'],
+      ['vesp', 'I saw him.'],
       ['you', 'This is my home.'], ['ixar', 'It was. I was hungry.']]],
     q4k: ['I Want to Learn It', [
       ['ixar', 'That hurt. Nothing has ever hurt me before. Do it again. I want to learn it.'],
@@ -3430,7 +3433,10 @@
     q4c: ['Get Up', [
       ['nar', 'The Ant of Death falls in the middle of your street, and does not get up again. All around the town, the fires begin to go out.'],
       ['nar', 'One cellar door opens. Then another. Everybody you grew up with comes out, blinking, into the smoke.'],
-      ['kes', 'Five of us could not even scratch him. I am very glad that somebody climbed.'],
+      ['imre', 'Five A-Rank healers! All five of them at once, for the whole fight! I have never seen anybody hurt that badly wake up again.'],
+      ['nar', 'In the middle of the green light, somebody is sitting up. Vesper looks at both hands. Then both feet. He counts them twice.'],
+      ['vesp', 'I told you I was going to hold back.'], ['you', 'You said you were NOT going to hold back.'], ['vesp', '...Do not tell Kestrel.'],
+      ['kes', 'I can hear you. None of the five of us could even scratch him. I am very glad that somebody climbed.'],
       ['corv', 'He is dead. And the dead hear you. What will you do with him?'],
       ['you', 'He broke my town. He can help me guard it.'], ['you', 'Get up.'],
       ['nar', 'And the Ant of Death gets up.']]]
@@ -3584,7 +3590,60 @@
     spawnAlly(Object.assign({}, RAID_PEOPLE.cass, { rank: 'F', pow: 1 }), P.pos.x + 2, P.pos.z + 2, Math.round(s.maxHp * 1.3 + 200)); P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.35); P.mp = s.maxMp; updateParty();
     if (!seen('q4r')) openScene('q4r', () => {}); banner('Nobody gets left!');
   }
-  function dropParty() { for (const a of allies) if (!a.shade && a.st !== 'lost') { if (a.mark) { scene.remove(a.mark); a.mark = null; } a.st = 'out'; a.g.rotation.x = -1.45; a.g.position.y = 0.25; burst(a.g.position.x, 0.8, a.g.position.z, 0xffb020, 10, 6, 0.5); } shake = 0.7; updateParty(); }
+  // ---------- The final battle, first part: Vesper Kane against the Ant of Death. You can only watch ----------
+  Object.assign(RAID_PEOPLE, { vesp: { name: 'Vesper', rank: 'X', hp: 3, pow: 4, cls: 'dagger', weapon: 'katana', col: 0xc07aff, reach: 2.8, quick: 0.5, sp: 13, star: 1 } });
+  BANTER.raidFight.push(['Vesper', 'Behind you. It is fine. It was behind you.'], ['Vesper', 'Slow. All of them are so slow.'], ['Vesper', '...'], ['Dorrin', 'Did anyone SEE Vesper do that?']);
+  const showBar = document.createElement('div'); showBar.id = 'showBar'; showBar.className = 'hidden'; showBar.innerHTML = '<i></i><p aria-live="polite"></p><small></small><i></i>'; document.body.appendChild(showBar);
+  { const st = document.createElement('style'); st.textContent = '#showBar{position:fixed;inset:0;z-index:15;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}#showBar.hidden{display:none}#showBar i{display:block;height:11vh;background:#000}#showBar p{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);width:min(680px,86vw);margin:0;text-align:center;font-size:clamp(17px,2.5vw,25px);font-weight:600;line-height:1.35;color:#fff;text-shadow:0 2px 6px #000,0 0 14px #000}#showBar p b{color:var(--c)}#showBar small{position:absolute;right:20px;bottom:4vh;color:#b9b2d6;font-size:14px}body.show #hud,body.show #party,body.show #banter,body.show #touchUI,body.show #mini,body.show #obj,body.show #gear,body.show #streak,body.show #statBtn,body.show .pop{visibility:hidden}'; document.head.appendChild(st); }
+  function sub(who, text, c) { showBar.children[1].style.setProperty('--c', c || '#fff'); showBar.children[1].innerHTML = text ? (who ? '<b>' + who + '</b> ' : '') + text : ''; }
+  function startShow(e) {
+    const a = allies.find((q) => q.r.star); if (!a) return; if (a.mark) { scene.remove(a.mark); a.mark = null; } a.st = 'show'; a.hp = a.maxHp; a.g.rotation.x = 0; a.g.position.set(0, 0, -5.5); a.g.rotation.y = Math.PI; P.pos.set(0, 0, 3); P.face = Math.PI; P.lmb = P.rmb = P.beamBtn = false; P.dodgeT = 0; stopBeam(0);
+    e.g.position.set(0, 0, -14); e.g.rotation.y = 0; e.k = { m: 'walk', wing: 0, y: 0, hit: 0 }; e.stand = 1; for (const q of allies) if (q.st === 'out') { const i = allies.indexOf(q); q.g.position.x = [-9, 9, 13, -13][i % 4]; q.g.position.z = [2, 1, 8, 7][i % 4]; }
+    run.show = { t: 0, i: 0, e, a, cam: new THREE.Vector3(1.9, 2.1, -1.4), look: new THREE.Vector3(0, 1.6, -14), c0: null, idle: false, seen: seen('q4v') }; for (const k in keys) keys[k] = false; document.body.classList.add('show'); showBar.classList.remove('hidden'); showBar.children[2].textContent = isTouch ? 'Hold ATTACK to skip' : 'Press E to skip';
+  }
+  const SHOW = [ // [second, what happens]
+    [0.15, (S) => sub('Vesper', '"I saw him move. Stay behind me."', '#cf9bff')],
+    [2.1, (S) => { sub('Vesper', '"I will not hold back."', '#cf9bff'); S.a.swing = 0.25; pillar(0, -5.5, 1.6, 0xff4ae0); addRing(0, -5.5, 6, 0xff4ae0, 0.5, true); shake = 0.5; popup(S.a.g.position, 'OVERDRIVE', '#ff7aec'); }],
+    [3.3, (S) => { sub(); S.blitz = 0.01; }],
+    [6.2, (S) => { S.blitz = 0; const q = S.a.g.position; q.set(0, 0, -9.6); S.a.g.rotation.y = Math.PI; addRing(q.x, q.z, 2.4, 0xc07aff, 0.3, true); sub('', 'Forty cuts in three seconds. Not one of them leaves a scratch.'); }],
+    [8.1, (S) => sub('The Ant of Death', '"You are very fast. Let me try."', '#ffc04a')],
+    [9.7, (S) => { const p = S.e.g.position; if (gfx.fx) streakFx(p.x, p.z, 0, 9.5, 1.4, 0xffb020, 0.3, 1.3); burst(p.x, 1.4, p.z, 0xffb020, 20, 7, 0.4); p.set(0, 0, -6.2); S.e.g.rotation.y = Math.PI; addRing(0, -6.2, 3, 0xffb020, 0.3, true); shake = 0.3; sub('', 'He is behind Vesper before the sentence ends.'); }],
+    [10.6, (S) => { S.beat = 0.01; S.a.g.rotation.y = 0; sub(); }],
+    [12.9, (S) => { S.beat = 0; S.fly = 0.01; S.a.hp = 1; S.e.k.hit = 0.18; S.e.state = 'windup'; const p = S.a.g.position; S.x0 = p.x; S.z0 = p.z; shake = 1.3; addRing(p.x, p.z, 7, 0xffb020, 0.5, true); burst(p.x, 1.3, p.z, 0xffe08a, 50, 13, 0.7); }],
+    [13.75, (S) => { S.fly = 0; S.e.state = 'chase'; const g = S.a.g; g.position.set(0, 0.25, 28.4); g.rotation.set(-1.45, 0, 0); shake = 1.4; burst(0, 0.6, 28, 0xb9a58a, 60, 9, 1.1); burst(0, 0.6, 28, 0x6b5c4c, 40, 6, 1.4); addRing(0, 28, 6, 0xd8c8a8, 0.6, true); sub('', 'Vesper Kane does not get up.'); }],
+    [15.3, (S) => { showHealers(S); sub('Imre', '"HEALERS! Every A-Rank we have! All five, NOW!"', '#86efac'); }],
+    [18.0, (S) => { S.walk = 1; sub('Vesper', '"...Your turn."', '#cf9bff'); }],
+    [19.9, (S) => sub('The Ant of Death', '"That was the fast one? Then what are you?"', '#ffc04a')],
+    [22.0, (S) => endShow()]
+  ];
+  function clearSpot(x, z, rad) { // no rocks or crystals on top of people
+    const M = new THREE.Matrix4(), v = new THREE.Vector3(); arenaGroup.traverse((m) => { if (!m.isInstancedMesh) return; let ch = 0; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); v.setFromMatrixPosition(M); if (Math.hypot(v.x - x, v.z - z) < rad) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); ch = 1; } } if (ch) m.instanceMatrix.needsUpdate = true; });
+  }
+  function showHealers(S) { // five A-Rank healers, a ring of green light, and somebody who is going to be fine
+    if (S.healed) return; S.healed = 1; clearSpot(0, 27.4, 5.6); const g = new THREE.Group(), was = segK; g.position.set(0, 0, 28); segK = 0.6;
+    try { for (let i = 0; i < 5; i++) { const a = -1.9 + i * 0.95 + Math.PI, h = makePlayer('staff', { coat: 0xdfeee4, dark: 0x2c9a5e }), p = h.userData.parts; h.position.set(Math.sin(a) * 2.5, -0.42, Math.cos(a) * 2.5 + 0.6); h.rotation.y = a + Math.PI; h.scale.setScalar(0.94); h.userData.own = 1; h.userData.tint(0x5af09a); for (const s of [p.L, p.R]) { s.a.rotation.set(-1.25, 0, s === p.R ? 0.15 : -0.15); s.f.rotation.x = -0.25; } p.body.rotation.x = 0.22; for (const l of [p.lL, p.lR]) { l.l.rotation.x = -1.35; l.s.rotation.x = 1.9; } tagShadows(h); g.add(h); } } finally { segK = was; }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.1, 3.4, 60), new THREE.MeshBasicMaterial({ color: 0x5af09a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08; g.add(ring); const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.3, 9, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x3ae07c, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 4.5; g.add(beam); g.add(sprite(0, 1.2, 0, 7, 0x5af09a, 0, 0.5));
+    scene.add(g); (run.props = run.props || []).push(g); addRing(0, 28, 7, 0x5af09a, 0.7, true);
+  }
+  function endShow() { // you take over
+    const S = run.show, e = S.e, a = S.a; if (!S) return; showHealers(S); run.show = null; document.body.classList.remove('show'); showBar.classList.add('hidden'); sub(); save.story.seen.q4v = 1; a.st = 'heal'; a.hp = 1; a.g.position.set(0, 0.25, 28.4); a.g.rotation.set(-1.45, 0, 0); a.w.visible = false; if (a.fg) a.fg.parent.visible = false;
+    const w = buildWeaponModel('katana', 5), h = new THREE.Group(); w.rotation.x = Math.PI / 2; h.add(w); h.position.set(2.2, 1.12, 1.4); h.rotation.set(0.14, 0.6, 0.1); tagShadows(h); scene.add(h); (run.props = run.props || []).push(h); // his sword, standing in your street
+    e.k = undefined; e.state = 'chase'; e.stand = 0; e.g.position.set(0, 0, -9); e.g.rotation.x = 0; P.pos.set(0, 0, 3); P.face = Math.PI; camYaw = 0; camPitch = 0.34; P.invuln = 1.2; for (const k in keys) keys[k] = false; P.lmb = P.rmb = false; run.raid.boss = e; updateParty(); banner('Your turn.');
+  }
+  function stepShow(dt) {
+    const S = run.show, a = S.a, e = S.e, q = a.g.userData.parts, p = a.g.position, b = e.g.position; S.t += dt; const t = S.t, T = performance.now() / 1000;
+    if (!keys.KeyE && !P.lmb) S.idle = true; if (S.idle && t > 0.8 && (keys.KeyE || keys.Enter || P.lmb)) { endShow(); return; }
+    while (run.show && S.i < SHOW.length && t >= SHOW[S.i][0]) SHOW[S.i++][1](S); if (!run.show) return;
+    if (S.blitz) { S.blitz -= dt; if (S.blitz <= 0) { S.blitz = 0.075; S.n = (S.n || 0) + 1; const k = S.n * 2.5, x = b.x + Math.sin(k) * (S.n % 3 ? 2.6 : 7), z = b.z + Math.cos(k) * (S.n % 3 ? 2.6 : 5.5); if (gfx.fx) streakFx(p.x, p.z, Math.atan2(x - p.x, z - p.z), Math.hypot(x - p.x, z - p.z), 1, S.n % 2 ? 0xff4ae0 : 0xc07aff, 0.22, 1.3); p.set(x, 0, z); a.g.rotation.y = Math.atan2(b.x - x, b.z - z); a.swing = 0.25; burst(b.x + Math.sin(k) * 0.9, 1.2 + (S.n % 5) * 0.3, b.z + Math.cos(k) * 0.9, 0xfff0c8, 7, 7, 0.25); if (S.n % 2) arcFx(2.4, 0, S.n % 4 > 1 ? 1 : -1, { life: 0.14, face: a.g.rotation.y, x, z, color: 0xc07aff }); shake = Math.max(shake, 0.14); } }
+    if (S.beat) { S.beat -= dt; if (S.beat <= 0) { S.beat = 0.27; S.m = (S.m || 0) + 1; e.k.hit = 0.18; e.state = S.m % 2 ? 'windup' : 'chase'; b.z = p.z + 2.7; e.g.rotation.y = Math.PI; arcFx(4, 0, S.m % 2 ? 1 : -1, { life: 0.2, face: Math.PI, x: b.x, z: b.z, color: 0xffb020 }); p.z -= 0.5; p.x += S.m % 2 ? 0.35 : -0.35; a.hp = Math.max(1, a.hp - a.maxHp * 0.12); burst(p.x, 1.3, p.z, 0xffd27a, 16, 9, 0.35); shake = Math.max(shake, 0.4); } a.g.rotation.x = -0.12 - 0.2 * Math.max(0, Math.sin(t * 23)); }
+    if (S.fly) { S.fly += dt; const u = Math.min(1, S.fly / 0.82); p.x = S.x0 * (1 - u); p.z = S.z0 + (28.4 - S.z0) * u; p.y = 0.4 + Math.sin(u * 3.14) * 4.2; a.g.rotation.x = -1.5 - u * 9.4; if (gfx.fx && Math.random() < 0.7) addRing(p.x, p.z, 0.9, 0xc07aff, 0.3, false); }
+    if (S.walk) { b.x += (0 - b.x) * dt * 2; b.z += (-9 - b.z) * Math.min(1, dt * 1.6); e.g.rotation.y = 0; }
+    e.walk += dt * (S.walk ? 8 : 1.5); if (e.k) e.k.hit = Math.max(0, e.k.hit - dt); if (e.anim) e.anim(e, T); a.swing = Math.max(0, a.swing - dt); const k = a.swing / 0.25, down = t > 13.7; q.R.a.rotation.set(-0.5 - 1.2 * k, 0, down ? 0.9 : 0.12); q.R.f.rotation.x = down ? -0.2 : -0.8 + 0.4 * k; q.L.a.rotation.set(-0.3, 0, down ? -0.9 : -0.2); q.L.f.rotation.x = -0.4; clothSheet(q.cape, T, S.blitz ? 1 : 0.2, 0.6, q.cape.userData.len); a.g.updateMatrixWorld(true); q.R.h.getWorldPosition(hp3); a.g.worldToLocal(hp3); a.w.position.copy(hp3); a.w.rotation.x = 0.1 - 1.1 * k; a.w.visible = !S.fly && !down; if (a.fg) { a.fg.parent.visible = t > 9.6 && t < 13.7; a.fg.center.x = 0.5; } if (a.fg) a.fg.scale.x = 1.18 * Math.max(0.001, a.hp / a.maxHp);
+    // the camera has its own path
+    const C = bwA, L = bwB, sn = Math.sin, cs = Math.cos; if (t < 3.3) { C.set(1.9 - t * 0.25, 1.9, -1.6 - t * 0.35); L.set(-0.2, 1.7, -14); } else if (t < 6.2) { const z = -2.1 + (t - 3.3) * 0.7; C.set(b.x + sn(z) * 8.5, 2.6, b.z + cs(z) * 8.5); L.set(b.x, 1.6, b.z); } else if (t < 9.7) { C.set(2.6, 1.7, -7.4 + (t - 6.2) * 0.12); L.set(-0.3, 1.9, -13); } else if (t < 12.9) { C.set(7.2, 2.2, -8.6); L.set(p.x, 1.4, (p.z + b.z) / 2); } else if (t < 13.75) { C.set(3.4, 1.9 + p.y * 0.5, p.z - 4.6); L.set(p.x, Math.max(1, p.y + 0.4), p.z + 1); } else if (t < 18) { const z = (t - 13.75) * 0.12; C.set(4.4 - z * 3, 3.5, 22.6); L.set(0, 0.7, 28); } else { C.set(1.4, 2.4, 7.6); L.set(-0.1, 1.5, -6); }
+    const cut = t < 3.3 ? 0 : t < 6.2 ? 1 : t < 9.7 ? 2 : t < 12.9 ? 3 : t < 13.75 ? 4 : t < 18 ? 5 : 6, sm = cut !== S.cut ? 1 : Math.min(1, dt * 9); S.cut = cut; S.cam.lerp(C, sm); S.look.lerp(L, sm); updateParty();
+  }
+  function dropParty() { for (const a of allies) if (!a.shade && !a.r.star && a.st !== 'lost') { if (a.mark) { scene.remove(a.mark); a.mark = null; } a.st = 'out'; a.g.rotation.x = -1.45; a.g.position.y = 0.25; burst(a.g.position.x, 0.8, a.g.position.z, 0xffb020, 10, 6, 0.5); } shake = 0.7; updateParty(); }
 
   // ---------- Chapters 6 and 7: The Lamplighter (Rifts 21 to 28) ----------
   Object.assign(CAST, { nell: ['Nell, the Lamplighter', '#ffd08a', 'nell'], echo: ['You, a long time ago', '#a9d4ff', 'you'], het: ['A letter from Harrowfield', '#f3d9b0', ''], tom: ['The burned page', '#ffd08a', ''] });
@@ -3755,7 +3814,7 @@
   }
 
   // ---------- The five X-Ranks: they live at headquarters, join the story, and will spar with you ----------
-  const LOOKS_OF = { Marr: { skin: 0xa9714f, hair: 0xcfd4e2, style: 'short', eye: 0x4a6a8a, old: 1, mood: 'stern' }, Cassian: { skin: 0xe6c0a0, hair: 0xe0b84f, style: 'swept', eye: 0x4a8ad0, mood: 'bright' }, Dorrin: { skin: 0xc48a62, hair: 0x2a1a12, style: 'beard', eye: 0x6a4a2a }, Sela: { skin: 0x8a5a3c, hair: 0xd8d0c4, style: 'bun', cap: 1, soft: 1, eye: 0x8a6a2a, mood: 'stern' }, Tamsin: { skin: 0xe2b18c, hair: 0x3b2417, style: 'bob', soft: 1, eye: 0x4a7a4a }, Rill: { skin: 0xf0c9a6, hair: 0xb5452a, style: 'pony', cap: 1, soft: 1, freckles: 1, eye: 0x3a8a6a }, Bex: { skin: 0xc98d66, hair: 0x5b3fa0, style: 'swept', soft: 1, eye: 0x7a5ac0, mood: 'bright' }, Pell: { bare: 1, skin: 0xd9a27a, hair: 0x4a2f1c, style: 'beard', eye: 0x5a7a3a, mood: 'bright', coat: 0x1c7a45, dark: 0x14301f }, Sorrel: { bare: 1, skin: 0x9a6a48, hair: 0x1f1512, style: 'long', soft: 1, eye: 0x6a3a1a, coat: 0x5b2f8f, dark: 0x2a1445 } };
+  const LOOKS_OF = { Vesper: { skin: 0xe8cdbb, hair: 0x15131f, style: 'long', mood: 'stern', eye: 0x8a4ad0, x: 1 }, Marr: { skin: 0xa9714f, hair: 0xcfd4e2, style: 'short', eye: 0x4a6a8a, old: 1, mood: 'stern' }, Cassian: { skin: 0xe6c0a0, hair: 0xe0b84f, style: 'swept', eye: 0x4a8ad0, mood: 'bright' }, Dorrin: { skin: 0xc48a62, hair: 0x2a1a12, style: 'beard', eye: 0x6a4a2a }, Sela: { skin: 0x8a5a3c, hair: 0xd8d0c4, style: 'bun', cap: 1, soft: 1, eye: 0x8a6a2a, mood: 'stern' }, Tamsin: { skin: 0xe2b18c, hair: 0x3b2417, style: 'bob', soft: 1, eye: 0x4a7a4a }, Rill: { skin: 0xf0c9a6, hair: 0xb5452a, style: 'pony', cap: 1, soft: 1, freckles: 1, eye: 0x3a8a6a }, Bex: { skin: 0xc98d66, hair: 0x5b3fa0, style: 'swept', soft: 1, eye: 0x7a5ac0, mood: 'bright' }, Pell: { bare: 1, skin: 0xd9a27a, hair: 0x4a2f1c, style: 'beard', eye: 0x5a7a3a, mood: 'bright', coat: 0x1c7a45, dark: 0x14301f }, Sorrel: { bare: 1, skin: 0x9a6a48, hair: 0x1f1512, style: 'long', soft: 1, eye: 0x6a3a1a, coat: 0x5b2f8f, dark: 0x2a1445 } };
   const lookOf = (n) => LOOKS_OF[n] || null, XC = 0xb9c0d4, XD = 0x2a2350;
   const XR = [
     { k: 'juno', id: 'recXjuno', name: 'Juno Ashgrove', nick: 'the Long Shot', cls: 'bow', w: 'longbow', col: 0xffc83a, at: 7, lv: 8, x: 6.4, z: 4.1, hp: 1200, dmg: 36, speed: 4.6, range: 4.4, look: { skin: 0xf0c4a0, hair: 0xd9622a, style: 'pony', cap: 1, soft: 1, freckles: 1, mood: 'bright', eye: 0x3a9a5a, x: 1 }, theme: 1 },
@@ -3846,7 +3905,7 @@
     kes: ['Come back when you have something to show me.', 'Whenever you are ready. I will not go easy on you. It would be rude.', 'It is a good view from second place. You can see somebody\'s back, and know that it is covered.']
   };
   function talkX(q) {
-    const met = seen('x_' + q.k), won = xrWon(q.k), line = XTALK[q.k][won ? 2 : met ? 1 : 0];
+    const met = seen('x_' + q.k), won = xrWon(q.k), line = q.k === 'vesp' && raidN() >= 4 ? 'Good as new. Five healers. I learned all of their names, and I left them each a cake. They do not know who it was from.' : XTALK[q.k][won ? 2 : met ? 1 : 0];
     SCENES['xt_' + q.k] = [q.name + ', ' + q.nick, met || won ? [[q.k, line], ['choice', won ? 'Spar with ' + q.name.split(' ')[0] + ' again?' : 'Spar with ' + q.name.split(' ')[0] + '? Suggested level: ' + (1 + (q.lv - 1) * 3) + '. You lose nothing if you are beaten.', [['Spar', '', () => startDuel(q)], ['Not now', '', () => {}]]]] : [[q.k, line]]];
     openScene('xt_' + q.k, () => {});
   }
@@ -6170,21 +6229,70 @@
   function overdrive(e) { // his secret: he only ever shows it to someone he does not have to protect
     const p = e.g.position, V = e.vs; e.hp = Math.max(e.hp, e.maxHp * 0.42); e.dmg *= 1.08; V.inv = 0; V.next = 'hundred'; for (let i = 1; i < 7; i++) after(i * 0.09, () => { addRing(p.x, p.z, 2.6 * i, i % 2 ? 0xff4ae0 : 0xc07aff, 0.5, true); }); pillar(p.x, p.z, 3.4, 0xff4ae0); burst(p.x, 1.4, p.z, 0xff4ae0, 60, 12, 1); shake = 1.2; e.tcol = 0xff4ae0; e.g.add(sprite(0, 1.5, 0, 6.5, 0xff4ae0, 0, 0.55)); popup(p, 'OVERDRIVE', '#ff7aec');
   }
+  // ---------- Ricochet: he runs on the walls and cuts through you, faster every second. Blue cuts have to be blocked, red cuts have to be dodged ----------
+  const V_BLUE = 0x4ab4ff, V_RED = 0xff3048, V_WALL = 23.7;
+  function vRico(e) {
+    const V = e.vs, p = e.g.position, s = vStart(e, 99), a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) + R(-0.5, 0.5); kitName(e, 'Ricochet'); e.g.rotation.order = 'YXZ'; for (const m of V.twin) m.visible = false; V.run = null;
+    V.wall = { s, t: -0.5, dur: vOf(e, [6.5, 7.5, 8.8, 10.5]), rate: 0.9, sec: 0, m: 'leap', x: p.x, z: p.z, A: { x: Math.sin(a) * V_WALL, z: Math.cos(a) * V_WALL }, q: [], next: 0.85 * V.slow, n: 0, gid: 0, left: 0, red: Math.random() < 0.5, hurt: 0, got: 0, last: -9 };
+    if (!V.ricoSaid) { V.ricoSaid = 1; banner('Blue cut: BLOCK it with Deflect. Red cut: DODGE it.'); }
+  }
+  function vRicoEnd(e) { const V = e.vs, W = V.wall, p = e.g.position; if (!W) return; for (const c of W.q) dropMark(c.g); V.wall = null; p.y = 0; e.g.rotation.x = 0; if (e.state === 'windup') { e.state = 'chase'; e.cast = 0; } V.ricoCd = vOf(e, [24, 19, 16, 12]); }
+  function vRicoSplash(p, a, c) { burst(p.x, p.y + 0.4, p.z, c, 12, 7, 0.35); const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); m.position.set(p.x, p.y + 0.5, p.z); m.rotation.y = a; addBfx({ mesh: m, life: 0.4, step(dt, k) { m.scale.setScalar(1 + k * 3.4); m.material.opacity = 0.9 * (1 - k); } }); } // a ring on the wall where his feet hit it
+  const RICO_MAX = 5; // cuts a second at the very end; nobody can see him by then
+  function vRicoPlan(e, W) { // the next cut, shown on the floor before it comes
+    const V = e.vs, gap = 1 / W.rate; if (W.left <= 0) { W.red = !W.red; if (W.rate < 1.6 && Math.random() < 0.3 && !W.red) W.red = false; W.gid++; W.left = W.rate < 1.7 ? 1 : W.rate < 3 ? (W.red ? 1 : 2) : W.red ? 2 : 3 + (Math.random() < 0.4 ? 1 : 0); W.say = 1; } W.left--; W.n++;
+    const A = W.q.length ? W.q[W.q.length - 1].B : W.A, h = vAim(e, Math.max(0, W.next - W.t) * 0.9), c = { t: W.next, A, red: W.red, gid: W.gid, h: Math.min(0.18, gap * 0.4), id: W.n }; vRicoLine(c, h.x, h.z); c.g = floorMark('line', A.x, A.z, c.a, { w: c.red ? 1.9 : 3, l: 1, c: c.red ? V_RED : V_BLUE }); c.g.scale.z = c.L; c.T = Math.max(0.1, W.next - W.t); W.q.push(c); W.next += gap;
+    if (W.say) { W.say = 0; popup(P.pos, c.red ? 'DODGE' : 'BLOCK', c.red ? '#ff8090' : '#9bdcff'); }
+  }
+  function vRicoLine(c, x, z) { c.a = Math.atan2(x - c.A.x, z - c.A.z); const sa = Math.sin(c.a), ca = Math.cos(c.a); c.L = Math.max(6, -2 * (c.A.x * sa + c.A.z * ca)); c.B = { x: c.A.x + sa * c.L, z: c.A.z + ca * c.L }; }
+  function vRicoStep(e, dt) {
+    const V = e.vs, W = V.wall, p = e.g.position, face = (a, tilt) => { e.g.rotation.y = a; e.g.rotation.x = tilt; }; if (e.seq !== W.s) { vRicoEnd(e); return; } e.stun = 0; e.state = 'windup'; e.cast = 9; W.t += dt;
+    if (W.t < 0) { const u = (W.t + 0.5) / 0.5; p.x = W.x + (W.A.x - W.x) * u; p.z = W.z + (W.A.z - W.z) * u; p.y = 4.4 * u + Math.sin(u * 3.14) * 2.4; face(Math.atan2(W.A.x - W.x, W.A.z - W.z), -0.7 * u); return; } // up onto the wall
+    if (W.m === 'leap') { W.m = 'go'; p.x = W.A.x; p.z = W.A.z; p.y = 4.4; vRicoSplash(p, Math.atan2(p.x, p.z), 0xc07aff); }
+    if (W.m === 'land') {
+      const u = Math.min(1, (W.t - W.t0) / 0.34); p.x = W.x + (W.B.x - W.x) * u; p.z = W.z + (W.B.z - W.z) * u; p.y = 4.4 * (1 - u * u); face(Math.atan2(P.pos.x - p.x, P.pos.z - p.z), 0.9 * (1 - u)); if (u < 1) return; const clean = !W.hurt; vRicoEnd(e); addRing(p.x, p.z, 3.4, 0xc07aff, 0.35, true); V.hop = 0; V.t = 2.4;
+      if (clean) { e.stun = 3; V.t = 0.6; banner('PERFECT! He never touched you.'); popup(p, 'He slipped. HIT HIM!', '#fde68a'); P.ult = Math.min(100, P.ult + 25); } else popup(p, 'He is out of breath. NOW!', '#fde68a'); return;
+    }
+    const sec = Math.floor(W.t); if (sec > W.sec) { W.sec = sec; const r = 0.9 * Math.pow(RICO_MAX / 0.9, Math.min(1, sec / Math.floor(W.dur - 1.6))); if (r > W.rate) { W.rate = r; popup(P.pos, r > RICO_MAX - 0.05 ? 'TOO FAST TO SEE!' : r.toFixed(1) + ' cuts a second', '#e9d2ff'); shake = Math.max(shake, 0.1 + 0.04 * sec); } } // faster every second
+    const lead = (0.48 + 0.26 / W.rate) * V.slow; while (W.next <= W.dur && W.next - lead <= W.t) vRicoPlan(e, W);
+    for (const c of W.q) if (c.g) c.g.children[0].material.opacity = 0.14 + 0.5 * Math.max(0, 1 - (c.t - W.t) / c.T);
+    const c = W.q[0]; if (!c) { if (W.next > W.dur) { W.m = 'land'; W.t0 = W.t; W.x = p.x; W.z = p.z; const v = new THREE.Vector3(P.pos.x + (p.x - P.pos.x) * 0.24, 0, P.pos.z + (p.z - P.pos.z) * 0.24); clampArena(v); W.B = v; } return; }
+    if (W.t < c.t - c.h) { p.x = c.A.x; p.z = c.A.z; p.y = 4.4; face(c.a, 1.1); if (!c.red && W.q.length === 1) { vRicoLine(c, P.pos.x, P.pos.z); if (c.g) { c.g.rotation.y = c.a; c.g.scale.z = c.L; } } }
+    else {
+      if (!c.go) { c.go = 1; if (!c.red) vRicoLine(c, P.pos.x, P.pos.z); if (W.q[1]) W.q[1].A = c.B; dropMark(c.g); c.g = null; const k = c.red ? V_RED : V_BLUE, sa = Math.sin(c.a), ca = Math.cos(c.a); c.up = Math.max(0.08, Math.min(0.92, ((P.pos.x - c.A.x) * sa + (P.pos.z - c.A.z) * ca) / c.L)); if (gfx.fx) streakFx(c.A.x, c.A.z, c.a, c.L, 1.5, k, 0.3, 1.2); else addRing(P.pos.x, P.pos.z, 2, k, 0.2, true); }
+      const sa = Math.sin(c.a), ca = Math.cos(c.a), v = Math.max(-1, Math.min(1, (W.t - c.t) / c.h)), u = v < 0 ? c.up * (1 + v) : c.up + (1 - c.up) * v; p.x = c.A.x + sa * c.L * u; p.z = c.A.z + ca * c.L * u; p.y = 0.25 + 4.1 * v * v; face(c.a, 1.25 - 1.9 * Math.max(0, v));
+      if (!c.cut && W.t >= c.t) { c.cut = 1; vRicoCut(e, W, c, Math.abs((P.pos.x - c.A.x) * ca - (P.pos.z - c.A.z) * sa)); if (e.hp <= 0 || run.over || V.wall !== W) return; }
+      if (v >= 1) { p.y = 4.4; vRicoSplash(p, c.a, c.red ? V_RED : V_BLUE); shake = Math.max(shake, 0.13); W.q.shift(); }
+    }
+    if (W.rate > 3.4) e.g.visible = false; else if (W.rate > 2 && c.go) e.g.visible = Math.floor(W.t * 30) % 2 === 0; // you see him less and less
+  }
+  function vRicoCut(e, W, c, off) { // the moment he passes you
+    const p = e.g.position; if (c.red) {
+      if (off > 1.2 || P.invuln > 0) { if (off < 3) popup(P.pos, 'Dodged!', '#86efac'); return; } if (P.defT > 0) { P.defT = 0; popup(P.pos, 'Red cannot be blocked!', '#ff8090'); }
+    } else {
+      if (off > 3.5) return; if (P.defT > 0 || P.block) { // steel on steel. While blue keeps coming, your guard stays up
+        const n = W.q[1]; W.got++; run.defl = (run.defl || 0) + 1; P.defT = n && !n.red ? Math.max(P.defT, n.t - W.t + 0.05) : 0; P.defCd = P.defT; P.invuln = Math.max(P.invuln, 0.05); P.ult = Math.min(100, P.ult + 3); shake = Math.max(shake, 0.28); popup(P.pos, 'Blocked!', '#9bdcff'); burst(P.pos.x, 1.35, P.pos.z, 0xbfe6ff, 14, 9, 0.35); addRing(P.pos.x, P.pos.z, 2.6, V_BLUE, 0.3, true); hitEnemy(e, weaponDmg(eqId()) * 0.5, true); return; }
+      if (W.t - W.last < 0.38) return; P.invuln = 0; // blue follows a dodge
+    }
+    W.hurt++; W.last = W.t; hurtPlayer(e.dmg * RICO_DMG * Math.min(1, 2.2 / W.rate) * (P.block ? 2 : 1), e); if (gfx.fx) arcFx(2.6, 0, c.id % 2 ? 1 : -1, { life: 0.18, face: c.a, x: P.pos.x, z: P.pos.z, color: c.red ? V_RED : V_BLUE });
+  }
+  const RICO_DMG = 0.42;
   function vTwin(g) { const K = []; g.traverse((q) => { K.push([q, q.userData]); q.userData = {}; }); const m = g.clone(true); for (const [q, u] of K) q.userData = u; return m; } // a copy of his shape only; copying everything he carries would freeze the game
   function vVanish(e) { const V = e.vs, p = e.g.position; V.inv = V_INV; V.step = 0.3; burst(p.x, 1.3, p.z, 0xc07aff, 26, 6, 0.5); addRing(p.x, p.z, 3, 0xc07aff, 0.35, true); if (!V.said) { V.said = 1; banner('"Blink."'); } popup(P.pos, 'He is invisible! Watch the floor', '#cf9bff'); for (const m of V.twin) m.visible = false; }
   function vespTick(e, dt) { // runs every frame, stunned or not
     const V = e.vs, p = e.g.position, j = P.pos.x - V.px, l = P.pos.z - V.pz; if (Math.hypot(j, l) < 2) { const k = Math.min(1, dt * 9); V.vx += (j / dt - V.vx) * k; V.vz += (l / dt - V.vz) * k; } V.px = P.pos.x; V.pz = P.pos.z; if (V.inv > 0) { V.inv -= dt; V.step -= dt; if (V.step <= 0) { V.step = 0.42; addRing(p.x, p.z, 0.55, 0x8a5ac8, 0.45, false); } if (V.inv <= 0) { V.invCd = vOf(e, [15, 12, 9, 9]); burst(p.x, 1.3, p.z, 0xc07aff, 18, 5, 0.4); } } else V.invCd -= dt;
-    e.g.visible = !(V.inv > 0) || e.stun > 0 || e.flash > 0;
+    e.g.visible = !(V.inv > 0) || e.stun > 0 || e.flash > 0; V.ricoCd -= dt; if (V.wall) vRicoStep(e, dt);
   }
   function vespMoves(e, dist, dt) {
     const p = e.g.position, f = e.hp / e.maxHp, od = !vHeld(), want = od && f < 0.2 ? 4 : f < (od ? 0.45 : 0.34) ? 3 : f < 0.7 ? 2 : 1;
-    if (!e.vs) { e.ph = e.phase = 1; e.tcol = 0xc07aff; e.stand = 1; e.vs = { slow: 1 + 0.25 * (1 - vReal()), vx: 0, vz: 0, px: P.pos.x, pz: P.pos.z, t: 0.7, hop: 2, inv: 0, invCd: 6, last: '', run: null, pause: 0.2, twin: [0, 1].map(() => { const m = vTwin(e.g); m.visible = false; scene.add(m); (run.props = run.props || []).push(m); return m; }) }; }
-    const V = e.vs; if (want > e.ph) { e.ph = e.phase = want; e.rage = true; e.seq++; e.stun = 0; e.evade = false; V.invCd = 0; V.t = 0.8; V.run = null; shake = 0.8; banner(want === 2 ? '"Faster."' : want === 3 ? '"Kestrel has the title. I never wanted it. Look."' : '"Nobody alive has seen this. OVERDRIVE."'); if (want === 4) overdrive(e); addRing(p.x, p.z, 10, 0xc07aff, 0.6, true); pillar(p.x, p.z, 2, 0xc07aff); return true; }
+    if (!e.vs) { e.ph = e.phase = 1; e.tcol = 0xc07aff; e.stand = 1; e.vs = { slow: 1 + 0.25 * (1 - vReal()), vx: 0, vz: 0, px: P.pos.x, pz: P.pos.z, t: 0.7, hop: 2, inv: 0, invCd: 13, ricoCd: 5, last: '', run: null, pause: 0.2, twin: [0, 1].map(() => { const m = vTwin(e.g); m.visible = false; scene.add(m); (run.props = run.props || []).push(m); return m; }) }; }
+    const V = e.vs; if (want > e.ph) { e.ph = e.phase = want; e.rage = true; e.seq++; e.stun = 0; e.evade = false; V.invCd = Math.min(V.invCd, 3); V.ricoCd = 0; if (V.wall) vRicoEnd(e); V.t = 0.8; V.run = null; shake = 0.8; banner(want === 2 ? '"Faster."' : want === 3 ? '"Kestrel has the title. I never wanted it. Look."' : '"Nobody alive has seen this. OVERDRIVE."'); if (want === 4) overdrive(e); addRing(p.x, p.z, 10, 0xc07aff, 0.6, true); pillar(p.x, p.z, 2, 0xc07aff); return true; }
     e.slip = Math.max(0, (e.slip || 0) - dt); V.t -= dt;
     if (V.run) { const dx = V.run.x - p.x, dz = V.run.z - p.z, d = Math.hypot(dx, dz), s = (e.ph === 4 ? 95 : 62) * dt; if (d <= s) { p.x = V.run.x; p.z = V.run.z; V.run = null; V.t = V.pause; } else { p.x += dx / d * s; p.z += dz / d * s; } return true; }
     if (e.evade) { e.evT -= dt; if (V.t <= 0) vHop(e, 3.2, 5.4); if (e.evT <= 0) { e.evade = false; V.t = 0.4; } return true; }
     if (V.t > 0) return true; if (V.hop > 0) { V.hop--; vHop(e, 3, 6.5); return true; }
     V.hop = 1 + Math.floor(Math.random() * (e.ph + 1)); V.t = vOf(e, [1.05, 0.85, 0.7, 0.42]) * V.slow; // the moment he stands still is yours
+    if (V.inv <= 0 && V.ricoCd <= 0 && !V.next) { V.last = 'rico'; vRico(e); return true; }
     if (V.inv <= 0 && V.invCd <= 0) { vVanish(e); V.t = 0.5; return true; }
     const pool = ['cuts', 'cuts', 'cross', 'knives', 'evade'].concat(e.ph > 1 ? ['mirror', 'mirror'] : []).filter((k) => k !== V.last), k = V.next || (e.ph === 4 && V.last !== 'hundred' && Math.random() < 0.22 ? 'hundred' : pool[Math.floor(Math.random() * pool.length)]); V.next = ''; V.last = k;
     if (k === 'evade') { e.evade = true; e.evT = 3.2; e.evN = e.ph; e.slip = 0.25; popup(p, 'EVASION', '#cf9bff'); return true; } V_MOVE[k](e); return true;
@@ -6750,6 +6858,7 @@
 
   // ---------- Update (Rift) ----------
   function update(dt) {
+    if (run.show) { stepShow(dt); updateBfx(dt); return; }
     const s = stats();
 
     for (const k of ['haste', 'power', 'fury', 'rapid']) P.buf[k] = Math.max(0, P.buf[k] - dt);
@@ -6870,7 +6979,7 @@
       if (e.asleep) { if (napStep(e, dt)) continue; } else farStep(e, dt);
       e.speed = e.baseSpeed * (e.hex > 0 ? 0.65 : 1);
       if (e.defLock > 0) e.defLock -= dt;
-      if (e.vs) vespTick(e, dt);
+      if (e.vs) { vespTick(e, dt); if (run.over) return; if (e.hp <= 0) continue; }
       if (e.stun > 0) {
         e.stun -= dt;
         e.state = 'chase'; e.cast = 0;
@@ -6885,7 +6994,7 @@
       const TP = navTo(e, targetOf(e, dt), dt), dx = TP.x - ex, dz = TP.z - ez;
       const dist0 = Math.hypot(dx, dz) || 0.001, dist = e.nav ? 99 : dist0;
       const nx = dx / dist0, nz = dz / dist0;
-      if (e.state !== 'dash') e.g.rotation.y = Math.atan2(dx, dz);
+      if (e.state !== 'dash' && !(e.vs && e.vs.wall)) e.g.rotation.y = Math.atan2(dx, dz);
       const T = e.type;
 
       if (e.flee) thiefStep(e, dt, nx, nz, dist);
@@ -7107,11 +7216,12 @@
     $('bossBarWrap').classList.toggle('hidden', !boss);
     if (boss) {
       { const T2 = run.trial ? enemies.filter((q) => q.boss) : [boss]; run.barMax = Math.max(run.trial && run.barW === run.wave ? run.barMax || 0 : 0, T2.reduce((a, q) => a + q.maxHp, 0)); run.barW = run.wave; $('bossFill').style.width = Math.max(0, T2.reduce((a, q) => a + Math.max(0, q.hp), 0) / run.barMax * 100) + '%'; } $('shellBar').classList.toggle('hidden', !(boss.shell > 0)); if (boss.shell > 0) $('shellFill').style.width = (boss.shell / boss.shellMax) * 100 + '%';
-      $('bossName').textContent = run.trial && run.wave === 3 ? enemies.filter((q) => q.boss).map((q) => MONSTERS[q.kind].name).join(' and ') : boss.mission ? 'Alpha Ant Queen' : boss.name || MONSTERS[boss.kind].name; if (boss.shell > 0) $('bossName').textContent += ' \u00b7 break the shell'; else if (boss.vs && boss.vs.inv > 0) $('bossName').textContent += ' \u00b7 invisible ' + Math.ceil(boss.vs.inv); else if (boss.vs) $('bossName').textContent += boss.ph === 4 ? ' \u00b7 OVERDRIVE' : vHeld() ? ' \u00b7 holding back ' + vHeld() + '%' : ' \u00b7 not holding back'; else if (boss.evade) $('bossName').textContent += ' \u00b7 evasion';
+      $('bossName').textContent = run.trial && run.wave === 3 ? enemies.filter((q) => q.boss).map((q) => MONSTERS[q.kind].name).join(' and ') : boss.mission ? 'Alpha Ant Queen' : boss.name || MONSTERS[boss.kind].name; if (boss.shell > 0) $('bossName').textContent += ' \u00b7 break the shell'; else if (boss.vs && boss.vs.inv > 0) $('bossName').textContent += ' \u00b7 invisible ' + Math.ceil(boss.vs.inv); else if (boss.vs && boss.vs.wall) $('bossName').textContent += ' \u00b7 Ricochet, ' + boss.vs.wall.rate.toFixed(1) + ' cuts a second'; else if (boss.vs) $('bossName').textContent += boss.ph === 4 ? ' \u00b7 OVERDRIVE' : vHeld() ? ' \u00b7 holding back ' + vHeld() + '%' : ' \u00b7 not holding back'; else if (boss.evade) $('bossName').textContent += ' \u00b7 evasion';
     }
   }
 
   function updateCamera() {
+    if (mode === 'run' && run && run.show) { const S = run.show, k = gfx.shake ? shake * shake * 0.5 : 0; camera.position.set(S.cam.x + R(-k, k), S.cam.y + R(-k, k), S.cam.z + R(-k, k)); camera.lookAt(S.look); return; }
     let d = gfx.cam;
     const cx = Math.sin(camYaw) * Math.cos(camPitch) * d;
     const cy = Math.sin(camPitch) * d;
@@ -7575,7 +7685,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
