@@ -39,9 +39,9 @@ Read all of this before changing the game. Players don't need this folder; it on
 
 **Ant of Death** (level 80): outer shell, evasion mode, deflect timing. Vesper joins, loses, and five A-Rank healers save him.
 
-**Ascendant Stars:** ten fall when an Ascendant dies, there are always fifty in the world (a used one wakes up somewhere else), and the strongest things are made with them. Five Ascendants have died; Nell, the first, only stopped.
+**Ascendant Stars:** ten fall when an Ascendant dies, there are always fifty in the world (**each can be used exactly twice**, `useStar`; after that it goes dark and wakes up somewhere else), and the strongest things are made with them. Five Ascendants have died; Nell, the first, only stopped.
 
-**X-Rank gear** comes only from the Armory: 5000 gold + 1 Ascendant Star + 3 A-Rank items. X-Rank weapon missions are very hard on purpose.
+**X-Rank gear** comes only from the Armory: 5000 gold + 1 use of an Ascendant Star + 3 A-Rank items. X-Rank weapon missions are very hard on purpose.
 
 **Codes** in the stats screen exist and must keep working, also after a rebirth. Don't list them in public text.
 
@@ -58,6 +58,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v65: an Ascendant Star can be used twice.
 - v64: saves that finished the old version of that mission get the crowning on their next visit to headquarters.
 - v63: the D-Rank Rift that turns into an A-Rank is rebuilt ("The Rift That Lied"): two maps to explore, four recruits trapped in crystal, a much harder Red Warden. Winning it leads to the crowning cutscene (sixth X-Rank, gold cape and crown), and after that everybody in headquarters respects the player. Blood Greatsword buffed: Crimson Tempest is bigger, pulls enemies in, poisons them and ends with a slam.
 - v62 (from playtesting): scenery between you and the camera steps aside, the black hole no longer whites out the screen, the Great Hammer has a glowing rim instead of a flat orange plate, event cards no longer cover the health bar.

@@ -733,10 +733,13 @@
   const X_LEVEL = 42;
   if (!save.mats || typeof save.mats !== 'object') save.mats = {};
   const matN = (k) => save.mats[k] || 0;
+  // every Ascendant Star can be used exactly twice: the first time it only gets dimmer (save.starHalf), the second time it is gone
+  function useStar(n) { for (let i = 0; i < n; i++) if (save.starHalf) { save.starHalf = 0; save.mats.star = Math.max(0, matN('star') - 1); } else save.starHalf = 1; }
+  const starUses = () => Math.max(0, matN('star') * 2 - (save.starHalf ? 1 : 0)), starNote = () => (save.dev || !matN('star') ? '' : ' (' + starUses() + (starUses() === 1 ? ' use' : ' uses') + ' left)');
   const coreKey = (lv) => 'c' + (lv <= 3 ? 0 : lv <= 7 ? 1 : lv <= 12 ? 2 : 3);
   function recipe(id, rk) { const r = RECIPES[rk], t = WEAPON_MAT[id], need = [['c' + (rk - 1), r.core], [t + '1', r.rare]]; if (r.epic) need.push([t + '2', r.epic]); if (r.star) need.push(['star', r.star]); return { lv: r.lv, gold: r.gold, need }; }
   function canForge(id, rk) { const r = recipe(id, rk); return save.lv >= r.lv && save.gold >= r.gold && r.need.every((n) => matN(n[0]) >= n[1]); }
-  function matTag(k, n, have) { return '<span class="mat' + (have !== undefined && have < n ? ' lack' : '') + '" style="--m:' + MAT_COL[MATS[k][1]] + '">' + MATS[k][0] + ' ' + (have === undefined ? 'x' + n : have + '/' + n) + '</span>'; }
+  function matTag(k, n, have) { return '<span class="mat' + (have !== undefined && have < n ? ' lack' : '') + '" style="--m:' + MAT_COL[MATS[k][1]] + '">' + MATS[k][0] + ' ' + (have === undefined ? 'x' + n : have + '/' + n) + (k === 'star' && (have !== undefined || n === matN('star')) ? starNote() : '') + '</span>'; }
   function recipeHtml(id, rk) { const r = recipe(id, rk); return '<div class="recipe"><span class="mat' + (save.lv < r.lv ? ' lack' : '') + '" style="--m:#fde68a">Level ' + r.lv + '</span><span class="mat' + (save.gold < r.gold ? ' lack' : '') + '" style="--m:#fbbf24">' + save.gold + '/' + r.gold + ' gold</span>' + r.need.map((n) => matTag(n[0], n[1], matN(n[0]))).join('') + '</div>'; }
   function gainMat(k, n, pos) {
     save.mats[k] = matN(k) + n; run.mats = run.mats || {}; run.mats[k] = (run.mats[k] || 0) + n;
@@ -777,7 +780,7 @@
       for (const k of g[1]) {
         const m = MARKET[k], left = mktLeft(k), locked = save.rift < m[2], row = document.createElement('div'), info = document.createElement('div'), b = document.createElement('button');
         row.className = 'item mktRow' + (locked ? ' locked' : ''); row.dataset.k = k;
-        info.innerHTML = '<div class="name" style="color:' + MAT_COL[MATS[k][1]] + '">' + MATS[k][0] + (need[k] ? ' <span class="needTag">Need ' + need[k] + '</span>' : '') + '</div><div class="meta">You have ' + matN(k) + (locked ? '' : ' \u00b7 ' + left + ' in stock') + '</div>';
+        info.innerHTML = '<div class="name" style="color:' + MAT_COL[MATS[k][1]] + '">' + MATS[k][0] + (need[k] ? ' <span class="needTag">Need ' + need[k] + '</span>' : '') + '</div><div class="meta">You have ' + matN(k) + (k === 'star' ? starNote() + '. Every star can be used twice' : '') + (locked ? '' : ' \u00b7 ' + left + ' in stock') + '</div>';
         b.textContent = locked ? 'Reach Rift ' + m[2] : left < 1 ? 'Sold out' : 'Buy (' + m[0] + 'g)'; b.disabled = locked || left < 1 || save.gold < m[0];
         b.addEventListener('click', () => buyMat(k)); row.appendChild(info); row.appendChild(b); list.appendChild(row);
       }
@@ -942,12 +945,12 @@
   function gearText() { const t = []; for (const s of SLOTS) { const k = xWorn(s); if (!k) continue; const X = XGEAR[k], c = XG.cd[k] || 0; t.push(X.pw.toUpperCase() + (k === 'gale' && XG.tail > 0 ? ' ' + XG.tail.toFixed(1) + 's' : k === 'egg' ? (XG.fury > 0 ? ' FURY!' : ' ' + Math.floor(XG.grow * 100) + '%') : k === 'mirror' ? (XG.extra > 0 ? ' x3 ' + XG.extra.toFixed(1) + 's' : '') : k === 'oath' ? (XG.calm > 4 ? ' healing' : '') : c > 0 ? ' ' + Math.ceil(c) + 's' : X.cd ? ' ready' : '')); } return t; }
   const xSpare = () => save.items.filter((q) => q.rank === 4 && !q.x).sort((a, b) => (save.equip[a.slot] === a.id) - (save.equip[b.slot] === b.id)); // what you are not wearing goes first
   function forgeX(k) {
-    const X = XGEAR[k], L = xSpare(); if (!X || mode !== 'hq' || shopTab !== 'armory' || save.items.some((q) => q.x === k) || save.gold < XCOST.gold || matN('star') < XCOST.star || (L.length < XCOST.items && !save.dev)) return; if (!save.dev) { for (const it of L.slice(0, XCOST.items)) { if (save.equip[it.slot] === it.id) save.equip[it.slot] = null; save.items = save.items.filter((q) => q.id !== it.id); } save.gold -= XCOST.gold; save.mats.star -= XCOST.star; }
-    save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot: X.slot, rank: 5, name: X.name, x: k }; save.items.push(it); if (!xWorn(X.slot)) save.equip[X.slot] = it.id; persist(); renderShop(); const m = $('armMsg'); if (m) m.innerHTML = '<b style="color:#ffd76a">' + X.name + '</b> is finished' + (save.equip[X.slot] === it.id ? ', and you are wearing it.' : '. You can equip it below.'); burst(P.pos.x, 1.2, P.pos.z, X.col, 40, 8, 0.8); pillar(P.pos.x, P.pos.z, 2, X.col);
+    const X = XGEAR[k], L = xSpare(); if (!X || mode !== 'hq' || shopTab !== 'armory' || save.items.some((q) => q.x === k) || save.gold < XCOST.gold || matN('star') < XCOST.star || (L.length < XCOST.items && !save.dev)) return; if (!save.dev) { for (const it of L.slice(0, XCOST.items)) { if (save.equip[it.slot] === it.id) save.equip[it.slot] = null; save.items = save.items.filter((q) => q.id !== it.id); } save.gold -= XCOST.gold; useStar(XCOST.star); }
+    save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot: X.slot, rank: 5, name: X.name, x: k }; save.items.push(it); if (!xWorn(X.slot)) save.equip[X.slot] = it.id; persist(); renderShop(); const m = $('armMsg'); if (m) m.innerHTML = '<b style="color:#ffd76a">' + X.name + '</b> is finished' + (save.equip[X.slot] === it.id ? ', and you are wearing it.' : '. You can equip it below.') + (save.dev ? '' : save.starHalf ? ' The star got dimmer, but you can use it one more time.' : ' That was the star\'s second time. It has gone dark.'); burst(P.pos.x, 1.2, P.pos.z, X.col, 40, 8, 0.8); pillar(P.pos.x, P.pos.z, 2, X.col);
   }
   function renderArmory(list) {
     const L = xSpare(), st = matN('star'), okG = save.gold >= XCOST.gold, okS = st >= XCOST.star, okI = save.dev || L.length >= XCOST.items, top = document.createElement('div'); top.className = 'armTop';
-    top.innerHTML = '<p class="desc">X-Rank gear is made here and nowhere else. Every piece has a power that helps you in a fight. You can wear one armor, one trinket and one pair of boots.</p><p class="desc">Each one is built around an Ascendant Star. Ten fall when an Ascendant dies, and there are only fifty in the world.</p><div class="recipe"><span class="mat' + (okG ? '' : ' lack') + '" style="--m:#fbbf24">Gold ' + (save.dev ? '\u221e' : save.gold) + '/' + XCOST.gold + '</span><span class="mat' + (okS ? '' : ' lack') + '" style="--m:#fde68a">Ascendant Star ' + (save.dev ? '\u221e' : st) + '/' + XCOST.star + '</span><span class="mat' + (okI ? '' : ' lack') + '" style="--m:#ffb454">A-Rank items ' + (save.dev ? '\u221e' : L.length) + '/' + XCOST.items + '</span></div><p class="desc" id="armMsg" aria-live="polite">' + (okG && okS && okI ? (save.dev ? 'The developer code pays for everything.' : 'The next piece will use up: ' + L.slice(0, 3).map((q) => q.name + (save.equip[q.slot] === q.id ? ' (you are wearing it)' : '')).join(', ') + '.') : 'Every piece costs all three. A-Rank items come from Rifts 13 and up. Stars come from the Material Market, raids, and sometimes from late guardians.') + '</p>'; list.appendChild(top);
+    top.innerHTML = '<p class="desc">X-Rank gear is made here and nowhere else. Every piece has a power that helps you in a fight. You can wear one armor, one trinket and one pair of boots.</p><p class="desc">Each one is built around an Ascendant Star. Ten fall when an Ascendant dies, and there are only fifty in the world. A star can be used twice, and then it goes dark.</p><div class="recipe"><span class="mat' + (okG ? '' : ' lack') + '" style="--m:#fbbf24">Gold ' + (save.dev ? '\u221e' : save.gold) + '/' + XCOST.gold + '</span><span class="mat' + (okS ? '' : ' lack') + '" style="--m:#fde68a">Ascendant Star ' + (save.dev ? '\u221e' : st) + '/' + XCOST.star + starNote() + '</span><span class="mat' + (okI ? '' : ' lack') + '" style="--m:#ffb454">A-Rank items ' + (save.dev ? '\u221e' : L.length) + '/' + XCOST.items + '</span></div><p class="desc" id="armMsg" aria-live="polite">' + (okG && okS && okI ? (save.dev ? 'The developer code pays for everything.' : 'The next piece will use up: ' + L.slice(0, 3).map((q) => q.name + (save.equip[q.slot] === q.id ? ' (you are wearing it)' : '')).join(', ') + '.') : 'Every piece costs all three. A-Rank items come from Rifts 13 and up. Stars come from the Material Market, raids, and sometimes from late guardians.') + '</p>'; list.appendChild(top);
     for (const s of SLOTS) { const h = document.createElement('div'); h.className = 'shopHead'; h.textContent = { armor: 'Armor', trinket: 'Trinkets', boots: 'Boots' }[s]; list.appendChild(h);
       for (const k of Object.keys(XGEAR)) { const X = XGEAR[k]; if (X.slot !== s) continue; const own = save.items.find((q) => q.x === k), eq = own && save.equip[s] === own.id, row = document.createElement('div'), info = document.createElement('div'), b = document.createElement('button'); row.className = 'item'; row.dataset.x = k; info.innerHTML = '<div class="name" style="color:' + hex2css(X.col) + '">[X] ' + X.name + '</div><div class="meta">' + itemText({ slot: s, rank: 5 }).replace(/^\w+: /, '') + '</div><div class="desc"><b>' + X.pw + ':</b> ' + X.t + '</div>'; b.textContent = eq ? 'Wearing it' : own ? 'Equip' : 'Forge'; b.disabled = !!eq || (!own && !(okG && okS && okI)); b.addEventListener('click', () => { if (own) { save.equip[s] = own.id; persist(); renderShop(); } else forgeX(k); }); row.appendChild(info); row.appendChild(b); list.appendChild(row); } }
   }
@@ -3414,7 +3417,9 @@
       ['wren', 'Five. I know all of their names. Almost nobody else does.'],
       ['marr', 'The strongest things ever made had one of these inside them. Every one. Our Armory cannot make X-Rank gear with anything less.'],
       ['you', 'And when I use it, is it gone? Is that part of them gone?'],
-      ['wren', 'No. It goes dark, and it wakes up somewhere else. I count them every winter, and it is always fifty. I think they like being useful.'],
+      ['wren', 'Not the first time. It only gets a little dimmer. A star can be used twice.'],
+      ['you', 'And after the second time?'],
+      ['wren', 'Then it goes dark in your hands, and that same night it wakes up somewhere else. I count them every winter, and it is always fifty. I think they like being useful.'],
       ['nar', 'She closes the book, but not before you see the page: five names, and an empty line under them.'],
       ['wren', 'That line stays empty. Do you hear me? I am not learning to count to sixty.']]];
   SCENES.crown6 = ['The Sixth Chair by the Gate', [
@@ -4091,7 +4096,7 @@
   function showNell() { showNotice(nellHome() ? 'Six Chairs' : 'The Long Street', 'You finished Chapter 7. Reward: ' + (nellHome() ? '+10% XP forever, and Nell has moved into headquarters.' : '+10% gold from monsters forever.') + (raidN() < 3 ? ' You still have raids to finish, and then one last battle at level 80.' : raidN() < 4 ? ' One battle is left. It opens at level 80.' : ' Go back to headquarters. Somebody has set a table.')); addNell(); updateObjective(); }
   function finGift() { save.gold += 10000; if (!save.mats) save.mats = {}; save.mats.star = (save.mats.star || 0) + 2; persist(); showNotice('The End', 'You finished the whole story. Hettie sent you home with 10,000 gold and 2 Ascendant Stars, wrapped in a tea towel.'); updateObjective(); }
   LORE.push([13, 'Ascendant Stars', 'When an Ascendant dies, ten stars fall from the place where they stood. There are fifty in the whole world, so it has happened five times. Nothing else is strong enough to make the strongest things there are.'],
-    [14, 'Always fifty', 'A star that is used up in a forge goes dark, and the same night it wakes up somewhere else: in a Rift, under a field, once in a bucket. Archivist Wren counts them every winter. It is always fifty.'],
+    [14, 'Always fifty', 'A star can be used twice. The first time it gets dimmer. The second time it goes dark, and the same night it wakes up somewhere else: in a Rift, under a field, once in a bucket. Archivist Wren counts them every winter. It is always fifty.'],
     [19, 'The line under the total', 'Under the number fifty, the archive has one empty line. Wren drew it the day the reader stone climbed. She says it is there to stay empty, and that she will see to it.']);
   LORE.push([6, 'The five X-Ranks', 'Kestrel Dray, Bram Holloway, Vesper Kane, Juno Ashgrove and Orrin Thale. Only an X-Rank may wear a gold cape. There are five, and the tailor has been told to keep some cloth back, just in case.'],
     [22, 'Lamplighters', 'They walked the city at dusk with a ladder and a flame. A good one could do four hundred lamps and still be home for supper.'],
@@ -7187,7 +7192,7 @@
     if (rk >= 4) return;
     if (!canForge(id, rk + 1)) return;
     const r = recipe(id, rk + 1);
-    save.gold -= r.gold; r.need.forEach((n) => { save.mats[n[0]] -= n[1]; });
+    save.gold -= r.gold; r.need.forEach((n) => { if (n[0] === 'star') useStar(n[1]); else save.mats[n[0]] -= n[1]; });
     save.weapons[id] = rk + 2;
     if (eqId() === id) setWeaponModel();
     if (rk + 1 === 4) unlockX(id);
