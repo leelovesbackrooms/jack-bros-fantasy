@@ -550,8 +550,8 @@
   const RANK_MULT = [1, 1.4, 2, 2.9, 4.2, 6.5];
   function weaponRank(id) { return weaponLv(id) - 1; }
   // tuned so every weapon clears the same Rift in a similar time and shape
-  const BAL = { dagger: 1.11, claws: 0.79, katana: 1.4, scythe: 1.44, staff: 0.87, frost: 1.7, storm: 1.25, void: 1.86, spear: 1.44, hammer: 1.24, greatsword: 1.25, gauntlets: 1.16, bow: 1.05, crossbow: 1.47, longbow: 0.73, chakram: 1.08 };
-  const GUARD = { dagger: 0.27, claws: 0.8, katana: 0.33, scythe: 0.47, storm: 0.66, void: 0.5, frost: 0.58, spear: 1.15, hammer: 1, greatsword: 0.9, gauntlets: 1.05, bow: 0.68, crossbow: 0.6, longbow: 0.74, chakram: 0.64 }; // share of damage taken
+  const BAL = { dagger: 1.11, claws: 0.79, katana: 1.4, scythe: 1.44, staff: 0.87, frost: 1.7, storm: 1.25, void: 1.86, spear: 1.44, hammer: 1.24, greatsword: 1.25, gauntlets: 1.38, bow: 1.05, crossbow: 1.47, longbow: 0.8, chakram: 1.08 };
+  const GUARD = { dagger: 0.27, claws: 0.8, katana: 0.33, scythe: 0.47, storm: 0.66, void: 0.5, frost: 0.58, spear: 1.15, hammer: 1, greatsword: 0.9, gauntlets: 0.99, bow: 0.68, crossbow: 0.6, longbow: 0.61, chakram: 0.64 }; // share of damage taken
   function weaponDmg(id) { return BAL[id] * stats().atk * (1 + 0.03 * save.st[PRIMARY[WEAPONS[id].base]]) * WEAPONS[id].mult * RANK_MULT[weaponRank(id)]; }
   function curName() { const id = save.equipped || 'dagger'; return WEAPONS[id].names[weaponRank(id)]; }
 
