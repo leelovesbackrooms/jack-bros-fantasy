@@ -35,7 +35,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 
 **Rifts** are places to explore: you travel, fight camps and stumble on the boss. No blessings to pick.
 
-**X-Ranks.** Five real fights, each built around its class: Juno, Bram, Orrin, Kestrel, Vesper Kane. Vesper is the hardest: he holds back 1% per level below 75, and at 75 uses Overdrive. His Ricochet speeds up to 5 cuts a second (blue = block, red = dodge). They scale with the player's level, weapon and trinket. All must stay a real challenge.
+**X-Ranks.** Five real fights, each built around its class: Juno, Bram, Orrin, Kestrel, Vesper Kane. Vesper is the hardest: he holds back 1% per level below 75, and at 75 uses Overdrive. His Ricochet speeds up to 5 cuts a second (blue = deflect, red = dodge or deflect). **Every one of his attacks can be deflected**; `node dev/deflectall.js index.html` checks it. They scale with the player's level, weapon and trinket. All must stay a real challenge.
 
 **Ant of Death** (level 80): outer shell, evasion mode, deflect timing. Vesper joins, loses, and five A-Rank healers save him.
 
@@ -58,6 +58,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v69: all of Vesper's attacks can be deflected, red Ricochet cuts included (a new color needs a new deflect).
 - v68: Crimson Tempest charges at most 6% a second (`CRIMSON_CHARGE`, about 20 seconds between uses; it was ready a second after it ended when fighting a group). To make up for it, the greatsword's normal hits do 15% more and heal 2% of max health.
 - v66: Crimson Tempest gives back 50% of the damage it does as health (`steal` in `strike`).
 - v65: an Ascendant Star can be used twice.

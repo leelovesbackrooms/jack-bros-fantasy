@@ -6602,12 +6602,12 @@
   function overdrive(e) { // his secret: he only ever shows it to someone he does not have to protect
     const p = e.g.position, V = e.vs; e.hp = Math.max(e.hp, e.maxHp * 0.42); e.dmg *= 1.08; V.inv = 0; V.next = 'hundred'; for (let i = 1; i < 7; i++) after(i * 0.09, () => { addRing(p.x, p.z, 2.6 * i, i % 2 ? 0xff4ae0 : 0xc07aff, 0.5, true); }); pillar(p.x, p.z, 3.4, 0xff4ae0); burst(p.x, 1.4, p.z, 0xff4ae0, 60, 12, 1); shake = 1.2; e.tcol = 0xff4ae0; e.g.add(sprite(0, 1.5, 0, 6.5, 0xff4ae0, 0, 0.55)); popup(p, 'OVERDRIVE', '#ff7aec');
   }
-  // ---------- Ricochet: he runs on the walls and cuts through you, faster every second. Blue cuts have to be blocked, red cuts have to be dodged ----------
+  // ---------- Ricochet: he runs on the walls and cuts through you, faster every second. Every cut can be deflected; red cuts can also be dodged, and hit back twice as hard ----------
   const V_BLUE = 0x4ab4ff, V_RED = 0xff3048, V_WALL = 23.7;
   function vRico(e) {
     const V = e.vs, p = e.g.position, s = vStart(e, 99), a = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) + R(-0.5, 0.5); kitName(e, 'Ricochet'); e.g.rotation.order = 'YXZ'; for (const m of V.twin) m.visible = false; V.run = null;
     V.wall = { s, t: -0.5, dur: vOf(e, [6.5, 7.5, 8.8, 10.5]), rate: 0.9, sec: 0, m: 'leap', x: p.x, z: p.z, A: { x: Math.sin(a) * V_WALL, z: Math.cos(a) * V_WALL }, q: [], next: 0.85 * V.slow, n: 0, gid: 0, left: 0, red: Math.random() < 0.5, hurt: 0, got: 0, last: -9 };
-    if (!V.ricoSaid) { V.ricoSaid = 1; banner('Blue cut: BLOCK it with Deflect. Red cut: DODGE it.'); }
+    if (!V.ricoSaid) { V.ricoSaid = 1; banner('Deflect every cut! Red cuts can be dodged too.'); }
   }
   function vRicoEnd(e) { const V = e.vs, W = V.wall, p = e.g.position; if (!W) return; for (const c of W.q) dropMark(c.g); V.wall = null; p.y = 0; e.g.rotation.x = 0; if (e.state === 'windup') { e.state = 'chase'; e.cast = 0; } V.ricoCd = vOf(e, [24, 19, 16, 12]); }
   function vRicoSplash(p, a, c) { burst(p.x, p.y + 0.4, p.z, c, 12, 7, 0.35); const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 36), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); m.position.set(p.x, p.y + 0.5, p.z); m.rotation.y = a; addBfx({ mesh: m, life: 0.4, step(dt, k) { m.scale.setScalar(1 + k * 3.4); m.material.opacity = 0.9 * (1 - k); } }); } // a ring on the wall where his feet hit it
@@ -6615,7 +6615,7 @@
   function vRicoPlan(e, W) { // the next cut, shown on the floor before it comes
     const V = e.vs, gap = 1 / W.rate; if (W.left <= 0) { W.red = !W.red; if (W.rate < 1.6 && Math.random() < 0.3 && !W.red) W.red = false; W.gid++; W.left = W.rate < 1.7 ? 1 : W.rate < 3 ? (W.red ? 1 : 2) : W.red ? 2 : 3 + (Math.random() < 0.4 ? 1 : 0); W.say = 1; } W.left--; W.n++;
     const A = W.q.length ? W.q[W.q.length - 1].B : W.A, h = vAim(e, Math.max(0, W.next - W.t) * 0.9), c = { t: W.next, A, red: W.red, gid: W.gid, h: Math.min(0.18, gap * 0.4), id: W.n }; vRicoLine(c, h.x, h.z); c.g = floorMark('line', A.x, A.z, c.a, { w: c.red ? 1.9 : 3, l: 1, c: c.red ? V_RED : V_BLUE }); c.g.scale.z = c.L; c.T = Math.max(0.1, W.next - W.t); W.q.push(c); W.next += gap;
-    if (W.say) { W.say = 0; popup(P.pos, c.red ? 'DODGE' : 'BLOCK', c.red ? '#ff8090' : '#9bdcff'); }
+    if (W.say) { W.say = 0; popup(P.pos, c.red ? 'DODGE OR DEFLECT' : 'DEFLECT', c.red ? '#ff8090' : '#9bdcff'); }
   }
   function vRicoLine(c, x, z) { c.a = Math.atan2(x - c.A.x, z - c.A.z); const sa = Math.sin(c.a), ca = Math.cos(c.a); c.L = Math.max(6, -2 * (c.A.x * sa + c.A.z * ca)); c.B = { x: c.A.x + sa * c.L, z: c.A.z + ca * c.L }; }
   function vRicoStep(e, dt) {
@@ -6639,12 +6639,14 @@
     }
     if (W.rate > 3.4) e.g.visible = false; else if (W.rate > 2 && c.go) e.g.visible = Math.floor(W.t * 30) % 2 === 0; // you see him less and less
   }
+  function vRicoGuard(e, W, c) { // steel on steel. Your guard stays up while the same color keeps coming; a new color needs a new deflect
+    const n = W.q[1], hot = c.red; W.got++; run.defl = (run.defl || 0) + 1; P.defT = n && n.gid === c.gid ? Math.max(P.defT, n.t - W.t + 0.05) : 0; P.defCd = P.defT; P.invuln = Math.max(P.invuln, 0.05); P.ult = Math.min(100, P.ult + 3); shake = Math.max(shake, hot ? 0.38 : 0.28); popup(P.pos, hot ? 'Deflected!' : 'Blocked!', hot ? '#ffd0a0' : '#9bdcff'); burst(P.pos.x, 1.35, P.pos.z, hot ? 0xffc890 : 0xbfe6ff, hot ? 22 : 14, 9, 0.35); addRing(P.pos.x, P.pos.z, hot ? 3.2 : 2.6, hot ? V_RED : V_BLUE, 0.3, true); hitEnemy(e, weaponDmg(eqId()) * (hot ? 1 : 0.5), true);
+  }
   function vRicoCut(e, W, c, off) { // the moment he passes you
     const p = e.g.position; if (c.red) {
-      if (off > 1.2 || P.invuln > 0) { if (off < 3) popup(P.pos, 'Dodged!', '#86efac'); return; } if (P.defT > 0) { P.defT = 0; popup(P.pos, 'Red cannot be blocked!', '#ff8090'); }
+      if (off > 1.2) { if (off < 3) popup(P.pos, 'Dodged!', '#86efac'); return; } if (P.defT > 0) { vRicoGuard(e, W, c); return; } if (P.invuln > 0) { popup(P.pos, 'Dodged!', '#86efac'); return; }
     } else {
-      if (off > 3.5) return; if (P.defT > 0 || P.block) { // steel on steel. While blue keeps coming, your guard stays up
-        const n = W.q[1]; W.got++; run.defl = (run.defl || 0) + 1; P.defT = n && !n.red ? Math.max(P.defT, n.t - W.t + 0.05) : 0; P.defCd = P.defT; P.invuln = Math.max(P.invuln, 0.05); P.ult = Math.min(100, P.ult + 3); shake = Math.max(shake, 0.28); popup(P.pos, 'Blocked!', '#9bdcff'); burst(P.pos.x, 1.35, P.pos.z, 0xbfe6ff, 14, 9, 0.35); addRing(P.pos.x, P.pos.z, 2.6, V_BLUE, 0.3, true); hitEnemy(e, weaponDmg(eqId()) * 0.5, true); return; }
+      if (off > 3.5) return; if (P.defT > 0 || P.block) { vRicoGuard(e, W, c); return; }
       if (W.t - W.last < 0.38) return; P.invuln = 0; // blue follows a dodge
     }
     W.hurt++; W.last = W.t; hurtPlayer(e.dmg * RICO_DMG * Math.min(1, 2.2 / W.rate) * (P.block ? 2 : 1), e); if (gfx.fx) arcFx(2.6, 0, c.id % 2 ? 1 : -1, { life: 0.18, face: c.a, x: P.pos.x, z: P.pos.z, color: c.red ? V_RED : V_BLUE });
