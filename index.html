@@ -4604,9 +4604,17 @@
     ixar: [['Stinger Storm', 1.5, (e) => rep3(e, 14 + e.phase * 4, 0.07, (i) => { for (let s = 0; s < (e.phase > 2 ? 3 : 2); s++) bShot(e, { a: i * 0.37 + s * 6.283 / (e.phase > 2 ? 3 : 2), sp: 10.5, m: 0.42, shape: 'spike', c: 0xffb020, s: 0.9 }); })], ['Royal Acid', 1.1, (e) => rep3(e, 4 + e.phase, 0.17, (i) => { const p = i ? bNear(R(2, 6), R(0, 6.28)) : P.pos; bLob(e, p.x, p.z, 1, 2.1, 0.6, { c: 0xffb020, then: (x, z) => bPool(e, x, z, 1.9, 2.8, 0.2, 0xffa010) }); })], ['Needle Fan', 1.2, (e) => rep3(e, 1 + e.phase, 0.36, (q) => { const a = bAim(e); for (let i = -4; i <= 4; i++) bShot(e, { a: a + (i + (q % 2) * 0.5) * 0.17, sp: 17, m: 0.42, shape: 'spike', c: 0xffd27a, s: 0.9 }); })]]
   };
   function kitName(e, n) { popup(e.g.position, n + '!', hex2css(bCol(e))); e.lastMove = n; }
+  // Rift bosses only (not raids, missions or duels). The first Rift stays gentle; the step up is biggest in the middle, where they used to fall over
+  function toughen(b) {
+    if (run.mission || run.raid || run.duel || run.rescue) return; const L = run.level, last = run.zone >= run.zones - 1; let h = L <= 9 ? 1.5 + 0.11 * (L - 1) : L <= 12 ? 2.3 : Math.max(1.8, 2.3 - 0.06 * (L - 12)); if (!last) h = 1 + (h - 1) * 0.65;
+    b.tough = 1; b.maxHp *= h; b.hp = b.maxHp; b.dmg *= L <= 12 ? Math.min(1.65, 1.15 + 0.07 * (L - 1)) : Math.max(1.3, 1.65 - 0.045 * (L - 12)); if (L === 20) b.dmg *= 0.86; else if (L === 28) b.dmg *= 0.8; b.speed *= 1.1;
+  }
+  function lastStand(e) { // the last quarter: no more long pauses, and it hits the ground running
+    e.stand = 1; e.stun = 0; e.kitCd = 1; e.baseSpeed *= 1.12; const p = e.g.position; shake = Math.max(shake, 0.6); banner((e.name || MONSTERS[e.kind].name).split(',')[0] + ' makes a last stand!'); pillar(p.x, p.z, 1.8, bCol(e)); for (let i = 1; i < 4; i++) after(i * 0.12, () => addRing(p.x, p.z, 3.2 * i, bCol(e), 0.4, true));
+  }
   function kitTurn(e, dt) { // true when it starts an attack
     const K = KIT[e.kit || e.kind]; e.kitCd = (e.kitCd === undefined ? 2 : e.kitCd) - dt; if (e.kitCd > 0) return false;
-    const pool = K.filter((q) => q[0] !== e.lastMove), q = pool[Math.floor(Math.random() * pool.length)], h = !!(e.rage || e.said); kitName(e, q[0]); addRing(e.g.position.x, e.g.position.z, 2.4, bCol(e), 0.35, true); e.state = 'windup'; e.cast = q[1]; e.kitCd = q[1] + (e.kind.indexOf('xr_') === 0 || e.kind === 'echo' || e.kind === 'nell' ? 3.6 : 2.6) * (h ? 0.72 : 1); q[2](e, h); return true;
+    const pool = K.filter((q) => q[0] !== e.lastMove), q = pool[Math.floor(Math.random() * pool.length)], h = !!(e.rage || e.said); kitName(e, q[0]); addRing(e.g.position.x, e.g.position.z, 2.4, bCol(e), 0.35, true); e.state = 'windup'; e.cast = q[1]; e.kitCd = q[1] + (e.kind.indexOf('xr_') === 0 || e.kind === 'echo' || e.kind === 'nell' ? 3.6 : 2.6) * (h ? 0.72 : 1) * (e.stand ? 0.42 : e.tough ? 0.66 : 1); if (e.tough) { const most = e.stand ? 2 : e.rage ? 1 : 0; if ((e.combo || 0) < most && Math.random() < 0.6) { e.combo = (e.combo || 0) + 1; e.kitCd = q[1] + 0.3; } else e.combo = 0; } q[2](e, h); return true;
   }
   function knightShots(e, K, fast) { const L = KNIGHT_SHOTS[e.kind], pool = L.filter((q) => q[0] !== e.lastMove), q = pool[Math.floor(Math.random() * pool.length)]; kitName(e, q[0]); q[2](e); K.m = 'rest'; K.t = q[1] + 0.5 * fast; e.g.rotation.y = K.a; }
 
@@ -6131,6 +6139,7 @@
       const arrive = () => {
         spawnEnemy(sb ? sb.kind : gk);
         const b = enemies[enemies.length - 1]; if (sb) { b.name = sb.name; b.maxHp *= sb.hp; b.hp = b.maxHp; }
+        toughen(b);
         if (!run.mission && chapterOf(run.level) >= 3 && run.level !== 20 && run.level !== 24 && run.level !== 28) spawnEnemy(THEMES[run.theme].kinds.soldier, null, true);
         banner(run.mission ? 'Alpha Ant Queen!' : (sb ? sb.name : MONSTERS[gk].name) + '!');
       };
@@ -6701,6 +6710,7 @@
       }
       if (e.baseSpeed === undefined) e.baseSpeed = e.speed;
       if (e.boss && !KNIGHTS[e.kind] && !e.rage && e.hp < e.maxHp * 0.5) { e.rage = true; e.baseSpeed *= 1.25; e.dmg *= 1.2; e.stun = 0; banner('The guardian is enraged!'); addRing(e.g.position.x, e.g.position.z, 5, 0xff3b30, 0.7, true); }
+      if (e.tough && !e.stand && e.hp < e.maxHp * 0.25) lastStand(e);
       if (e.hex > 0) e.hex -= dt;
       if (e.asleep) { if (napStep(e, dt)) continue; } else farStep(e, dt);
       e.speed = e.baseSpeed * (e.hex > 0 ? 0.65 : 1);
