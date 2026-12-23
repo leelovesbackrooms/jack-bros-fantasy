@@ -838,7 +838,7 @@
     idol: { slot: 'trinket', name: 'Storm Idol', col: 0x7de0ff, pw: 'Eighth Strike', t: 'Every 8th hit calls lightning down on up to 4 enemies.', cd: 1.6 },
     crown: { slot: 'trinket', name: 'Ring of Crown Shards', col: 0xffe08a, pw: 'Orbit', t: 'Three golden shards fly around you all the time and cut whatever comes close.' },
     hour: { slot: 'trinket', name: 'Hourglass of Aurel', col: 0xb48cff, pw: 'Slow Time', t: 'Your ultimate also slows enemies and their shots to half speed for 5 seconds, and it charges by itself.' },
-    step: { slot: 'boots', name: 'Vesper\'s Step', col: 0xc07aff, pw: 'Afterimage', t: 'Dodging leaves a copy of you behind. Enemies near it are caught when it blows up.', cd: 2.5 },
+    step: { slot: 'boots', name: 'Vesper\'s Step', col: 0xc07aff, pw: 'Thirty Cuts', t: 'After a dodge, 30 slashes flash around you and cut everything within 5 feet. Ready again after 2.5 seconds.', cd: 2.5 },
     gale: { slot: 'boots', name: 'Galewind Greaves', col: 0x7affd8, pw: 'Tailwind', t: 'After a dodge you move 30% faster and attack 25% faster for 3 seconds.' },
     quake: { slot: 'boots', name: 'Titan Treads', col: 0xd8a45a, pw: 'Aftershock', t: 'Dodging shakes the ground and stuns everything around you for a second. Bosses shake it off sooner. Every 5 seconds.', cd: 5 }
   }, XG = { cd: {}, hits: 0, calm: 9, tail: 0, slow: 0, busy: false, orb: null, tick: 0 }; tailRef = XG;
@@ -858,7 +858,13 @@
   function gearDodge(x, z) {
     if (!run || run.over) return; if (xHas('gale')) { XG.tail = 3; if (gfx.fx) streakFx(x, z, P.face, 4, 1.2, 0x7affd8, 0.3); }
     if (xHas('quake') && xReady('quake')) { XG.cd.quake = XGEAR.quake.cd; after(0.2, () => { if (!run || run.over) return; const p = P.pos; for (let i = 1; i < 4; i++) after(i * 0.06, () => addRing(p.x, p.z, 1.8 * i, 0xd8a45a, 0.35, true)); burst(p.x, 0.3, p.z, 0xb99a6a, 30, 7, 0.6); shake = Math.max(shake, 0.4); for (const e of xNear(p.x, p.z, 5.4)) { stunE(e, 1); xHit(e, 0.2); } }); }
-    if (xHas('step') && xReady('step')) { XG.cd.step = XGEAR.step.cd; const g = crowdSimple(clsKey()), m = new THREE.MeshBasicMaterial({ color: 0xc07aff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }); g.traverse((q) => { if (q.isMesh) q.material = m; }); g.position.set(x, 0, z); g.rotation.y = P.face; addBfx({ mesh: g, life: 0.75, step(dt, k) { m.opacity = 0.35 + 0.4 * Math.abs(Math.sin(k * 14)); g.scale.setScalar(1 + (k > 0.8 ? (k - 0.8) * 2 : 0)); } }); after(0.75, () => { if (!run || run.over) return; addRing(x, z, 4.6, 0xc07aff, 0.4, true); pillar(x, z, 1.3, 0xc07aff); burst(x, 1.1, z, 0xc07aff, 26, 9, 0.5); for (const e of xNear(x, z, 4.4)) xHit(e, 0.55); }); }
+    if (xHas('step') && xReady('step')) { XG.cd.step = XGEAR.step.cd; XG.cuts = 0; for (let i = 0; i < 30; i++) after(0.1 + i * 0.026, () => stepCut(i)); }
+  }
+  const FEET5 = 1.52; // 5 feet, measured to the edge of whatever you hit
+  function stepCut(i) { // one of the thirty
+    if (!run || run.over) return; const p = P.pos, a = i * 2.4 + R(-0.4, 0.4), c = i % 3 ? 0xc07aff : 0xffffff; XG.cuts++; if (i === 0) addRing(p.x, p.z, FEET5 + 0.5, 0xc07aff, 0.8, false);
+    if (gfx.fx) { const l = 3.9 + R(-0.5, 0.6), o = R(-0.75, 0.75); streakFx(p.x - Math.sin(a) * l / 2 + Math.cos(a) * o, p.z - Math.cos(a) * l / 2 - Math.sin(a) * o, a, l, 0.95, c, 0.26, R(0.5, 1.9)); if (i % 3 === 0) arcFx(FEET5 + 0.7, R(-0.5, 0.5), i % 2 ? 1 : -1, { life: 0.22, y: R(0.7, 1.7), face: a, x: p.x, z: p.z, color: 0xc07aff }); } else if (i % 5 === 0) addRing(p.x, p.z, FEET5 + 0.4, 0xc07aff, 0.12, true);
+    if (i % 6 === 0) shake = Math.max(shake, 0.12); const L = xNear(p.x, p.z, FEET5); if (!L.length) return; let n = L[0], b = 99; for (const e of L) { const d = Math.hypot(e.g.position.x - p.x, e.g.position.z - p.z); if (d < b) { b = d; n = e; } } for (const e of L.slice(0, 10)) { XG.quiet = e !== n; XG.many = true; xHit(e, 0.036); } XG.quiet = XG.many = false;
   }
   function gearUlt() { if (!xHas('hour') || !run) return; XG.slow = 5; popup(P.pos, 'Time slows down', '#d9c2ff'); for (let i = 1; i < 5; i++) after(i * 0.08, () => addRing(P.pos.x, P.pos.z, 4 * i, 0xb48cff, 0.6, true)); }
   function gearStep(dt) {
@@ -5225,7 +5231,7 @@
   }
 
   function hitEnemy(e, dmg, noKnock) {
-    if (e.hp <= 0) return; if (e.evade && !(e.stun > 0)) { if (!allyBlow) (e.k ? ixarSlip : trialSlip)(e); return; }
+    if (e.hp <= 0) return; if (e.evade && !(e.stun > 0)) { if (!allyBlow && !XG.busy) (e.k ? ixarSlip : trialSlip)(e); return; }
     if (e.xs && xParry(e)) return; dmg *= riftHit(); if (e.hex > 0) dmg *= 1.25;
     const crit = Math.random() < critChance();
     if (crit) dmg *= critMult();
@@ -5233,10 +5239,10 @@
     if (e.armor) amount = Math.max(1, Math.round(amount * (1 - e.armor))); if (e.wall > 0) amount = Math.max(1, Math.round(amount * 0.3));
     const shl = e.shell > 0 && !(e.xs && xBehind(e)); if (e.xs && e.shell > 0 && !shl) amount = Math.round(amount * 1.2); if (shl) shellHit(e, amount); else e.hp -= amount;
     e.flash = 0.12;
-    popup(e.g.position, crit ? amount + '!' : String(amount), shl ? '#cbd5e1' : crit ? '#ff9f43' : '#fde68a');
-    vfxHit(e);
-    if (!P.barrage && !(P.ulting > 0)) P.ult = Math.min(100, P.ult + (P.beam ? 0.6 : 3));
-    focusOnHit(e); gearOnHit(e);
+    if (!XG.quiet) popup(e.g.position, crit ? amount + '!' : String(amount), shl ? '#cbd5e1' : crit ? '#ff9f43' : XG.many ? '#d9c2ff' : '#fde68a');
+    if (!XG.many) vfxHit(e);
+    if (!XG.many && !P.barrage && !(P.ulting > 0)) P.ult = Math.min(100, P.ult + (P.beam ? 0.6 : 3));
+    if (!XG.many) focusOnHit(e); gearOnHit(e);
     if (!e.boss && !noKnock) {
       const dx = e.g.position.x - P.pos.x, dz = e.g.position.z - P.pos.z;
       const d = Math.hypot(dx, dz) || 1;
@@ -6656,7 +6662,7 @@
     X.t -= dt; if (e.ph > 2) X.fin -= dt; if (B.walk(e, dist, dt)) return true; if (X.t > 0) return true; if (e.ph > 2 && X.fin <= 0) { X.next = 'final'; X.fin = 24; }
     const pool = B.pick(e, dist).filter((k) => k !== X.last), k = X.next || pool[Math.floor(Math.random() * pool.length)]; X.next = ''; X.last = k; B[k](e); return true;
   }
-  function xParry(e) { const X = e.xs; if (XB[X.k].hit) XB[X.k].hit(e); if (X.counter && !(e.stun > 0)) { if (X.counter === 1) { X.counter = 2; popup(e.g.position, 'Countered!', '#ffd76a'); } return true; } return false; }
+  function xParry(e) { const X = e.xs; if (XG.busy && X.counter && !(e.stun > 0)) return true; if (XB[X.k].hit) XB[X.k].hit(e); if (X.counter && !(e.stun > 0)) { if (X.counter === 1) { X.counter = 2; popup(e.g.position, 'Countered!', '#ffd76a'); } return true; } return false; }
   const xLabel = (e) => { const X = e.xs; if (X.tired > 0 || e.stun > 0) return ' \u00b7 open!'; if (X.k === 'bram') return e.shell > 0 ? (X.open > 0 ? ' \u00b7 no shield!' : ' \u00b7 get behind his shield') : ''; if (X.k === 'orrin') return e.shell > 0 ? ' \u00b7 break the barrier' : ''; if (X.k === 'juno') return ' \u00b7 focus ' + Math.floor(X.focus) + '/10'; return X.counter ? ' \u00b7 do not hit her!' : ' \u00b7 rage ' + Math.round((1 - e.hp / e.maxHp) * 100) + '%'; };
   const TRIALS = {
     dagger: { n: 'Ember Vance', t: 'the First Spark', th: 1, law: 'geyser', g: ['colossus', 'brood'], kit: ['xr_vesp:Ring of Knives', 'xr_vesp:Shadow Fan', 'colossus:Meteor Toss', 'xr_kes:Red Horizon'], look: { skin: 0xc98d6a, hair: 0xd9431e, style: 'swept', mood: 'stern', eye: 0xff8a3a }, q: ['"That blade was mine before it was yours. Take it back, if you can."', '"Quicker. I am not even warm."', '"Fine. Then we both burn."'] },
