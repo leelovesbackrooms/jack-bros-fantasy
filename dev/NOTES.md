@@ -1,0 +1,63 @@
+# Dev notes for Jack Bros Fantasy
+
+Read all of this before changing the game. Players don't need this folder; it only holds notes and test tools.
+
+## How the game is built
+- The whole game is `../index.html`: one file, Three.js r128 from cdnjs, one big strict-mode script. No build step. Edit it directly.
+- Edit with small exact replacements and check that each old text was found exactly once. The file is about 1 MB, so search it, don't read it top to bottom.
+- Saves live in `localStorage`: `fantasyGamesProto_v1` (progress) and `fantasyGamesGfx_v1` (graphics). **Never rename them, never wipe them.** Old saves must keep loading: give every new save field a default.
+- `?debug` in the address exposes `window.__dbg` for the tests. Add new things there if a test needs them.
+- The same file is live in two places: this repository (`index.html`) and `Burdluver90/jack-bros-game-series` (`jack-bros-fantasy/index.html`), which is the website: https://burdluver90.github.io/jack-bros-game-series/jack-bros-fantasy/ . **In that second repository touch only `jack-bros-fantasy/index.html`.** The other folders are other games.
+
+## Test tools (in this folder)
+- `bash dev/setup.sh` once, then `bash dev/check.sh`. It must print `ALL CLEAN` before anything is pushed.
+- `node dev/photos.js index.html 9871 h1,boss,xj1 /tmp/shots 1180 664` takes in-game photos (scene names are at the top of the file; add one for whatever is new). Look at the photos. A "GPU stall due to ReadPixels" message is harmless.
+- `node dev/xrank-bot.js index.html <seeds> <weapons> <levels like 60r6> ` has a bot fight the X-Ranks: read the top of the file for the environment settings.
+- `dev/armory.js`, `dev/headquarters.js`, `dev/quickerrors.js` test the X-Rank gear, walking around headquarters, and each graphics level.
+- Set `NODE_PATH=$(npm root -g)` for the node scripts. Run at most two at once, each on its own port.
+- `bash dev/ship.sh "what changed" <path to a clone of jack-bros-game-series>` checks, then pushes to both.
+
+## Choices that are already made (do not undo them)
+**Story and tone.** Original characters, names and art only: inspired by hunter/leveling stories, never copied from one. Suitable for all ages: no gore, injuries stay off screen, no swearing, no romance.
+
+**Ranks** go F, D, C, B, A, X. **There is no E rank.** The player looks like an F-Rank but is secretly the Ascendant. F-Ranks don't talk (same boat). D and C are rude ("waste of space"). Only B and above recognise the Ascendant. Half of all A-Ranks are healers, on purpose: it sets up the Ant of Death battle.
+
+**Classes.** The weapon decides the class: staff = Mage, spear and shield = Tank, dagger = Assassin, bow = Archer. Only mages wear hoods with a face you can just see; everyone else wears the Vanguard uniform with a hood. Colours: mages black and blue, assassins black and red, tanks green, archers silver.
+- Tanks heal 3.5% of max health every 2 seconds. Assassins build a kill streak. Mage specials are held beams that drain mana.
+- Moon Longbow and Phoenix Bow are magic bows: they scale with Magic Power and cost 10 mana a shot.
+- Weapon balance was tuned many times. New weapons should fit inside the existing range, and existing numbers should stay put unless a test shows a real problem.
+
+**Levels.** 4 stat points and 10 max mana every level. A raid gives about 2 or 3 levels.
+
+**Shadows (Gravecall).** After 6 regular kills the next one becomes a shadow; every other boss can be taken or rejected. Shadows are permanent until they fall in battle. Regular shadows are nearly helpless, boss shadows are beasts.
+
+**Rifts** are places to explore: you travel, fight camps and stumble on the boss. No blessings to pick.
+
+**X-Ranks.** Five real fights, each built around its class: Juno, Bram, Orrin, Kestrel, Vesper Kane. Vesper is the hardest: he holds back 1% per level below 75, and at 75 uses Overdrive. His Ricochet speeds up to 5 cuts a second (blue = block, red = dodge). They scale with the player's level, weapon and trinket. All must stay a real challenge.
+
+**Ant of Death** (level 80): outer shell, evasion mode, deflect timing. Vesper joins, loses, and five A-Rank healers save him.
+
+**X-Rank gear** comes only from the Armory: 5000 gold + 1 Ascendant Star + 3 A-Rank items. X-Rank weapon missions are very hard on purpose.
+
+**Codes** in the stats screen exist and must keep working, also after a rebirth. Don't list them in public text.
+
+**Graphics.** Low up to Absolute Perfection (about 4x Ultra, with a warning). Shapes should be sharp and realistic, not blobs. Bow arms must never bend backwards or pass through the body. Touch controls must keep working.
+
+**Headquarters** is a huge closed hall with about 200 Vanguards.
+
+## Things that broke before
+- Anything added to the scene by an attack must be removed when the fight ends in any way (`xGone`, `killEnemy`, `endRun`, `clearRun`). `leftovers.js` checks this; add new attacks to it.
+- Attack beams must turn slower than the player can run.
+- Check boss difficulty with a trinket on, not only without one.
+- A new constant used before it is defined crashes the whole game at load.
+- Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
+
+## Update log (newest first)
+- v58: better X-Rank trinkets (Storm Idol thunderstorms, Crown Shards guard that stops a hit, Hourglass that slows time). X-Ranks now also scale with your trinket.
+- v57: Vesper's Step does 30 slashes within 5 feet after a dodge.
+- v56: fixed attacks staying behind after a fight; slower beam for Orrin.
+- v55: all five X-Ranks are real class-based fights.
+- v54: the Armory and nine pieces of X-Rank gear.
+- v53: half of all A-Ranks are healers.
+- v52: the Grand Hall headquarters.
+- v50-51: Vesper Kane's real fight, Ricochet, and his part in the Ant of Death battle.
