@@ -3310,7 +3310,7 @@
     return { own, bosses, list, cost, ixar, miss, here, up: up.size, any: own || ixar || bosses.length + list.length > 0 };
   }
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
-  const graveBusy = () => !!(run && (run.trial || (run.rescue && run.rescue.stage !== 'boss')));
+  const graveBusy = () => !!(run && (run.trial || (run.duel && run.duel.q.k === 'vesp') || (run.rescue && run.rescue.stage !== 'boss')));
   function addGrave(e) {
     if (!graveOn() || e.boss || graveBusy()) return;
     save.mobN = (save.mobN || 0) + 1; if (save.mobN < MOB_EVERY) return; save.mobN = 0; // the count carries over between Rifts
@@ -3375,7 +3375,7 @@
   }
   function gravecall() {
     if (mode !== 'run' || paused || !graveOn() || run.over || (P.cdG || 0) > 0) return;
-    if (graveBusy()) { popup(P.pos, run.trial ? 'The dead cannot follow you here' : 'Not in front of the recruits', '#ffb3b8'); return; }
+    if (graveBusy()) { popup(P.pos, run.duel ? 'Vesper only fights one on one' : run.trial ? 'The dead cannot follow you here' : 'Not in front of the recruits', '#ffb3b8'); return; }
     const plan = gravePlan(), can = plan.list.length; if (!plan.miss) { popup(P.pos, 'They are all here', '#ffb3b8'); return; } if (!plan.any || P.mp < plan.cost) { popup(P.pos, 'No mana', '#93c5fd'); return; }
     P.mp = Math.max(0, P.mp - plan.cost); P.cdG = GRAVE_CD; P.swing = 0.3; const again = plan.up > 0;
     const G = graves(), pw = graveBase(), am = armyMul(plan.here + can); for (const a of allies) if (a.shade && a.grave) a.pw = pw * am * a.tm * GRUNT; // the whole army shares one strength, however it was called
@@ -3760,7 +3760,7 @@
   const XR = [
     { k: 'juno', id: 'recXjuno', name: 'Juno Ashgrove', nick: 'the Long Shot', cls: 'bow', w: 'longbow', col: 0xffc83a, at: 7, lv: 8, x: 6.4, z: 4.1, hp: 1200, dmg: 36, speed: 4.6, range: 4.4, look: { skin: 0xf0c4a0, hair: 0xd9622a, style: 'pony', cap: 1, soft: 1, freckles: 1, mood: 'bright', eye: 0x3a9a5a, x: 1 }, theme: 1 },
     { k: 'bram', id: 'recXbram', name: 'Bram Holloway', nick: 'the Wall', cls: 'spear', w: 'spear', col: 0x5ab4ff, at: 10, lv: 12, x: -6.6, z: 3.8, hp: 1500, dmg: 40, speed: 3.3, range: 4.8, look: { skin: 0x7a4e34, hair: 0x1c1412, style: 'beard', mood: 'bright', eye: 0x6a3f1f, x: 1 }, theme: 2 },
-    { k: 'vesp', id: 'recXvesp', name: 'Vesper Kane', nick: 'the Quiet Knife', cls: 'dagger', w: 'katana', col: 0xc07aff, at: 13, lv: 15, x: -6.7, z: -2.3, hp: 1250, dmg: 38, speed: 5.4, range: 4.0, look: { skin: 0xe8cdbb, hair: 0x15131f, style: 'long', soft: 1, mood: 'stern', eye: 0x8a4ad0, x: 1 }, theme: 4 },
+    { k: 'vesp', id: 'recXvesp', name: 'Vesper Kane', nick: 'the Quiet Knife', cls: 'dagger', w: 'katana', col: 0xc07aff, at: 13, lv: 15, x: -6.7, z: -2.3, hp: 1250, dmg: 38, speed: 5.4, range: 4.0, look: { skin: 0xe8cdbb, hair: 0x15131f, style: 'long', mood: 'stern', eye: 0x8a4ad0, x: 1 }, theme: 4 },
     { k: 'orrin', id: 'recXorrin', name: 'Orrin Thale', nick: 'the Storm', cls: 'staff', w: 'storm', col: 0x7de0ff, at: 17, lv: 19, x: 6.4, z: -2.4, hp: 1300, dmg: 38, speed: 3.4, range: 4.4, look: { x: 1 }, theme: 0 },
     { k: 'kes', id: 'recXkes', name: 'Kestrel Dray', nick: 'rank one', cls: 'spear', w: 'greatsword', col: 0xff5a6a, at: 19, lv: 24, x: 0, z: -6.5, hp: 1600, dmg: 40, speed: 4.8, range: 4.8, look: { skin: 0xc99270, hair: 0xb9bfd0, style: 'swept', soft: 1, scar: 1, mood: 'stern', eye: 0xc0394a, x: 1 }, theme: 5 }
   ];
@@ -3825,7 +3825,7 @@
     SCENES.x_vesp = ['The Locked Room', [
       ['nar', 'There is a note on your pillow. Your door was locked. So was your window.'],
       ['vesp', late ? '"You sleep on your left side. That is a mistake. V."' : '"I found your friend with the spear. He is not hiding from you. He is trying to keep something away from you. V."'],
-      ['you', 'How did she even get in?'], ['nar', 'From directly behind you, somebody says:'], ['vesp', 'Quietly.'],
+      ['you', 'How did he even get in?'], ['nar', 'From directly behind you, somebody says:'], ['vesp', 'Quietly.'],
       ['vesp', late ? 'Nobody ever sees me. You nearly did, just then. Fight me until you do.' : 'He looked straight at me and asked me to go home. Nobody ever sees me. You will need to be faster than I was. Fight me until you are.']]];
     SCENES.x_kes = ['Rank One', [
       ['kes', done ? 'I asked Marr to send me down to that last chair instead of you. She said no. I have not forgiven her yet.' : 'Soon you will go down to the last chair. I asked Marr to send me instead. She said no.'],
@@ -3850,19 +3850,21 @@
     SCENES['xt_' + q.k] = [q.name + ', ' + q.nick, met || won ? [[q.k, line], ['choice', won ? 'Spar with ' + q.name.split(' ')[0] + ' again?' : 'Spar with ' + q.name.split(' ')[0] + '? Suggested level: ' + (1 + (q.lv - 1) * 3) + '. You lose nothing if you are beaten.', [['Spar', '', () => startDuel(q)], ['Not now', '', () => {}]]]] : [[q.k, line]]];
     openScene('xt_' + q.k, () => {});
   }
+  const vespLevel = () => Math.max(13, Math.min(36, Math.round((save.lv - 6) / 2.5 + 2)));
   function startDuel(q) {
-    startRun(q.lv, null); run.order = [q.theme]; run.zones = 1; run.zone = 0; run.theme = q.theme; applyTheme(q.theme); WAVES = [1]; run.wave = 0; run.delay = 1.6; run.duel = { q, first: !xrWon(q.k), out: false };
+    startRun(q.k === 'vesp' ? vespLevel() : q.lv, null); run.order = [q.theme]; run.zones = 1; run.zone = 0; run.theme = q.theme; applyTheme(q.theme); WAVES = [1]; run.wave = 0; run.delay = 1.6; run.duel = { q, first: !xrWon(q.k), out: false };
     banner(q.name + ', ' + q.nick);
   }
   function duelWave() {
     const D = run.duel; if (D.out) { if (D.first) { save.xr = save.xr || {}; save.xr[D.q.k] = 1; save.gold += 500 * D.q.lv; run.earned += 500 * D.q.lv; if (XR.every((z) => xrWon(z.k))) { gainMat('star', 2, P.pos); } } endRun(true); return; }
-    D.out = true; spawnEnemy('xr_' + D.q.k, { x: 0, z: -9 }); banner({ juno: '"Twenty gold on me!"', bram: '"Whenever you are ready."', vesp: '"Behind you."', orrin: '"For science!"', kes: '"Show me."' }[D.q.k]);
+    D.out = true; spawnEnemy('xr_' + D.q.k, { x: 0, z: -9 }); if (D.q.k === 'vesp') { const e = enemies[enemies.length - 1]; e.maxHp *= vHp(); e.hp = e.maxHp; e.dmg *= vDmg(); run.box = { pots: 0 }; } banner({ juno: '"Twenty gold on me!"', bram: '"Whenever you are ready."', vesp: '"Behind you."', orrin: '"For science!"', kes: '"Show me."' }[D.q.k]);
   }
   function duelText(win) {
     const D = run.duel, n = D.q.name.split(' ')[0]; if (!win) return n + ' helps you up. It was only practice, so you lost nothing. Talk to ' + n + ' at headquarters to try again.';
     return D.first ? '<b style="color:#ffd76a">' + n + ' has taught you something: +2% damage and health, forever.</b> (' + XR.filter((z) => xrWon(z.k)).length + ' of 5 X-Ranks beaten)' : 'A good practice fight.';
   }
   function xrMoves(e, dist, dt) {
+    if (e.kind === 'xr_vesp') return vespMoves(e, dist, dt);
     const k = e.kind.slice(3), q = xrOf(k), C = q.col, live = () => run && !run.over && enemies.indexOf(e) >= 0, half = e.hp < e.maxHp * 0.5, p = e.g.position; e.dashCd = (e.dashCd === undefined ? 5 : e.dashCd) - dt; e.runeCd = (e.runeCd === undefined ? 2.8 : e.runeCd) - dt; e.wall = Math.max(0, (e.wall || 0) - dt);
     const hit = (x, z, r, wait, m) => { if (Math.hypot(x, z) > ARENA + 1) return; addRing(x, z, r, C, wait, false); after(wait, () => { if (!live()) return; addRing(x, z, r, C, 0.28, true); scene.add(sprite(x, 0.8, z, r * 1.5, C, 0.35, 0.7)); if (Math.hypot(P.pos.x - x, P.pos.z - z) < r + 0.1) hurtPlayer(e.dmg * m); }); };
     if (half && !e.said) { e.said = 1; banner({ juno: '"Double or nothing!"', bram: '"Oh, very good!"', vesp: '"Faster."', orrin: '"FASCINATING!"', kes: '"There you are."' }[k]); if (k === 'kes') e.speed *= 1.18; }
@@ -5927,7 +5929,8 @@
     if (P.defCd > 0 || P.dodgeT > 0 || !run || run.over || mode !== 'run') return; P.defT = P.defW = defWin(); P.defCd = P.defT + 0.7; P.swing = Math.max(P.swing, 0.2);
     const g = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.045, 6, 40), new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); g.position.set(P.pos.x, 1.35, P.pos.z); addBfx({ mesh: g, life: P.defT, step(dt, k) { g.position.set(P.pos.x + Math.sin(P.face) * 0.35, 1.35, P.pos.z + Math.cos(P.face) * 0.35); g.rotation.y = P.face; g.scale.setScalar(0.75 + 0.35 * k); g.material.opacity = P.defT > 0 ? 0.9 : 0; } });
   }
-  function dropGuard(e) { // whatever he was about to do, he is not doing it now
+  function dropGuard(e) { e.seq = (e.seq || 0) + 1; e.evade = false; if (e.vs) e.vs.run = null;
+    // whatever he was about to do, he is not doing it now
     if (e.k) { dropMark(e.k.g); e.k.g = null; if (e.k.lines) for (const q of e.k.lines) dropMark(q[1]); e.k.lines = []; e.k.m = 'rest'; e.k.t = 0.5; e.k.y = 0; e.k.n = 0; e.g.position.y = 0; e.evade = false; } if (e.state !== 'fuse') e.state = 'chase'; e.hit = true; e.cast = 0;
   }
   function deflected(d, src) {
@@ -6000,7 +6003,7 @@
     const s = stats();
     if (kind === 'hp') {
       if (save.hpPot <= 0 || P.hp >= s.maxHp || P.potH > 0) return;
-      if (run.trial) { if (run.trial.pots >= TRIAL_POTS) { popup(P.pos, 'No more potions in this trial', '#fca5a5'); return; } run.trial.pots++; }
+      { const bx = run.trial || run.box; if (bx) { if (bx.pots >= TRIAL_POTS) { popup(P.pos, 'No more potions in this fight', '#fca5a5'); return; } bx.pots++; } }
       save.hpPot--; P.potH = 12;
       P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.4);
       popup(P.pos, 'Heal', '#4ade80');
@@ -6131,6 +6134,50 @@
   // ---------- Run flow ----------
   let WAVES = [3, 5, 7];
   // ---------- X-Rank Trials: every weapon has a last master, and nobody else may carry its X-Rank form until that master falls ----------
+  // ---------- Vesper Kane: too fast to follow, and sometimes not there at all ----------
+  const V_INV = 10, vHp = () => 2.7 * (curWeapon().kind === 'melee' ? 1 : 1.55), vDmg = () => 1.55 + 1.5 * Math.max(0, Math.min(1, (save.lv - 18) / 32)); // he measures himself against you
+  const vLive = (e, s) => run && !run.over && enemies.includes(e) && e.seq === s && !(e.stun > 0);
+  function vHop(e, a, b) { // a flicker: gone from here, standing there
+    const V = e.vs, p = e.g.position, k = Math.atan2(p.x - P.pos.x, p.z - P.pos.z) + (Math.random() < 0.5 ? 1 : -1) * R(1, 2.7), r = R(a, b), v = new THREE.Vector3(P.pos.x + Math.sin(k) * r, 0, P.pos.z + Math.cos(k) * r); clampArena(v); vStreak(e, p.x, p.z, v.x, v.z); V.run = v; V.pause = [0.24, 0.18, 0.12][e.ph - 1];
+  }
+  function vStreak(e, x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0); if (e.vs.inv > 0 || d < 0.5) return; if (gfx.fx) streakFx(x0, z0, Math.atan2(x1 - x0, z1 - z0), d, 0.9, 0xc07aff, 0.2, 1.1); scene.add(sprite(x0, 1.3, z0, 2.4, 0xc07aff, 0.22, 0.6)); }
+  function vPut(e, x, z) { const v = new THREE.Vector3(x, 0, z), p = e.g.position; clampArena(v); vStreak(e, p.x, p.z, v.x, v.z); p.x = v.x; p.z = v.z; e.vs.run = null; }
+  function vCone(e, x, z, a, r, h, T, s, m, flip) { // a marked cut
+    const g = floorMark('cone', x, z, a, { r, h, c: 0xc07aff }), sa = Math.sin(a), ca = Math.cos(a), co = Math.cos(h * 0.92); after(T, () => { dropMark(g); if (!vLive(e, s)) return; if (gfx.fx) arcFx(r * 0.94, 0, flip ? 1 : -1, { life: 0.16, face: a, x, z, color: 0xc07aff }); else addRing(x + sa * 1.6, z + ca * 1.6, 2, 0xc07aff, 0.14, true); knightHit(e, (u, v) => { const d = Math.hypot(u - x, v - z); return d < r && (d < 1 || ((u - x) * sa + (v - z) * ca) / d > co); }, e.dmg * m); });
+  }
+  function vStart(e, t) { e.seq = (e.seq || 0) + 1; e.state = 'windup'; e.cast = t; return e.seq; }
+  const vAim = (e, t) => ({ x: P.pos.x + e.vs.vx * t * 0.8, z: P.pos.z + e.vs.vz * t * 0.8 }); // he cuts where you are going, not where you are
+  const V_MOVE = {
+    cuts(e) { // from every side, one after another
+      const n = [3, 5, 6][e.ph - 1], T = [0.52, 0.44, 0.38][e.ph - 1], s = vStart(e, n * (T + 0.1) + 0.1), a0 = P.face + Math.PI; for (let i = 0; i < n; i++) after(i * (T + 0.1), () => { if (!vLive(e, s)) return; const k = a0 + i * 2.2, q = vAim(e, T); vPut(e, q.x + Math.sin(k) * 2.4, q.z + Math.cos(k) * 2.4); const p = e.g.position, a = Math.atan2(q.x - p.x, q.z - p.z); if (e.vs.inv > 0) scene.add(sprite(p.x, 1.6, p.z, 1.1, 0xe9d2ff, 0.2, 0.7)); vCone(e, p.x, p.z, a, 4.3, 0.85, T, s, 0.55, i % 2); });
+    },
+    cross(e) { // straight through you, again and again
+      const n = [3, 4, 6][e.ph - 1], T = [0.62, 0.54, 0.46][e.ph - 1], G = [0.42, 0.34, 0.26][e.ph - 1], s = vStart(e, n * G + T + 0.1); for (let i = 0; i < n; i++) after(i * G, () => { if (!vLive(e, s)) return; const a = R(0, 6.283), h = vAim(e, T), v = new THREE.Vector3(h.x - Math.sin(a) * 9, 0, h.z - Math.cos(a) * 9); const x = v.x, z = v.z, g = floorMark('line', x, z, a, { w: 1.9, l: 18, c: 0xc07aff }); after(T, () => { dropMark(g); if (!vLive(e, s)) return; const sa = Math.sin(a), ca = Math.cos(a); if (gfx.fx) streakFx(x, z, a, 18, 1.5, 0xc07aff, 0.24, 1.1); knightHit(e, (u, w) => { const f = (u - x) * sa + (w - z) * ca; return f > 0 && f < 18 && Math.abs((u - x) * ca - (w - z) * sa) < 1.05; }, e.dmg * 0.7); const q = new THREE.Vector3(x + sa * 17, 0, z + ca * 17); clampArena(q); e.g.position.x = q.x; e.g.position.z = q.z; }); });
+    },
+    knives(e) { const L = KIT.xr_vesp, q = L[Math.floor(Math.random() * L.length)]; kitName(e, q[0]); vStart(e, q[1]); q[2](e, e.ph > 1); },
+    mirror(e) { // three of him, and only one is real
+      const n = e.ph, T = [0.8, 0.8, 0.68][e.ph - 1], s = vStart(e, n * (T + 0.34) + 0.1); for (let i = 0; i < n; i++) after(i * (T + 0.34), () => { if (!vLive(e, s)) return; const a0 = R(0, 6.283), who = Math.floor(Math.random() * 3), h = vAim(e, T * 0.7), cx = h.x, cz = h.z; let c = 0; for (let j = 0; j < 3; j++) { const k = a0 + j * 2.094, x = cx + Math.sin(k) * 3.3, z = cz + Math.cos(k) * 3.3, a = k + Math.PI; if (j === who) vPut(e, x, z); else { const m = e.vs.twin[c++]; m.position.set(x, 0, z); m.rotation.y = a; m.visible = !(e.vs.inv > 0); after(T + 0.12, () => { m.visible = false; }); } vCone(e, x, z, a, 5.2, 0.42, T, s, 0.75, j % 2); } });
+    }
+  };
+  function vTwin(g) { const K = []; g.traverse((q) => { K.push([q, q.userData]); q.userData = {}; }); const m = g.clone(true); for (const [q, u] of K) q.userData = u; return m; } // a copy of his shape only; copying everything he carries would freeze the game
+  function vVanish(e) { const V = e.vs, p = e.g.position; V.inv = V_INV; V.step = 0.3; burst(p.x, 1.3, p.z, 0xc07aff, 26, 6, 0.5); addRing(p.x, p.z, 3, 0xc07aff, 0.35, true); if (!V.said) { V.said = 1; banner('"Blink."'); } popup(P.pos, 'He is invisible! Watch the floor', '#cf9bff'); for (const m of V.twin) m.visible = false; }
+  function vespTick(e, dt) { // runs every frame, stunned or not
+    const V = e.vs, p = e.g.position, j = P.pos.x - V.px, l = P.pos.z - V.pz; if (Math.hypot(j, l) < 2) { const k = Math.min(1, dt * 9); V.vx += (j / dt - V.vx) * k; V.vz += (l / dt - V.vz) * k; } V.px = P.pos.x; V.pz = P.pos.z; if (V.inv > 0) { V.inv -= dt; V.step -= dt; if (V.step <= 0) { V.step = 0.42; addRing(p.x, p.z, 0.55, 0x8a5ac8, 0.45, false); } if (V.inv <= 0) { V.invCd = [15, 12, 9][e.ph - 1]; burst(p.x, 1.3, p.z, 0xc07aff, 18, 5, 0.4); } } else V.invCd -= dt;
+    e.g.visible = !(V.inv > 0) || e.stun > 0 || e.flash > 0;
+  }
+  function vespMoves(e, dist, dt) {
+    const p = e.g.position, f = e.hp / e.maxHp, want = f < 0.34 ? 3 : f < 0.67 ? 2 : 1;
+    if (!e.vs) { e.ph = e.phase = 1; e.tcol = 0xc07aff; e.stand = 1; e.vs = { vx: 0, vz: 0, px: P.pos.x, pz: P.pos.z, t: 0.7, hop: 2, inv: 0, invCd: 6, last: '', run: null, pause: 0.2, twin: [0, 1].map(() => { const m = vTwin(e.g); m.visible = false; scene.add(m); (run.props = run.props || []).push(m); return m; }) }; }
+    const V = e.vs; if (want > e.ph) { e.ph = e.phase = want; e.rage = true; e.seq++; e.stun = 0; e.evade = false; V.invCd = 0; V.t = 0.8; V.run = null; shake = 0.8; banner(want === 2 ? '"Faster."' : '"Kestrel has the title. I never wanted it. Look."'); addRing(p.x, p.z, 10, 0xc07aff, 0.6, true); pillar(p.x, p.z, 2, 0xc07aff); return true; }
+    e.slip = Math.max(0, (e.slip || 0) - dt); V.t -= dt;
+    if (V.run) { const dx = V.run.x - p.x, dz = V.run.z - p.z, d = Math.hypot(dx, dz), s = 62 * dt; if (d <= s) { p.x = V.run.x; p.z = V.run.z; V.run = null; V.t = V.pause; } else { p.x += dx / d * s; p.z += dz / d * s; } return true; }
+    if (e.evade) { e.evT -= dt; if (V.t <= 0) vHop(e, 3.2, 5.4); if (e.evT <= 0) { e.evade = false; V.t = 0.4; } return true; }
+    if (V.t > 0) return true; if (V.hop > 0) { V.hop--; vHop(e, 3, 6.5); return true; }
+    V.hop = 1 + Math.floor(Math.random() * (e.ph + 1)); V.t = [1.05, 0.85, 0.7][e.ph - 1]; // the moment he stands still is yours
+    if (V.inv <= 0 && V.invCd <= 0) { vVanish(e); V.t = 0.5; return true; }
+    const pool = ['cuts', 'cuts', 'cross', 'knives', 'evade'].concat(e.ph > 1 ? ['mirror', 'mirror'] : []).filter((k) => k !== V.last), k = pool[Math.floor(Math.random() * pool.length)]; V.last = k;
+    if (k === 'evade') { e.evade = true; e.evT = 3.2; e.evN = e.ph; e.slip = 0.25; popup(p, 'EVASION', '#cf9bff'); return true; } V_MOVE[k](e); return true;
+  }
   const TRIALS = {
     dagger: { n: 'Ember Vance', t: 'the First Spark', th: 1, law: 'geyser', g: ['colossus', 'brood'], kit: ['xr_vesp:Ring of Knives', 'xr_vesp:Shadow Fan', 'colossus:Meteor Toss', 'xr_kes:Red Horizon'], look: { skin: 0xc98d6a, hair: 0xd9431e, style: 'swept', mood: 'stern', eye: 0xff8a3a }, q: ['"That blade was mine before it was yours. Take it back, if you can."', '"Quicker. I am not even warm."', '"Fine. Then we both burn."'] },
     claws: { n: 'Maro Adder', t: 'who drank every poison', th: 3, law: 'webs', g: ['queen', 'wyrm'], kit: ['queen:Acid Mortar', 'brood:Drifting Spores', 'ixar:Royal Acid', 'xr_vesp:Shadow Fan'], look: { hood: 1 }, q: ['"One scratch is enough. It always was."', '"You are still standing? How interesting."', '"The whole snake, then. All of it."'] },
@@ -6812,6 +6859,7 @@
       if (e.asleep) { if (napStep(e, dt)) continue; } else farStep(e, dt);
       e.speed = e.baseSpeed * (e.hex > 0 ? 0.65 : 1);
       if (e.defLock > 0) e.defLock -= dt;
+      if (e.vs) vespTick(e, dt);
       if (e.stun > 0) {
         e.stun -= dt;
         e.state = 'chase'; e.cast = 0;
@@ -7001,10 +7049,10 @@
     $('hpText').textContent = 'HP ' + Math.ceil(P.hp) + ' / ' + s.maxHp;
     $('mpText').textContent = 'Mana ' + Math.floor(P.mp) + ' / ' + s.maxMp;
     $('riftText').classList.toggle('red', !!run.raid || (!!run.rescue && run.level > 10));
-    $('riftText').textContent = run.trial ? 'Trial: ' + WEAPONS[run.trial.id].names[5] : run.mission ? 'X-Rank Mission' : run.raid ? (run.raid.def.solo ? 'Solo: ' : run.raid.def.final ? 'Final battle: ' : 'Raid: ') + run.raid.def.name : run.rescue ? 'Tannery Rift (' + (run.level > 10 ? 'A' : 'D') + '-Rank)' : 'Rift ' + run.level + ' (' + RANKS[riftRankIdx(run.level)] + '-Rank)';
+    $('riftText').textContent = run.duel ? 'Duel: ' + run.duel.q.name : run.trial ? 'Trial: ' + WEAPONS[run.trial.id].names[5] : run.mission ? 'X-Rank Mission' : run.raid ? (run.raid.def.solo ? 'Solo: ' : run.raid.def.final ? 'Final battle: ' : 'Raid: ') + run.raid.def.name : run.rescue ? 'Tannery Rift (' + (run.level > 10 ? 'A' : 'D') + '-Rank)' : 'Rift ' + run.level + ' (' + RANKS[riftRankIdx(run.level)] + '-Rank)';
     $('waveText').textContent = run.wave > WAVES.length ? 'Boss' : 'Wave ' + Math.max(1, run.wave) + ' / ' + WAVES.length;
-    if (run.trial) $('waveText').textContent = run.wave > 3 ? 'The last master' : 'Part ' + Math.max(1, run.wave) + ' of 4: ' + TRIAL_ST[Math.max(1, run.wave)];
-    if (!run.mission) $('waveText').textContent = 'Zone ' + (run.zone + 1) + '/' + run.zones + ' \u00b7 ' + $('waveText').textContent;
+    if (run.duel) $('waveText').textContent = 'One on one'; if (run.trial) $('waveText').textContent = run.wave > 3 ? 'The last master' : 'Part ' + Math.max(1, run.wave) + ' of 4: ' + TRIAL_ST[Math.max(1, run.wave)];
+    if (!run.mission && !run.duel) $('waveText').textContent = 'Zone ' + (run.zone + 1) + '/' + run.zones + ' \u00b7 ' + $('waveText').textContent;
     updateLevelHud();
     if (run.map) $('waveText').textContent = 'Zone ' + (run.zone + 1) + '/' + run.zones + ' \u00b7 ' + (run.map.lock === run.map.lair ? (run.map.portal ? 'Find the portal' : 'Boss') : run.map.lock ? 'Challenge room' : 'Camps ' + run.map.done + ' / ' + run.map.packs.length);
     if (run.raid) $('waveText').textContent = run.raid.stage === 'wave' ? (run.raid.def.solo ? 'Wave ' : 'Raid wave ') + Math.max(1, run.raid.n) + ' / ' + run.raid.def.waves.length : run.raid.def.bossName;
@@ -7013,7 +7061,7 @@
     $('gold').textContent = goldN() + ' gold';
     { const q = curWeapon().shield ? 'Block' : 'Deflect'; if ($('tBlock').textContent !== q) $('tBlock').textContent = q; $('tBlock').classList.toggle('cool', P.defCd > 0); }
     $('wpnText').textContent = curWeapon().type + ' - ' + curName() + ' (' + RANKS[weaponRank(save.equipped || 'dagger')] + '-Rank)' + (curWeapon().shield && !isTouch ? '  [Right-click: block]' : '');
-    const hpLeft = run.trial ? Math.min(save.hpPot, TRIAL_POTS - run.trial.pots) : save.hpPot; $('potText').textContent = isTouch ? 'Potions: ' + hpLeft + ' HP' + potCd(P.potH) + ', ' + save.mpPot + ' MP' + potCd(P.potM) : 'Potions: ' + hpLeft + ' [R]' + potCd(P.potH) + '  ' + save.mpPot + ' [F]' + potCd(P.potM) + '   Shop [B]';
+    const bx = run.trial || run.box, hpLeft = bx ? Math.min(save.hpPot, TRIAL_POTS - bx.pots) : save.hpPot; $('potText').textContent = isTouch ? 'Potions: ' + hpLeft + ' HP' + potCd(P.potH) + ', ' + save.mpPot + ' MP' + potCd(P.potM) : 'Potions: ' + hpLeft + ' [R]' + potCd(P.potH) + '  ' + save.mpPot + ' [F]' + potCd(P.potM) + '   Shop [B]';
     const setSkill = (id, label, key, cd, cost, show) => {
       const el = $(id);
       const ready = cd <= 0 && (cost === 0 || P.mp >= cost);
@@ -7031,7 +7079,7 @@
     const bm = SPECIALS[lineId].beam ? BEAMS[lineId] : null;
     setSkill('sk3', SPECIALS[lineId].name, bm ? 'Hold E' : 'E', P.cdS, bm ? manaCost(BEAM_MIN) : 0, bm ? manaCost(bm.mana) + '/s' : '');
     $('sk3').classList.toggle('ready', !!P.beam); $('tsk3').classList.toggle('ready', !!P.beam);
-    { const on = graveOn() && !run.trial, n = on ? graves().length : 0; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.here + plan.list.length, ok = plan.any && plan.miss > 0; if (!plan.miss) setSkill('sk5', 'Shadows ' + plan.up, 'All here', 0, 0); else setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, plan.own ? CORVANE_MANA : 1, plan.cost); const r = !(P.cdG > 0) && ok && (plan.list.length > 0 || plan.up > 0); $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
+    { const on = graveOn() && !run.trial && !run.box, n = on ? graves().length : 0; $('sk5').classList.toggle('hidden', !on); $('tsk5').style.display = on ? '' : 'none'; if (on) { const plan = gravePlan(), can = plan.here + plan.list.length, ok = plan.any && plan.miss > 0; if (!plan.miss) setSkill('sk5', 'Shadows ' + plan.up, 'All here', 0, 0); else setSkill('sk5', 'Gravecall ' + (can < n ? can + '/' + n : n), 'T', P.cdG || 0, plan.own ? CORVANE_MANA : 1, plan.cost); const r = !(P.cdG > 0) && ok && (plan.list.length > 0 || plan.up > 0); $('sk5').classList.toggle('ready', r); $('tsk5').classList.toggle('ready', r); } }
     const ultReady = P.ult >= 100;
     const ultHtml = ULTS[eqId()].name + '<br>' + (ultReady ? '[Q] READY' : Math.floor(P.ult) + '%');
     for (const uid of ['sk4', 'tsk4']) {
@@ -7048,7 +7096,7 @@
     $('bossBarWrap').classList.toggle('hidden', !boss);
     if (boss) {
       { const T2 = run.trial ? enemies.filter((q) => q.boss) : [boss]; run.barMax = Math.max(run.trial && run.barW === run.wave ? run.barMax || 0 : 0, T2.reduce((a, q) => a + q.maxHp, 0)); run.barW = run.wave; $('bossFill').style.width = Math.max(0, T2.reduce((a, q) => a + Math.max(0, q.hp), 0) / run.barMax * 100) + '%'; } $('shellBar').classList.toggle('hidden', !(boss.shell > 0)); if (boss.shell > 0) $('shellFill').style.width = (boss.shell / boss.shellMax) * 100 + '%';
-      $('bossName').textContent = run.trial && run.wave === 3 ? enemies.filter((q) => q.boss).map((q) => MONSTERS[q.kind].name).join(' and ') : boss.mission ? 'Alpha Ant Queen' : boss.name || MONSTERS[boss.kind].name; if (boss.shell > 0) $('bossName').textContent += ' \u00b7 break the shell'; else if (boss.evade) $('bossName').textContent += ' \u00b7 evasion';
+      $('bossName').textContent = run.trial && run.wave === 3 ? enemies.filter((q) => q.boss).map((q) => MONSTERS[q.kind].name).join(' and ') : boss.mission ? 'Alpha Ant Queen' : boss.name || MONSTERS[boss.kind].name; if (boss.shell > 0) $('bossName').textContent += ' \u00b7 break the shell'; else if (boss.vs && boss.vs.inv > 0) $('bossName').textContent += ' \u00b7 invisible ' + Math.ceil(boss.vs.inv); else if (boss.evade) $('bossName').textContent += ' \u00b7 evasion';
     }
   }
 
@@ -7516,7 +7564,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
