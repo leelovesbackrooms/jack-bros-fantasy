@@ -728,7 +728,7 @@
     renderStatus(); renderBosses(); $('status').classList.remove('hidden');
   }
   // ---------- Codes: typed in the Status window ----------
-  const CODES = { 'JBLVOB': { lv: 30, clear: 10, rank: 3 }, 'JBLVOB!': { lv: 75, clear: 20, rank: 4 }, 'JBLVOBDEV': { dev: true }, 'JBLVOBANTIDEV': { undo: true } }; // rank: 3 is B, 4 is A
+  const CODES = { 'JBLVOB': { lv: 30, clear: 10, rank: 3 }, 'JBLVOB!': { lv: 75, clear: 20, rank: 4 }, 'JBLVOBDEV': { dev: true }, 'JBLVOBANTIDEV': { undo: true }, 'GOLD': { gold: 200000 } }; // rank: 3 is B, 4 is A
   function enterCode(text) { // capitals matter; each code works once until you start over
     const msg = (t) => { $('codeMsg').textContent = t; }, C = Object.prototype.hasOwnProperty.call(CODES, text) ? CODES[text] : null;
     if (!C) { msg(text ? 'That code does not work.' : ''); return; }
@@ -737,6 +737,7 @@
     if (C.undo) { undoAsk(); return; }
     if (!save.codes) { save.codes = {}; if (save.code) save.codes.JBLVOB = save.code; delete save.code; }
     if (save.codes[text] === 2) { msg('You already used this code.'); return; }
+    if (C.gold) { save.codes[text] = 2; save.gold += C.gold; persist(); msg(''); closeStatus(); showNotice('Gold!', 'You got ' + C.gold.toLocaleString('en-US') + ' gold. You have ' + save.gold.toLocaleString('en-US') + ' now.'); return; }
     if (!save.codes[text]) {
       save.codes[text] = 1;
       if (save.lv < C.lv) { save.sp += POINTS_PER_LEVEL * (C.lv - save.lv); save.lv = C.lv; save.xp = 0; }

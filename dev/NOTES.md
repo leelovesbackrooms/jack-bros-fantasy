@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v80: Code GOLD gives 200,000 gold, once per save.
 - v79: The fill-in window of JBLVOBANTIDEV asks for the rank of every weapon, gold and stars, and can be opened again at any time to repair a save.
 - v78: Code JBLVOBANTIDEV undoes JBLVOBDEV. The dev code keeps a copy of the save in `save.pre`; saves that used it before this version have no copy, so the player fills in what they had (`undoAsk`, `undoDev`). Test: `node dev/undodev.js index.html`.
 - v77: Training games (mode `train`, `TRAIN`/`TN`, `save.train` = ranks 0-10 per game, kept after a Rebirth): Archery in first person (arrow damage, critical chance), Speed (attack speed, move speed, dodge), Endurance and Health (health, less damage taken), Mana Control (everything costs less mana, `manaSave()`). Any class can do any of them. Open them with the Training button or the training ground in headquarters. Test: `node dev/training.js index.html [photo folder]`. Every Assassin weapon heals for 10% of the damage it does (`ASSASSIN_STEAL`), on Lee's request.
