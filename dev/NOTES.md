@@ -55,7 +55,8 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Check boss difficulty with a trinket on, not only without one (`GEAR=A`, `egg`, `mirror` or `rift` for `xrank-bot.js`).
 - Anything a fight needs must also work when nothing is being drawn, or the bot tests give wrong numbers.
 - A new constant used before it is defined crashes the whole game at load.
-- Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
+- **Speed budget:** Absolute Perfection was reported at 54 fps on an RTX 5060 (v69). That is the only real graphics card number there is. New things must not make it noticeably slower: compare triangles and draw calls in `photos.js` before and after.
+- The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
 - v69: all of Vesper's attacks can be deflected, red Ricochet cuts included (a new color needs a new deflect).
