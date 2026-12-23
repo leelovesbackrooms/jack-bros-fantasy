@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v73: Rift bosses rebuilt to about 75% of Vesper from Rift 10 on (`toughen`, measure with `dev/bosses.js`; the first Rifts climb towards it, guardians of earlier zones are about half as much tougher). Real fire (`fireSheet`, `bigFire`) instead of cones. Vesper shows his injuries: cracked armor, torn cape and a word next to his health bar in the duel; bandages and a slowly climbing bar with the healers in the Ant of Death battle (never blood). Agility, boots and upgrades do not raise move speed during a battle (`fightK`), only outside of it. Settings (G) has a General part with four difficulties (`DIFF`, `save.diff`); **all balance numbers are for Normal**. People far away in headquarters keep their real clothes and shape.
 - v71: the deflect window is about twice as long for every fight (0.5 s + Agility and Perception, up to 1 s; the 0.5 was asked for), and a missed deflect is ready again sooner. Every deflected Ricochet cut slows him by 7% (`RICO_DRAG`) for the rest of that Ricochet.
 - v70: Vesper does 15% less damage.
 - v69: all of Vesper's attacks can be deflected, red Ricochet cuts included (a new color needs a new deflect).
