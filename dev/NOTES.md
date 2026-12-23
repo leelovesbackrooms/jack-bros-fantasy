@@ -48,11 +48,13 @@ Read all of this before changing the game. Players don't need this folder; it on
 ## Things that broke before
 - Anything added to the scene by an attack must be removed when the fight ends in any way (`xGone`, `killEnemy`, `endRun`, `clearRun`). `leftovers.js` checks this; add new attacks to it.
 - Attack beams must turn slower than the player can run.
-- Check boss difficulty with a trinket on, not only without one.
+- Check boss difficulty with a trinket on, not only without one (`GEAR=A`, `egg`, `mirror` or `rift` for `xrank-bot.js`).
+- Anything a fight needs must also work when nothing is being drawn, or the bot tests give wrong numbers.
 - A new constant used before it is defined crashes the whole game at load.
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v59: three all-new X-Rank trinkets replaced the old three (their ideas were asked to go): Wyrm Egg (a dragon that grows), Mirror of Two Selves (copies of you), Pocket Rift (black hole). Old ones in a save turn into new ones. Vesper's Step is much stronger.
 - v58: better X-Rank trinkets (Storm Idol thunderstorms, Crown Shards guard that stops a hit, Hourglass that slows time). X-Ranks now also scale with your trinket.
 - v57: Vesper's Step does 30 slashes within 5 feet after a dodge.
 - v56: fixed attacks staying behind after a fight; slower beam for Orrin.
