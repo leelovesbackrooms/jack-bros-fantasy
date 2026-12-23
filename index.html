@@ -3064,7 +3064,7 @@
   function pendingScene() {
     if (!save.equipped) return null;
     if (!seen('intro')) return 'intro';
-    if (save.rescue && save.rescue.done && !seen('r1')) return 'r1'; if (save.rescue && save.rescue.v === 2 && !save.crowned) return 'crown6';
+    if (save.rescue && save.rescue.done && !seen('r1')) return 'r1'; if (save.rescue && save.rescue.done && !save.crowned) return 'crown6'; // also for everybody who finished the older version of the mission
     const rq = raidOpen(); castRaid();
     for (let i = 1; i < save.rift && i <= STORY_END; i++) { if (i < STORY_END && !seen('p' + i)) return 'p' + i; if (i === RESCUE_AT - 1 && !seen('r0')) return 'r0'; if (i % 4 === 0 && i < STORY_END && !seen('c' + (i / 4 + 1))) return 'c' + (i / 4 + 1); }
     if (save.rift >= 13 && matN('star') > 0 && !seen('stars')) return 'stars';
@@ -3263,7 +3263,7 @@
   const allies = [];
   const aliveAllies = () => allies.filter((a) => a.st === 'up' || a.st === 'down');
   function startRescue() {
-    if (!save.crowned) for (const k of ['rMeet', 'rTurn', 'rExit']) delete save.story.seen[k]; // the new version plays its scenes even if you saw the old one
+    if (!save.rescue || save.rescue.v !== 2) for (const k of ['rMeet', 'rTurn', 'rExit']) delete save.story.seen[k]; // the new version plays its scenes even if you saw the old one
     startRun(5, null);
     run.order = [0, 6]; run.zones = 2; run.zone = 0; run.theme = 0; applyTheme(0); run.wave = 0; run.delay = 2;
     run.rescue = { stage: 'calm', n: 0, saved: [], lost: [], gate: 0, spawn: 0, crack: null, wait: 0 };
@@ -6992,7 +6992,7 @@
   let noticePaused = false;
   function showNotice(title, body) {
     noticeQueue.push({ title, body });
-    if (!isOpen('notice')) nextNotice();
+    if (!isOpen('notice') && !sceneRun && !HC.on) nextNotice(); // popups wait until a scene is over
   }
   function nextNotice() {
     if (noticeQueue.length) document.querySelector('#notice .warnBar').style.display = /TRIAL|Graphics/.test(noticeQueue[0].title) ? '' : 'none';
@@ -7290,7 +7290,7 @@
     mis.innerHTML = '';
     if (raidOpen()) { const b = document.createElement('button'); b.className = 'xbtn raid' + (mapSel === 'Q' ? ' sel' : ''); b.textContent = (raidOpen().solo ? 'Solo mission: ' : raidOpen().final ? 'Final battle: ' : 'Raid: ') + raidOpen().name; b.addEventListener('click', () => { mapSel = 'Q'; renderMap(); }); mis.appendChild(b); }
     if (save.dev) RAIDS.slice(0, raidN()).forEach((r) => { const b = document.createElement('button'); b.className = 'xbtn raid again'; b.textContent = 'Fight again: ' + r.name; b.addEventListener('click', () => { closeMap(); startRaid(r); }); mis.appendChild(b); });
-    if (save.rift >= RESCUE_AT) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = rescueOpen() ? 'Escort: D-Rank Rift under the tannery' : save.crowned ? 'Play again: The Rift That Lied' : 'NEW: The Rift That Lied (rebuilt)'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
+    if (save.rift >= RESCUE_AT) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = rescueOpen() ? 'Escort: D-Rank Rift under the tannery' : save.rescue.v === 2 ? 'Play again: The Rift That Lied' : 'NEW: The Rift That Lied (rebuilt)'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
     for (const id of Object.keys(WEAPONS)) {
       if (save.xm[id] !== 'open') continue;
       const b = document.createElement('button');
@@ -7303,7 +7303,7 @@
     const isMission = typeof mapSel === 'string';
     if (mapSel === 'Q') { const q = raidOpen(); $('mapInfo').innerHTML = '<b style="color:#ff8a94">' + (q.solo ? 'Solo mission: ' : q.final ? 'Final battle: ' : 'Raid: ') + q.name + '</b><br>' + q.info + '<br>' + (q.solo ? 'You go alone.' : 'Your party: ' + listNames(raidParty(q).map((k) => RAID_PEOPLE[k].name)) + '.') + ' Suggested level: ' + (1 + (q.lv - 1) * 3) + ' (you are level ' + save.lv + ').' + (raidBlocks(save.rift) ? ' Rift ' + q.at + ' stays closed until this is done.' : ''); }
     else if (mapSel === 'R') {
-      $('mapInfo').innerHTML = '<b style="color:#7dd3fc">D-Rank Rift: Under the Tannery</b><br>Escort four recruits through their first real Rift.' + (!rescueOpen() ? (save.crowned ? ' You saved them once already. Play it again for 1,000 gold for each recruit.' : ' This mission is brand new. Play it again to earn something the whole hall will see.') : '') + (save.rift === RESCUE_AT ? ' Rift ' + RESCUE_AT + ' stays closed until this is done.' : '') + (seen('rTurn') ? ' <b style="color:#ff6b78">It will not stay D-Rank. Bring full potions.</b>' : ' The reader says D. It said D three times.');
+      $('mapInfo').innerHTML = '<b style="color:#7dd3fc">D-Rank Rift: Under the Tannery</b><br>Escort four recruits through their first real Rift.' + (!rescueOpen() ? (save.rescue.v === 2 ? ' You saved them once already. Play it again for 1,000 gold for each recruit.' : ' This mission was rebuilt after you beat it. Play the new version for 1,000 gold for each recruit.') : '') + (save.rift === RESCUE_AT ? ' Rift ' + RESCUE_AT + ' stays closed until this is done.' : '') + (seen('rTurn') ? ' <b style="color:#ff6b78">It will not stay D-Rank. Bring full potions.</b>' : ' The reader says D. It said D three times.');
     } else if (isMission) {
       const id = mapSel.slice(2);
       $('mapInfo').innerHTML = '<b style="color:#f87171">The Trial of ' + WEAPONS[id].names[5] + '</b> &mdash; Reward: <b>' + WEAPONS[id].names[5] +
@@ -7807,7 +7807,7 @@
     document.body.dataset.mode = mode;
     $('touchUI').classList.toggle('hidden', !(isTouch && (mode === 'hq' || mode === 'run')));
     if (mode === 'run' && run) updateHud();
-    if (mode === 'hq') updateHqHud();
+    if (mode === 'hq') { updateHqHud(); if (noticeQueue.length && !sceneRun && !HC.on && !isOpen('notice')) nextNotice(); }
     updateCamera();
     updateVisuals(dt, now);
     drawFrame();
