@@ -13,6 +13,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - `bash dev/setup.sh` once, then `bash dev/check.sh`. It must print `ALL CLEAN` before anything is pushed.
 - `node dev/photos.js index.html 9871 h1,boss,xj1 /tmp/shots 1180 664` takes in-game photos (scene names are at the top of the file; add one for whatever is new). Look at the photos. A "GPU stall due to ReadPixels" message is harmless.
 - `node dev/xrank-bot.js index.html <seeds> <weapons> <levels like 60r6> ` has a bot fight the X-Ranks: read the top of the file for the environment settings.
+- `node dev/rescue.js index.html katana,frost 56r5 2` has a bot play the whole tannery mission. `node dev/crown.js index.html 5,20,28 /tmp/shots` takes photos of the crowning. `node dev/ultimates.js index.html` compares all ultimates.
 - `dev/armory.js`, `dev/headquarters.js`, `dev/quickerrors.js` test the X-Rank gear, walking around headquarters, and each graphics level.
 - Set `NODE_PATH=$(npm root -g)` for the node scripts. Run at most two at once, each on its own port.
 - `bash dev/ship.sh "what changed" <path to a clone of jack-bros-game-series>` checks, then pushes to both.
@@ -20,11 +21,12 @@ Read all of this before changing the game. Players don't need this folder; it on
 ## Choices that are already made (do not undo them)
 **Story and tone.** Original characters, names and art only: inspired by hunter/leveling stories, never copied from one. Suitable for all ages: no gore, injuries stay off screen, no swearing, no romance.
 
-**Ranks** go F, D, C, B, A, X. **There is no E rank.** The player looks like an F-Rank but is secretly the Ascendant. F-Ranks don't talk (same boat). D and C are rude ("waste of space"). Only B and above recognise the Ascendant. Half of all A-Ranks are healers, on purpose: it sets up the Ant of Death battle.
+**Ranks** go F, D, C, B, A, X. **There is no E rank.** The player looks like an F-Rank but is secretly the Ascendant. F-Ranks don't talk (same boat). D and C are rude ("waste of space"). Only B and above recognise the Ascendant. **After the crowning (`save.crowned`) everybody respects the player, F-Ranks included, and they do talk then.** Half of all A-Ranks are healers, on purpose: it sets up the Ant of Death battle.
 
 **Classes.** The weapon decides the class: staff = Mage, spear and shield = Tank, dagger = Assassin, bow = Archer. Only mages wear hoods with a face you can just see; everyone else wears the Vanguard uniform with a hood. Colours: mages black and blue, assassins black and red, tanks green, archers silver.
 - Tanks heal 3.5% of max health every 2 seconds. Assassins build a kill streak. Mage specials are held beams that drain mana.
 - Moon Longbow and Phoenix Bow are magic bows: they scale with Magic Power and cost 10 mana a shot.
+- Skills and ultimates grow with Magic Power, so they are weak for Strength or Perception builds. The Blood Greatsword is the first exception (it uses Strength too). Compare with `ultimates.js`.
 - Weapon balance was tuned many times. New weapons should fit inside the existing range, and existing numbers should stay put unless a test shows a real problem.
 
 **Levels.** 4 stat points and 10 max mana every level. A raid gives about 2 or 3 levels.
@@ -56,6 +58,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v63: the D-Rank Rift that turns into an A-Rank is rebuilt ("The Rift That Lied"): two maps to explore, four recruits trapped in crystal, a much harder Red Warden. Winning it leads to the crowning cutscene (sixth X-Rank, gold cape and crown), and after that everybody in headquarters respects the player. Blood Greatsword buffed: Crimson Tempest is bigger, pulls enemies in, poisons them and ends with a slam.
 - v62 (from playtesting): scenery between you and the camera steps aside, the black hole no longer whites out the screen, the Great Hammer has a glowing rim instead of a flat orange plate, event cards no longer cover the health bar.
 - v61: the story of the Ascendant Stars (scene 'Fifty Stars', three lore pages); calmer look for the 75 slashes.
 - v60: Vesper's Step does 75 slashes instead of 30.

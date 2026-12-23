@@ -2048,6 +2048,9 @@
     healed: ['Five healers, one Vesper Kane. We practiced that. Nobody laughs now.', 'Eleven seconds. We did it in nine.', 'They used to ask why half of us are healers. They stopped asking.', 'Somebody left us a cake. Tall, quiet, purple. We have no idea who.', 'We were ready for him. We were ready before anybody.'],
     aHigh: ['Half the A-Ranks are healers now. I hold the front, and they hold me.', 'The healers say a big battle is coming. I stopped arguing with them.'],
     bHigh: ['Half the A-Ranks picked healing. What do they know that we do not?', 'I am a B, and the A-Ranks keep asking if I want to learn healing.'],
+    sixLow: ['Good morning, X-Rank!', 'Sorry about the broom thing. Really, really sorry.', 'Can I carry YOUR bags?', 'You can have my chair. You can have all the chairs.', 'I would like to un-say about nineteen things.', 'Would you like some soup? I will fetch it. I will run.', 'My grandma says hello. She says you could beat her.', 'I called you a waste of space. I was the waste of space.', 'That cape looks amazing on you.', 'Please do not tell Commander Marr what I used to call you.', 'I told everybody you were an X-Rank. Starting yesterday.', 'I am being nice to the F-Ranks now. All of them. Just in case.', 'I practiced this. Ahem. It is an honor.'],
+    sixF: ['One of us. One of US made it!', 'They read me as an F too. I do not mind so much anymore.', 'Nobody is rude to us now. That was you.', 'Is it true that you carried the bags?', 'I am going to try one more Rift tomorrow. Because of you.', 'We saved you a seat. The good one.', 'I never talked in here before. I thought nobody would listen.'],
+    sixHigh: ['Six X-Ranks. I never thought I would see it.', 'I told them. For weeks, I told them.', 'The gold suits you, Ascendant.', 'Commander Marr cried. I did not see it, and neither did you.', 'Make way for the sixth X-Rank!', 'Vesper clapped. Twice. People are still talking about it.', 'You are the only X-Rank who ever started at F.', 'Good hunting, Ascendant.'],
     fix: ['That is the ASCENDANT, you turnip!', 'Do you have any idea who you are talking to?', 'Say that again. Slower. To the Ascendant.', 'Ten laps around the hall. Now. That was the Ascendant.', 'Please forgive them, Ascendant. They are new. And silly.', 'You would not last one second against them.']
   }, CROWD_RANK = { F: '#9aa0b4', D: '#86c98f', C: '#6fb7e8', B: '#b48cff', A: '#ffb454' }, crowdHigh = (p) => p.rank === 'B' || p.rank === 'A';
   function crowdPatch(sh) {
@@ -2111,23 +2114,23 @@
     CROWD.two = near !== far; CROWD.nearD = [8, 11, 15, 19][T]; for (const p of CROWD.P) { p.M = new THREE.Matrix4(); crowdPut(p); }
   }
   const cwE = new THREE.Euler(0, 0, 0, 'YXZ'), cwQ = new THREE.Quaternion(), cwP = new THREE.Vector3(), cwS = new THREE.Vector3(), cwD = new THREE.Vector3();
-  function crowdPut(p) { if (p.lie) { p.M.makeBasis(cwP.set(0, 0, p.lie), cwS.set(p.lie, 0, 0), cwD.set(0, 1, 0)); p.M.scale(cwS.set(p.s, p.s, p.s)); p.M.setPosition(p.x, p.y, p.z); return; } cwE.set(0, p.ry, 0, 'YXZ'); cwQ.setFromEuler(cwE); p.M.compose(cwP.set(p.x, p.y, p.z), cwQ, cwS.set(p.s, p.s, p.s)); }
+  function crowdPut(p) { if (p.lie) { p.M.makeBasis(cwP.set(0, 0, p.lie), cwS.set(p.lie, 0, 0), cwD.set(0, 1, 0)); p.M.scale(cwS.set(p.s, p.s, p.s)); p.M.setPosition(p.x, p.y, p.z); return; } cwE.set(p.lean || 0, p.ry, 0, 'YXZ'); cwQ.setFromEuler(cwE); p.M.compose(cwP.set(p.x, p.y, p.z), cwQ, cwS.set(p.s, p.s, p.s)); }
   function crowdStep(dt, T) { // walkers walk; only the people you can see are drawn
     crowdBuild(); CROWD.t.value = T % 3600; for (const k in CROWD.B) CROWD.B[k].n = 0; camera.getWorldDirection(cwD); const l = Math.hypot(cwD.x, cwD.z) || 1, fx = cwD.x / l, fz = cwD.z / l, half = Math.cos(Math.min(3, Math.atan(Math.tan(camera.fov * 0.00873) * camera.aspect) + 0.42)), cx = camera.position.x, cz = camera.position.z, reach = gfx.models ? 999 : 34;
     for (const p of CROWD.P) {
       if (!p.on) continue; if (p.walk) { const W = p.walk, near = Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 1.25; p.w += ((near ? 0 : 1) - p.w) * Math.min(1, dt * 7); W.at = (W.at + W.sp * p.w * dt) % W.len; p.ph += dt * W.sp * p.w * 3.6; let S = W.S[0]; for (const q of W.S) if (W.at >= q[2]) S = q; const u = (W.at - S[2]) / S[3], a = S[0], b = S[1], dx = (b[0] - a[0]) / S[3], dz = (b[1] - a[1]) / S[3]; p.x = a[0] + (b[0] - a[0]) * u + dz * W.side; p.z = a[1] + (b[1] - a[1]) * u - dx * W.side; let d = Math.atan2(dx, dz) - p.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); p.ry += d * Math.min(1, dt * 5); crowdPut(p); }
-      else if (p.ob || p.pose === 'guard') { if (p.r0 === undefined) p.r0 = p.ry; const q = crowdHigh(p) && p.kind === 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 5 ? Math.atan2(P.pos.x - p.x, P.pos.z - p.z) : p.r0, d = Math.atan2(Math.sin(q - p.ry), Math.cos(q - p.ry)); if (Math.abs(d) > 0.02) { p.ry += d * Math.min(1, dt * 4); crowdPut(p); } }
+      else if (p.ob || p.pose === 'guard') { if (p.r0 === undefined) p.r0 = p.ry; const q = (crowdHigh(p) || save.crowned) && p.kind === 0 && !HC.on && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 5 ? Math.atan2(P.pos.x - p.x, P.pos.z - p.z) : p.r0, d = Math.atan2(Math.sin(q - p.ry), Math.cos(q - p.ry)); if (Math.abs(d) > 0.02) { p.ry += d * Math.min(1, dt * 4); crowdPut(p); } }
       const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d > reach || (d > 4 && (dx * fx + dz * fz) / d < half)) continue; const B = CROWD.B[p.cls + '|' + p.pose + (CROWD.two && d < CROWD.nearD && !p.far ? 'near' : 'far')], i = B.n++; for (const m of B.m) p.M.toArray(m.instanceMatrix.array, i * 16); B.aw.setXYZ(i, p.w, p.ph, p.kind);
     }
     for (const k in CROWD.B) { const B = CROWD.B[k]; for (const m of B.m) { m.count = B.n; m.visible = B.n > 0; if (B.n) m.instanceMatrix.needsUpdate = true; } if (B.n) B.aw.needsUpdate = true; } crowdSay(dt);
   }
   const hqSay = document.createElement('div'); hqSay.id = 'hqSay'; document.body.appendChild(hqSay);
   { const st = document.createElement('style'); st.textContent = '#hqSay{position:fixed;left:0;top:0;z-index:5;max-width:250px;padding:7px 12px;border-radius:12px;background:rgba(16,11,38,.86);border:1px solid rgba(217,164,65,.6);color:#f4efff;font-size:14.5px;line-height:1.3;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}#hqSay.on{opacity:1}#hqSay.kind{border-color:#b48cff;background:rgba(38,20,76,.9)}'; document.head.appendChild(st); }
-  function crowdTalk(p, pool, key) { const S = CROWD, q = S.bag[key] && S.bag[key].length ? S.bag[key] : (S.bag[key] = pool.map((t, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map((t) => t[1])), t = pool[q.pop() % pool.length]; S.say = S.lastSay = p; S.sayT = 2.4 + t.length * 0.035; hqSay.innerHTML = '<b style="color:' + (p.cls === 'heal' ? '#7df0b0' : CROWD_RANK[p.rank]) + '">' + p.rank + '-Rank' + (p.cls === 'heal' ? ' healer' : '') + '</b> ' + t; hqSay.classList.toggle('kind', crowdHigh(p)); } // every line is heard once before any comes back
+  function crowdTalk(p, pool, key) { const S = CROWD, q = S.bag[key] && S.bag[key].length ? S.bag[key] : (S.bag[key] = pool.map((t, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map((t) => t[1])), t = pool[q.pop() % pool.length]; S.say = S.lastSay = p; S.sayT = 2.4 + t.length * 0.035; hqSay.innerHTML = '<b style="color:' + (p.cls === 'heal' ? '#7df0b0' : CROWD_RANK[p.rank]) + '">' + p.rank + '-Rank' + (p.cls === 'heal' ? ' healer' : '') + '</b> ' + t; hqSay.classList.toggle('kind', crowdHigh(p) || !!save.crowned); } // every line is heard once before any comes back
   function crowdSay(dt) { // someone nearby has something to say to you
-    const S = CROWD; S.sayT -= dt; if (S.say) { cwP.set(S.say.x, S.say.y + (S.say.pose === 'sit' ? 2.05 : 2.45), S.say.z).project(camera); const ok = S.sayT > 0 && cwP.z < 1 && !paused && mode === 'hq' && Math.hypot(S.say.x - P.pos.x, S.say.z - P.pos.z) < 10; hqSay.classList.toggle('on', ok); if (!ok) { const was = S.say; S.say = null; S.sayT = 2.6; if (mode === 'hq' && !paused && !crowdHigh(was) && Math.random() < 0.5) { let b = null, bd = 9; for (const p of S.P) if (p.on && !p.far && !p.lie && crowdHigh(p)) { const d = Math.hypot(p.x - was.x, p.z - was.z); if (d < bd) { bd = d; b = p; } } if (b) crowdTalk(b, CROWD_LINES.fix, 'fix'); } } else hqSay.style.transform = 'translate(' + Math.round(Math.max(135, Math.min(window.innerWidth - 135, (cwP.x + 1) / 2 * window.innerWidth))) + 'px,' + Math.round(Math.max(150, (1 - cwP.y) / 2 * window.innerHeight)) + 'px) translate(-50%,-100%)'; return; }
-    if (S.sayT > 0 || mode !== 'hq' || paused || hqNear) return; S.sayT = 0.5; let b = null, bd = 4.4; for (const p of S.P) { if (!p.on || p.far || p.lie || p.rank === 'F' || p === S.lastSay) continue; const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < bd) { bd = d; b = p; } } if (!b) return;
-    const hi = crowdHigh(b), won = raidN() >= 4, k = !hi ? 'low' : b.cls === 'heal' ? (won && Math.random() < 0.7 ? 'healed' : won ? 'high' : 'healer') : won && Math.random() < 0.5 ? 'late' : !won && Math.random() < 0.3 ? (b.rank === 'A' ? 'aHigh' : 'bHigh') : 'high'; crowdTalk(b, CROWD_LINES[k], k);
+    const S = CROWD; S.sayT -= dt; if (S.say) { cwP.set(S.say.x, S.say.y + (S.say.pose === 'sit' ? 2.05 : 2.45), S.say.z).project(camera); const ok = S.sayT > 0 && cwP.z < 1 && !paused && mode === 'hq' && Math.hypot(S.say.x - P.pos.x, S.say.z - P.pos.z) < 10; hqSay.classList.toggle('on', ok); if (!ok) { const was = S.say; S.say = null; S.sayT = 2.6; if (mode === 'hq' && !paused && !crowdHigh(was) && !save.crowned && Math.random() < 0.5) { let b = null, bd = 9; for (const p of S.P) if (p.on && !p.far && !p.lie && crowdHigh(p)) { const d = Math.hypot(p.x - was.x, p.z - was.z); if (d < bd) { bd = d; b = p; } } if (b) crowdTalk(b, CROWD_LINES.fix, 'fix'); } } else hqSay.style.transform = 'translate(' + Math.round(Math.max(135, Math.min(window.innerWidth - 135, (cwP.x + 1) / 2 * window.innerWidth))) + 'px,' + Math.round(Math.max(150, (1 - cwP.y) / 2 * window.innerHeight)) + 'px) translate(-50%,-100%)'; return; }
+    if (S.sayT > 0 || mode !== 'hq' || paused || hqNear) return; S.sayT = 0.5; let b = null, bd = 4.4; for (const p of S.P) { if (!p.on || p.far || p.lie || (p.rank === 'F' && !save.crowned) || p === S.lastSay) continue; const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < bd) { bd = d; b = p; } } if (!b) return;
+    const hi = crowdHigh(b), won = raidN() >= 4, k = save.crowned && (!hi || Math.random() < 0.55) ? (hi ? 'sixHigh' : b.rank === 'F' ? 'sixF' : 'sixLow') : !hi ? 'low' : b.cls === 'heal' ? (won && Math.random() < 0.7 ? 'healed' : won ? 'high' : 'healer') : won && !save.crowned && Math.random() < 0.5 ? 'late' : !won && Math.random() < 0.3 ? (b.rank === 'A' ? 'aHigh' : 'bHigh') : 'high'; crowdTalk(b, CROWD_LINES[k], k);
   }
   // ---------- Headquarters look ----------
   const hqFx = { flames: [], portal: null };
@@ -2327,11 +2330,11 @@
   }
 
   // ---------- The Ascendant: one outfit per class ----------
-  function makePlayer(cls, look) { // mages wear the hood; everyone else wears the Vanguard uniform
-    const LK = look || { spear: { skin: 0xe3b592, hair: 0x2a1c14, style: 'short' }, dagger: { skin: 0xe3b592, hair: 0x20222e, style: 'swept' }, bow: { skin: 0xe3b592, hair: 0x6a3f22, style: 'pony', cap: 1 }, staff: {} }[cls], hooded = (cls === 'staff' && !LK.bare) || !!LK.hood;
+  function makePlayer(cls, look, gold6) { // mages wear the hood; everyone else wears the Vanguard uniform
+    const LK = look || { spear: { skin: 0xe3b592, hair: 0x2a1c14, style: 'short' }, dagger: { skin: 0xe3b592, hair: 0x20222e, style: 'swept' }, bow: { skin: 0xe3b592, hair: 0x6a3f22, style: 'pony', cap: 1 }, staff: {} }[cls], goldCape = gold6 || LK.x, hooded = (cls === 'staff' && !LK.bare) || !!LK.hood;
     const T = gfx.models, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const P0 = { dagger: [0x414c74, 0x252b47, 0x2c3150, 0x5e3b2c], staff: [0x3b3d86, 0x23235a, 0x2a2a4e, 0x5a3a24], spear: [0x33487c, 0x1e2b52, 0x262c44, 0x4e3524], bow: [0x2f5148, 0x1b322d, 0x3a3328, 0x6b452a] }[cls];
-    if (!LK.hood) { const U = { staff: [0x14161f, 0x1d46b4, 0x0f1220, 0x2b2c3a], dagger: [0x16141a, 0x9c1524, 0x141218, 0x3c2024], spear: [0x1f7544, 0x0f3a22, 0x1b2a22, 0x4e3524], bow: [0x828b9e, 0x3f475c, 0x2c3240, 0x4a4f5e] }[cls]; for (let i = 0; i < 4; i++) P0[i] = U[i]; if (LK.x) P0[1] = 0xe0a52c; } // class colors: mage black and blue, assassin black and red, tank green, archer silver
+    if (!LK.hood) { const U = { staff: [0x14161f, 0x1d46b4, 0x0f1220, 0x2b2c3a], dagger: [0x16141a, 0x9c1524, 0x141218, 0x3c2024], spear: [0x1f7544, 0x0f3a22, 0x1b2a22, 0x4e3524], bow: [0x828b9e, 0x3f475c, 0x2c3240, 0x4a4f5e] }[cls]; for (let i = 0; i < 4; i++) P0[i] = U[i]; if (goldCape) P0[1] = 0xe0a52c; } // class colors: mage black and blue, assassin black and red, tank green, archer silver
     if (LK.coat) { P0[0] = LK.coat; P0[1] = LK.dark; }
     const ds = { side: THREE.DoubleSide };
     const cloth = charMat(Object.assign({ color: P0[0], roughness: 0.85, metalness: 0 }, ds), 'cloth'), dark = charMat(Object.assign({ color: P0[1], roughness: 0.9, metalness: 0 }, ds), 'cloth'), tunic = charMat({ color: P0[2], roughness: 0.8, metalness: 0 }, 'cloth');
@@ -2467,9 +2470,9 @@
   const playerMesh = new THREE.Group();
   let heroKey = '';
   function dressHero() { // rebuild the hero when the class or the detail level changes
-    const key = clsKey() + modelKey(); if (key === heroKey) return; heroKey = key;
+    const key = clsKey() + modelKey() + (save.crowned ? 'c' : save.cape6 ? 'g' : ''); if (key === heroKey) return; heroKey = key;
     const old = playerMesh.userData.hero; if (old) { playerMesh.remove(old); old.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); }
-    segK = 2; const h = makePlayer(clsKey()); segK = 1.5; playerMesh.add(h); playerMesh.userData.hero = h; playerMesh.userData.parts = h.userData.parts; playerMesh.userData.tint = h.userData.tint;
+    segK = 2; const h = makePlayer(clsKey(), undefined, save.cape6 || save.crowned); segK = 1.5; if (save.crowned) { const c = circlet(); c.position.set(0, 1.965, 0.0); c.rotation.x = -0.06; c.traverse((q) => { q.userData.keep = 1; }); h.userData.parts.body.add(c); h.userData.parts.crown = c; } playerMesh.add(h); playerMesh.userData.hero = h; playerMesh.userData.parts = h.userData.parts; playerMesh.userData.tint = h.userData.tint;
   }
   dressHero();
   function clothSheet(m, t, move, drag, len) {
@@ -2500,7 +2503,7 @@
     body.add(H); return H;
   }
   function poseBow(root, p, w, S, swing, dt, t, st, m) {
-    if (!p.head) p.head = splitHead(p.body);
+    if (!p.head) { p.head = splitHead(p.body); if (p.crown) p.head.add(p.crown); }
     if (S.since === undefined) { S.since = 9; S.per = 0.6; S.up = 0; S.last = 0; } S.since += dt; if (swing > S.last + 0.03) { if (S.since < 1.4) S.per = Math.max(0.2, Math.min(1.1, S.since)); S.since = 0; } S.last = swing;
     const want = S.since < 2.4 ? 1 : 0; S.up += (want - S.up) * Math.min(1, dt * (want ? 20 : 5)); const r = S.up, x = S.since / S.per, B = w.userData.bow;
     const pull = ez((x - 0.42) / 0.46) * r, kick = Math.exp(-S.since * 16) * r, tw = (S.tw = (S.tw || 0) + (pull - (S.tw || 0)) * Math.min(1, dt * 16)), yaw = -(0.72 + 0.42 * tw) * r; p.body.rotation.y = p.body.rotation.y * (1 - r) + yaw; p.body.rotation.x *= 1 - r * 0.85; p.head.rotation.y = -yaw * 0.91; hipTurn(p, yaw * 0.92, root === playerMesh ? yaw * 0.62 * (1 - Math.min(1, m)) : 0);
@@ -3061,7 +3064,7 @@
   function pendingScene() {
     if (!save.equipped) return null;
     if (!seen('intro')) return 'intro';
-    if (save.rescue && save.rescue.done && !seen('r1')) return 'r1';
+    if (save.rescue && save.rescue.done && !seen('r1')) return 'r1'; if (save.rescue && save.rescue.v === 2 && !save.crowned) return 'crown6';
     const rq = raidOpen(); castRaid();
     for (let i = 1; i < save.rift && i <= STORY_END; i++) { if (i < STORY_END && !seen('p' + i)) return 'p' + i; if (i === RESCUE_AT - 1 && !seen('r0')) return 'r0'; if (i % 4 === 0 && i < STORY_END && !seen('c' + (i / 4 + 1))) return 'c' + (i / 4 + 1); }
     if (save.rift >= 13 && matN('star') > 0 && !seen('stars')) return 'stars';
@@ -3094,7 +3097,7 @@
   let sceneRun = null;
   function openScene(key, done) {
     castAct2(); castX(); if (/^x(0|_)/.test(key)) xVisit = true; if (window.__noStory && key === 'p28') save.story.nell = 'home';
-    if (window.__noStory) { save.story.seen[key] = 1; if (key === 'end') save.story.end = 'break'; if (done) done(); return; }
+    if (window.__noStory) { save.story.seen[key] = 1; if (key === 'crown6') save.crowned = save.cape6 = 1; if (key === 'end') save.story.end = 'break'; if (done) done(); return; }
     const wasPaused = paused; paused = true; P.lmb = P.rmb = false;
     if (document.exitPointerLock) document.exitPointerLock();
     sceneRun = { key, i: 0, done, wasPaused, full: '', shown: 0, timer: 0 };
@@ -3119,7 +3122,7 @@
   }
   function sceneSkip() { const R0 = sceneRun; if (!R0) return; const L = SCENES[R0.key][1], c = L.findIndex((q) => q[0] === 'choice'); if (c >= 0) { R0.i = c; sceneLine(); } else closeScene(true); }
   function closeScene(finish) {
-    const R0 = sceneRun; if (!R0) return; clearInterval(R0.timer); sceneRun = null; $('scene').classList.add('hidden'); paused = R0.wasPaused; save.story.seen[R0.key] = 1; if (R0.key === 'x0') addX(); if (R0.key === 'xsix' && !save.story.six) { save.story.six = 1; save.gold += 10000; showNotice('The sixth X-Rank', 'You have beaten all five X-Ranks. Reward: 10,000 gold, and your name on the plaque.'); } if (R0.key === 'fin' && !save.story.fin) { save.story.fin = 1; finGift(); } persist();
+    const R0 = sceneRun; if (!R0) return; clearInterval(R0.timer); sceneRun = null; $('scene').classList.add('hidden'); paused = R0.wasPaused; save.story.seen[R0.key] = 1; if (R0.key === 'x0') addX(); if (R0.key === 'crown6' && mode === 'hq') { persist(); startCrown(R0.done || (() => playPending())); return; } if (R0.key === 'xsix' && !save.story.six) { save.story.six = 1; save.gold += 10000; showNotice(save.crowned ? 'First of six' : 'All five beaten', 'You have beaten all five X-Ranks. Reward: 10,000 gold, and a new line on the plaque.'); } if (R0.key === 'fin' && !save.story.fin) { save.story.fin = 1; finGift(); } persist();
     if (finish && R0.done) R0.done(); if (finish && mode === 'hq' && !R0.done) playPending();
   }
   function playPending() { const k = pendingScene(); updateObjective(); if (k) openScene(k); }
@@ -3165,7 +3168,7 @@
     for (const l of open) { const d = document.createElement('details'); d.className = 'lore'; const s = document.createElement('summary'); s.textContent = l[1]; const p = document.createElement('p'); p.textContent = l[2]; d.appendChild(s); d.appendChild(p); box.appendChild(d); }
     if (open.length < LORE.length) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = 'Clear more Rifts to find the rest.'; box.appendChild(p); }
     head('Story so far (choose a scene to read it again)');
-    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('stars', 'e_break', 'e_wear', 'x0'); for (const q of XR) order.push('x_' + q.k, 'xw_' + q.k); order.push('xsix', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
+    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('crown6', 'stars', 'e_break', 'e_wear', 'x0'); for (const q of XR) order.push('x_' + q.k, 'xw_' + q.k); order.push('xsix', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
     const w = document.createElement('div'); w.className = 'scRow'; for (const k of order) if (seen(k) && SCENES[k]) { const b = document.createElement('button'); b.className = 'ghost'; b.textContent = SCENES[k][0]; b.addEventListener('click', () => { closeJournal(); openScene(k, () => { openJournal(); }); }); w.appendChild(b); } box.appendChild(w);
     $('journal').classList.remove('hidden');
   }
@@ -3195,14 +3198,16 @@
       ['bex', 'Just try and ignore them. They do it to me too. I am Bex. I am also an F.'],
       ['you', 'After you, Captain.']]],
     rTurn: ['The Rift That Lied', [
-      ['odo', 'Three waves, no losses. My report will say the squad did well, and the F-Rank got in the way.'],
+      ['odo', 'Every camp clear, no losses, and nobody home. My report will say the squad did well, and the F-Rank got in the way.'],
       ['bex', 'Um. Captain? The circle on the floor is moving. Is it supposed to do that?'],
       ['nar', 'The twelve letters in the stone turn over, one at a time. Behind you, the way out folds shut like a hand.'],
       ['tam', 'My reader says D. Now it says C. Now it says A. Rifts do not change. Rifts never change!'],
       ['odo', 'I am a C. I do not... I do not know what to do. Somebody tell me what to do.'],
       ['nar', 'Tamsin turns, and the reader swings round to point at you. The needle sits on F. It shakes. It climbs past D, past C, past B, and the glass cracks at A.'],
       ['rill', 'That is wrong. That has to be wrong. That is the one who carries the bags.'],
-      ['you', 'Put the bags down. Get behind me. If you fall, I will come and get you.']]],
+      ['you', 'Put the bags down. If you fall, I will come and get you.'],
+      ['nar', 'The floor does not wait. It breaks into four, and every piece falls a different way.'],
+      ['bex', 'HEEEELP!'], ['you', 'Hold on! All four of you! I am coming!']]],
     rExit: ['Hold the Door', [
       ['nar', 'The crack in the wall seals behind the last recruit. It is very quiet.'],
       ['nar', 'Something enormous has been standing at the edge of the light for some time. It waited for them to leave.'],
@@ -3235,9 +3240,11 @@
   buildR1();
 
   // your real rank: the hardest Rift rank you have cleared
-  const hunterRank = () => (save.rift > STORY_END ? 5 : riftRankIdx(Math.max(1, save.rift - 1)));
+  const hunterRank = () => (save.crowned || save.rift > STORY_END ? 5 : riftRankIdx(Math.max(1, save.rift - 1)));
   // what the squad says about you while you fight
   const BANTER = {
+    seekKill: [['Bex', 'They called you an F. An F!'], ['Rill', 'Did you see that one fall over? I saw it. I was awake that time.'], ['Tamsin', 'One hit. That was ONE HIT.'], ['Odo', 'I made them call me Captain. Oh no.'], ['Bex', 'Is this what an A-Rank looks like up close?'], ['Rill', 'That was not luck. None of it was luck.'], ['Tamsin', 'I take back the scarecrow thing.'], ['Odo', 'Everyone behind the F! I mean... behind THEM!']],
+    free: { Bex: 'You found me FIRST? Nobody ever finds the F first!', Rill: 'I lay down and played dead. It was going very well until the crystal.', Tamsin: 'You beat all of them? By yourself? For me? I called you a scarecrow.', Odo: 'It was a trap! I kept shouting that it was a trap! ...You came anyway.' },
     calmIdle: [['Rill', 'Is the F still behind us? Good. Stay there.'], ['Odo', 'Watch closely, F-Rank. This is what a C looks like.'], ['Tamsin', 'Try not to bleed on the bags.'], ['Bex', 'Just ignore them. I think you are doing great.'], ['Rill', 'Remember. If it looks at you, lie down.']],
     calmKill: [['Odo', 'Lucky hit, F-Rank. Do not let it go to your head.'], ['Tamsin', 'Hey! That one was mine.'], ['Rill', 'It was already dying. I weakened it.'], ['Bex', 'Did anyone else see that? That was really good!'], ['Odo', 'Stop showing off and mind the bags.'], ['Tamsin', 'Did it... trip? It must have tripped.'], ['Rill', 'Beginner\u2019s luck.']],
     holdKill: [['Tamsin', 'One hit. That was ONE HIT.'], ['Rill', 'I told that person to lie down and play dead.'], ['Bex', 'That is the F! That is OUR F!'], ['Odo', 'I made them call me Captain. Oh no.'], ['Tamsin', 'I take back the scarecrow thing.'], ['Rill', 'That was not luck. None of it was luck.']],
@@ -3251,14 +3258,15 @@
     if (talkCd > 0 || !run || !(run.rescue || run.raid)) return; const L = BANTER[pool];
     for (let n = 0; n < L.length; n++) { const i = (talkIdx[pool] || 0) % L.length; talkIdx[pool] = i + 1; if (allies.some((a) => a.r.name === L[i][0] && a.st === 'up')) { say(L[i][0], L[i][1]); return; } }
   }
-  function rescueKill() { if (allyBlow || !run.rescue) return; const st = run.rescue.stage; if (st === 'calm') chatter('calmKill'); else if (st === 'hold') chatter('holdKill'); }
+  function rescueKill() { if (allyBlow || !run.rescue) return; const st = run.rescue.stage; if (st === 'calm') chatter('calmKill'); else if (st === 'seek' || st === 'exit') chatter('seekKill'); }
 
   const allies = [];
   const aliveAllies = () => allies.filter((a) => a.st === 'up' || a.st === 'down');
   function startRescue() {
+    if (!save.crowned) for (const k of ['rMeet', 'rTurn', 'rExit']) delete save.story.seen[k]; // the new version plays its scenes even if you saw the old one
     startRun(5, null);
-    run.order = [0]; run.zones = 1; run.zone = 0; run.theme = 0; applyTheme(0); WAVES = [1, 1, 1]; run.wave = 1; run.delay = 2;
-    run.rescue = { stage: 'calm', n: 0, saved: [], lost: [], gate: 0, spawn: 0, crack: null };
+    run.order = [0, 6]; run.zones = 2; run.zone = 0; run.theme = 0; applyTheme(0); run.wave = 0; run.delay = 2;
+    run.rescue = { stage: 'calm', n: 0, saved: [], lost: [], gate: 0, spawn: 0, crack: null, wait: 0 };
     RECRUITS.forEach((r, i) => {
       const h = makePlayer(r.cls, lookOf(r.name)), w = buildWeaponModel(r.weapon, 0), bar = new THREE.Group(); h.userData.tint(r.col); h.scale.setScalar(0.92); h.add(w); tagShadows(h);
       const bg = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x0b0716, transparent: true, opacity: 0.75, depthTest: false })), fg = new THREE.Sprite(new THREE.SpriteMaterial({ color: r.col, depthTest: false })); bg.scale.set(1.24, 0.17, 1); fg.scale.set(1.18, 0.1, 1); fg.center.set(0, 0.5); bg.renderOrder = 5; fg.renderOrder = 6; bar.add(bg); bar.add(fg); bar.position.y = 2.55; h.add(bar);
@@ -3270,26 +3278,36 @@
     updateParty(); if (!seen('rMeet')) openScene('rMeet', () => {});
   }
   function clearAllies() { for (const a of allies) { scene.remove(a.g); if (a.mark) scene.remove(a.mark); } allies.length = 0; clearMarks(); clearGraves(); if (run && run.raid && run.raid.hall) { scene.remove(run.raid.hall); run.raid.hall = null; run.raid.king = null; } if (run && run.rescue && run.rescue.crack) { scene.remove(run.rescue.crack); run.rescue.crack = null; } $('party').classList.add('hidden'); $('banter').classList.remove('show'); }
+  // ----- the tannery Rift is two maps: a quiet D-Rank one, and what it turns into -----
+  const RESCUE_ORDER = ['Bex', 'Rill', 'Tamsin', 'Odo'], caged = () => allies.filter((a) => a.st === 'caged');
+  function rescueMap() { // called when a map has just been laid
+    const m = run.map, hard = run.rescue.stage !== 'calm'; if (!m) return; if (m.room) { m.room.done = 1; const q = { k: 'chest', n: m.room, m: itemMesh('chest'), ox: 0, oz: 0 }; q.m.position.set(m.room.x - m.g.position.x, 0, m.room.z - m.g.position.z); m.g.add(q.m); m.items.push(q); }
+    if (!hard) { m.packs.forEach((k, i) => { k.way = i ? 'watch' : 'nap'; }); return; }
+    const T = THEMES[run.theme].kinds, by = m.packs.slice().sort((a, b) => a.n.dep - b.n.dep); RESCUE_ORDER.forEach((n, i) => { const a = allies.find((q) => q.r.name === n), k = by[i % by.length]; if (!a) return; k.way = i === 3 ? 'ambush' : 'watch'; for (let j = 0; j < 2 + (i > 1 ? 1 : 0); j++) k.left.push({ k: T[pickType(run.level, 4)], el: j === 0 }); for (const q of k.left) if (Math.random() < 0.25) q.el = true; m.foe += 2; a.st = 'caged'; a.pack = k; a.g.rotation.x = 0; a.g.position.set(k.n.x, 0, k.n.z); if (a.mark) { scene.remove(a.mark); a.mark = null; } a.cage = cageMesh(); a.g.add(a.cage); });
+  }
+  function cageMesh() { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xb81428, emissive: 0x6a0412, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.78 }), f = new THREE.MeshBasicMaterial({ color: 0xff2d3d, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, h = 1.7 + (i * 7 % 5) * 0.28, q = mesh(g, new THREE.OctahedronGeometry(0.5), m, Math.sin(a) * 0.92, h * 0.42, Math.cos(a) * 0.92, 0.44, h, 0.44); q.rotation.set(Math.cos(a) * 0.2, a, -Math.sin(a) * 0.2); } mesh(g, new THREE.CylinderGeometry(0.75, 1.05, 9, 24, 1, true), f, 0, 4.5, 0); g.add(sprite(0, 1.2, 0, 3.6, 0xff1a2c, 0, 0.22)); return g; }
+  function freeRecruit(a) { const p = a.g.position, R0 = run.rescue; a.g.remove(a.cage); a.cage = null; a.st = 'up'; a.inv = 2; a.hp = a.maxHp; R0.found = (R0.found || 0) + 1; burst(p.x, 1.2, p.z, 0xff4a5a, 60, 10, 0.9); addRing(p.x, p.z, 6, 0x86efac, 0.7, true); shake = Math.max(shake, 0.4); banner(a.r.name + ' is free!'); talkCd = 0; say(a.r.name, BANTER.free[a.r.name]); updateParty();
+    if (R0.found === 2) after(5, () => { if (!run || run.over || !run.rescue) return; shake = 0.7; toast('Footsteps', 'Something very big is following you. It is not in a hurry.', 6); }); if (R0.found === 4) { run.map.hint = 1; after(4.5, () => { if (run && !run.over && run.rescue) toast('That is everyone', 'Now find the way out. It is marked on your map.', 6); }); } }
+  function rescueWait() { // nobody leaves until everybody has been found
+    const R0 = run.rescue; if (!R0 || R0.stage !== 'seek') return false; const c = caged(); if (!c.length) return false; if (!(R0.wait > 0)) { R0.wait = 6; toast('Not without them', 'This is the way out, but ' + listNames(c.map((a) => a.r.name)) + (c.length === 1 ? ' is' : ' are') + ' still trapped.', 5); } return true;
+  }
   // the moment the rank changes
   function turnRift() {
-    const R0 = run.rescue; R0.stage = 'hold'; R0.n = 0; run.level = RESCUE_LV; run.theme = 6; applyTheme(6); run.delay = 2.2; shake = 0.9;
-    addRing(0, 0, 24, 0xff2d3d, 1.3, true); pillar(0, 0, 5, 0xff2d3d); banner('D-Rank to A-Rank. Keep them alive!'); talkCd = 3; $('banter').classList.remove('show');
+    const R0 = run.rescue; clearAttacks(); for (const sh of enemyShots) scene.remove(sh.mesh); enemyShots.length = 0; bfxClear(); R0.stage = 'seek'; R0.n = 0; run.level = RESCUE_LV; run.zone = 1; run.theme = 6; applyTheme(6); run.wave = 0; run.delay = 2.2; P.burnT = 0; P.chill = 0; riftZone(); shake = 0.9;
+    addRing(0, 0, 24, 0xff2d3d, 1.3, true); pillar(0, 0, 5, 0xff2d3d); banner('D-Rank to A-Rank. Find them!'); talkCd = 3; $('banter').classList.remove('show'); toast('The floor fell apart', 'All four recruits are out there, trapped in red crystal. Beat the monsters around them to break it.', 8);
     const f = $('ultFx'); f.style.setProperty('--c', '#ff2d3d'); f.classList.remove('go'); if (gfx.shake) { void f.offsetWidth; f.classList.add('go'); }
     const s = stats(); P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.3); P.mp = s.maxMp;
-    for (const a of aliveAllies()) { a.maxHp = Math.round((s.maxHp * 1.1 + 900) * a.r.hp); a.hp = a.maxHp; a.st = 'up'; }
+    for (const a of allies) { a.maxHp = Math.round((s.maxHp * 1.1 + 900) * a.r.hp); a.hp = a.maxHp; }
   }
   function rescueWave() { // called whenever the field is clear and the pause is over
-    const R0 = run.rescue, kinds = THEMES[run.theme].kinds, put = (n, tier, el) => { for (let i = 0; i < n; i++) spawnEnemy(kinds[pickType(tier, tier)], null, Math.random() < el); };
-    if (R0.stage === 'calm') { if (R0.n < 3) { put([5, 6, 7][R0.n], 1 + Math.min(1, R0.n), 0); banner('Wave ' + (R0.n + 1)); R0.n++; } else { R0.stage = 'turn'; openScene('rTurn', turnRift); if (window.__noStory && R0.stage === 'turn') turnRift(); } }
-    else if (R0.stage === 'hold') {
-      for (const a of allies) if (a.st === 'up') a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.25);
-      if (R0.n < 3) { put([6, 7, 9][R0.n], 4, 0.12); banner('Hold on. Wave ' + (R0.n + 1) + ' / 3'); R0.n++; }
-      else {
-        R0.stage = 'exit'; R0.gate = 5; R0.spawn = 1; const g = new THREE.Group(); g.position.set(0, 0, -21.5);
-        const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), gfx.fx ? fxMat(3, 0xbfe9ff, { sty: 4, c2: 0x3b82f6 }) : glowMat(0xbfe9ff, 0.6)); m.scale.set(1.5, 2.4, 1); m.position.y = 2.2; g.add(m); g.add(sprite(0, 2.2, 0, 6, 0x9bdcff, 0, 0.9)); scene.add(g); R0.crack = g;
-        banner('A crack in the wall! Cover them while they get out.'); talkCd = 2.5;
-      }
-    } else if (R0.stage === 'boss') { if (!R0.boss) { R0.boss = true; spawnEnemy('redwarden'); banner('The Red Warden!'); } else endRun(true); }
+    const R0 = run.rescue;
+    if (R0.stage === 'calm') { R0.stage = 'turn'; openScene('rTurn', turnRift); if (window.__noStory && R0.stage === 'turn') turnRift(); }
+    else if (R0.stage === 'seek') {
+      for (const a of allies) if (a.st === 'up') a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.5);
+      R0.stage = 'exit'; R0.gate = 5; R0.spawn = 0.6; const g = new THREE.Group(); g.position.set(0, 0, -21.5);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), gfx.fx ? fxMat(3, 0xbfe9ff, { sty: 4, c2: 0x3b82f6 }) : glowMat(0xbfe9ff, 0.6)); m.scale.set(1.5, 2.4, 1); m.position.y = 2.2; g.add(m); g.add(sprite(0, 2.2, 0, 6, 0x9bdcff, 0, 0.9)); scene.add(g); R0.crack = g;
+      banner('A crack in the wall! Cover them while they get out.'); talkCd = 2.5;
+    } else if (R0.stage === 'boss') { if (!R0.boss) { R0.boss = true; spawnEnemy('redwarden'); const b = enemies[enemies.length - 1]; b.name = 'The Red Warden'; toughen(b); b.maxHp *= 1.9; b.hp = b.maxHp; b.dmg *= 1.3; b.speed *= 1.12; banner('The Red Warden!'); } else endRun(true); }
   }
   function hurtAlly(a, d) {
     if (a.st !== 'up' || a.inv > 0) return; if (a.r.star) { a.inv = 0.6; popup(a.g.position, 'Too slow', '#cf9bff'); return; } a.inv = 0.35; a.hp -= d; popup(a.g.position, '-' + Math.round(d), '#fca5a5');
@@ -3312,7 +3330,7 @@
     const R0 = run.rescue || run.raid || (run.free = run.free || { lost: [], saved: [] });
     const t = performance.now() / 1000;
     talkCd -= dt; talkAge += dt; if (talkAge > 3.8) $('banter').classList.remove('show');
-    if (talkCd < -2.5 && enemies.length) { if (R0.stage === 'calm') chatter('calmIdle'); else if (R0.stage === 'hold') chatter('holdIdle'); else if (R0.stage === 'exit') chatter('exit'); else if (R0.def) chatter(R0.stage === 'boss' ? 'raidBoss' : 'raidFight'); }
+    if (talkCd < -2.5 && enemies.length) { if (R0.stage === 'calm') chatter('calmIdle'); else if (R0.stage === 'seek') chatter('seekKill'); else if (R0.stage === 'exit') chatter('exit'); else if (R0.def) chatter(R0.stage === 'boss' ? 'raidBoss' : 'raidFight'); }
     for (const a of allies.slice()) {
       const p = a.g.position, q = a.g.userData.parts; a.inv = Math.max(0, (a.inv || 0) - dt); a.swing = Math.max(0, a.swing - dt); let mx = 0, mz = 0;
       if (a.st === 'down') {
@@ -3347,9 +3365,10 @@
       }
       if (a.fg) a.fg.scale.x = 1.18 * Math.max(0.001, a.hp / a.maxHp); if (a.fg) a.fg.center.x = 0.59 / a.fg.scale.x;
     }
+    if (run.rescue && R0.stage === 'seek') { R0.wait -= dt; for (const a of allies) if (a.st === 'caged' && a.pack && a.pack.st === 2) freeRecruit(a); }
     if (R0.stage === 'exit') {
       R0.gate -= dt; R0.spawn -= dt; R0.crack.rotation.y = Math.sin(t) * 0.1; const op = Math.max(0.25, 1 - Math.max(0, R0.gate) / 7); R0.crack.scale.set(op, 0.6 + op * 0.4, 1);
-      if (R0.spawn <= 0 && enemies.length < 12) { R0.spawn = 3.6; const kinds = THEMES[6].kinds; for (let i = 0; i < 2; i++) spawnEnemy(kinds[pickType(4, 4)], null, Math.random() < 0.1); }
+      if (R0.spawn <= 0 && enemies.length < 13) { R0.spawn = 3; const kinds = THEMES[6].kinds; for (let i = 0; i < 3; i++) spawnEnemy(kinds[pickType(4, 4)], null, Math.random() < 0.14); }
       if (!aliveAllies().length && R0.saved.length) { for (const e of enemies.slice()) { burst(e.g.position.x, 0.8, e.g.position.z, 0xff5566, 10, 5, 0.6); scene.remove(e.g); } enemies.length = 0; scene.remove(R0.crack); R0.crack = null; R0.stage = 'boss'; run.delay = 1.2; const s = stats(); P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.35); P.mp = s.maxMp; openScene('rExit', () => {}); }
     }
     if (run.rescue && R0.lost.length === 4 && !run.over) { endRun(false); return; }
@@ -3358,12 +3377,12 @@
   function allyHit(e, d, c) { if (e.hp <= 0 || run.over || e.evade) return; let n = Math.max(1, Math.round(d * (1 - (e.armor || 0)))); if (e.shell > 0) shellHit(e, n); else e.hp -= n; e.flash = 0.1; if (allies.length < 9 || Math.random() < 6 / allies.length) popup(e.g.position, String(n), hex2css(c)); if (e.hp <= 0) { allyBlow = true; killEnemy(e); allyBlow = false; } }
   function updateParty() {
     const R0 = run && (run.rescue || run.raid), team = allies.filter((a) => !a.shade), box = $('party'); box.classList.toggle('hidden', !R0 || !team.length || (!!run.rescue && R0.stage === 'boss')); if (!R0) return;
-    let html = team.map((a) => { const s = a.st, k = Math.round(a.hp / a.maxHp * 100); return '<div class="' + s + '"><span>' + a.r.name + ' <u>' + a.r.rank + '</u></span><i><b style="width:' + (s === 'down' ? Math.min(100, a.help / 1.8 * 100) : s === 'safe' ? 100 : s === 'out' ? 0 : k) + '%;background:' + (s === 'down' ? '#86efac' : hex2css(a.r.col)) + '"></b></i><em>' + (s === 'down' ? 'DOWN ' + Math.ceil(a.down) + 's' : s === 'safe' ? 'Safe' : s === 'out' ? 'Out cold' : s === 'heal' ? 'Healing' : s === 'lost' ? 'Lost' : '') + '</em></div>'; }).join('');
-    html += '<div class="me"><span>You <u>' + (run.rescue && run.level < 10 ? 'F' : RANKS[Math.min(4, hunterRank())]) + '</u></span><small>' + (run.raid ? 'The Ascendant' : run.level < 10 ? 'Carries the bags' : 'Read again') + '</small></div>';
+    let html = team.map((a) => { const s = a.st, k = Math.round(a.hp / a.maxHp * 100); return '<div class="' + s + '"><span>' + a.r.name + ' <u>' + a.r.rank + '</u></span><i><b style="width:' + (s === 'down' ? Math.min(100, a.help / 1.8 * 100) : s === 'safe' ? 100 : s === 'out' ? 0 : k) + '%;background:' + (s === 'down' ? '#86efac' : hex2css(a.r.col)) + '"></b></i><em>' + (s === 'caged' ? 'Trapped' : s === 'down' ? 'DOWN ' + Math.ceil(a.down) + 's' : s === 'safe' ? 'Safe' : s === 'out' ? 'Out cold' : s === 'heal' ? 'Healing' : s === 'lost' ? 'Lost' : '') + '</em></div>'; }).join('');
+    html += '<div class="me"><span>You <u>' + (run.rescue && run.level < 10 ? 'F' : RANKS[save.crowned ? 5 : Math.min(4, hunterRank())]) + '</u></span><small>' + (run.raid ? 'The Ascendant' : run.level < 10 ? 'Carries the bags' : 'Read again') + '</small></div>';
     if (box._h !== html) { box._h = html; box.innerHTML = html; }
   }
   function finishRescue() { // rewards; called when the Warden falls
-    const ok = run.rescue.saved.slice(); save.rescue = { done: true, saved: ok }; buildR1();
+    const ok = run.rescue.saved.slice(), was = rescued(); save.rescue = { done: true, saved: RECRUITS.map((r) => r.name).filter((n) => ok.indexOf(n) >= 0 || was.indexOf(n) >= 0), v: 2 }; buildR1(); if (save.crowned) { save.gold += 1000 * ok.length; run.earned += 1000 * ok.length; return; }
     const pay = 1500 * ok.length; save.gold += pay; run.earned += pay; gainMat(WEAPON_MAT[eqId()] + '2', ok.length, P.pos); if (ok.length === 4) gainMat('star', 1, P.pos);
     addRecruits();
   }
@@ -3398,6 +3417,12 @@
       ['wren', 'No. It goes dark, and it wakes up somewhere else. I count them every winter, and it is always fifty. I think they like being useful.'],
       ['nar', 'She closes the book, but not before you see the page: five names, and an empty line under them.'],
       ['wren', 'That line stays empty. Do you hear me? I am not learning to count to sixty.']]];
+  SCENES.crown6 = ['The Sixth Chair by the Gate', [
+      ['marr', 'Stop. Do not go anywhere. Is that mud? It does not matter. Stand up straight.'],
+      ['you', 'What did I do?'],
+      ['marr', 'You walked into an A-Rank carrying the bags, and you walked out carrying the squad. Every Vanguard in the city has heard about it. Odo told all of them. Twice.'],
+      ['wren', 'They are waiting in the Grand Hall. All of them. I had to borrow chairs, and then nobody wanted to sit down.'],
+      ['marr', 'Go on. Walk slowly. They want to look at you.']]];
   const RAID_SCENES = {
     q1: ['A Raid Order', [
       ['marr', 'Most Rifts are a job for one Vanguard. This one is not. The bell tower of the choir school sank overnight, and we can hear it singing.'],
@@ -3910,7 +3935,7 @@
   Object.assign(RAID_PEOPLE, { vesp: { name: 'Vesper', rank: 'X', hp: 3, pow: 4, cls: 'dagger', weapon: 'katana', col: 0xc07aff, reach: 2.8, quick: 0.5, sp: 13, star: 1 } });
   BANTER.raidFight.push(['Vesper', 'Behind you. It is fine. It was behind you.'], ['Vesper', 'Slow. All of them are so slow.'], ['Vesper', '...'], ['Dorrin', 'Did anyone SEE Vesper do that?']);
   const showBar = document.createElement('div'); showBar.id = 'showBar'; showBar.className = 'hidden'; showBar.innerHTML = '<i></i><p aria-live="polite"></p><small></small><i></i>'; document.body.appendChild(showBar);
-  { const st = document.createElement('style'); st.textContent = '#showBar{position:fixed;inset:0;z-index:15;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}#showBar.hidden{display:none}#showBar i{display:block;height:11vh;background:#000}#showBar p{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);width:min(680px,86vw);margin:0;text-align:center;font-size:clamp(17px,2.5vw,25px);font-weight:600;line-height:1.35;color:#fff;text-shadow:0 2px 6px #000,0 0 14px #000}#showBar p b{color:var(--c)}#showBar small{position:absolute;right:20px;bottom:4vh;color:#b9b2d6;font-size:14px}body.show #hud,body.show #party,body.show #banter,body.show #touchUI,body.show #mini,body.show #obj,body.show #gear,body.show #streak,body.show #statBtn,body.show .pop{visibility:hidden}'; document.head.appendChild(st); }
+  { const st = document.createElement('style'); st.textContent = '#showBar{position:fixed;inset:0;z-index:15;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}#showBar.hidden{display:none}#showBar i{display:block;height:11vh;background:#000}#showBar p{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);width:min(680px,86vw);margin:0;text-align:center;font-size:clamp(17px,2.5vw,25px);font-weight:600;line-height:1.35;color:#fff;text-shadow:0 2px 6px #000,0 0 14px #000}#showBar p b{color:var(--c)}#showBar small{position:absolute;right:20px;bottom:4vh;color:#b9b2d6;font-size:14px}body.show #hud,body.show #party,body.show #banter,body.show #touchUI,body.show #mini,body.show #hqHud,body.show #jrBtn,body.show #prompt,body.show #objective,body.show #obj,body.show #gear,body.show #streak,body.show #statBtn,body.show .pop{visibility:hidden}'; document.head.appendChild(st); }
   function sub(who, text, c) { showBar.children[1].style.setProperty('--c', c || '#fff'); showBar.children[1].innerHTML = text ? (who ? '<b>' + who + '</b> ' : '') + text : ''; }
   function startShow(e) {
     const a = allies.find((q) => q.r.star); if (!a) return; if (a.mark) { scene.remove(a.mark); a.mark = null; } a.st = 'show'; a.hp = a.maxHp; a.g.rotation.x = 0; a.g.position.set(0, 0, -5.5); a.g.rotation.y = Math.PI; P.pos.set(0, 0, 3); P.face = Math.PI; P.lmb = P.rmb = P.beamBtn = false; P.dodgeT = 0; stopBeam(0);
@@ -4170,7 +4195,7 @@
       ['bram', 'I made you a scarf as well. It has your initial on it. I was not sure which one, so I did all of them.']]],
     xw_vesp: ['A Long Conversation', [
       ['vesp', 'You closed your back.'], ['you', 'Thank you.'], ['vesp', 'Hm.'],
-      ['nar', 'It is the longest conversation anyone has had with her all year. She looks pleased. You are almost sure.']]],
+      ['nar', 'It is the longest conversation anyone has had with him all year. He looks pleased. You are almost sure.']]],
     x_orrin: ['A Theory About You', [
       ['orrin', 'Sit down. No, not there, that is an experiment. Not there either, that is my lunch.'],
       ['orrin', 'I have been the cleverest person in every room for sixty years, and I missed it. We X-Ranks are not the best of anybody. We are only the five biggest pieces of a broken crown.'],
@@ -4194,6 +4219,11 @@
   });
   function castX() { // some of what they say depends on how far the story has moved
     SCENES.rMeet[1][1][1] = 'They really sent us an F? Look at that hood. I have seen scarecrows with better gear.';
+    if (save.crowned) SCENES.xsix = ['First of Six', [
+      ['nar', 'The plaque beside the gate says THE SIX X-RANKS OF AUREL. Under your name, somebody has added a line with a knife, very neatly: BEAT ALL OF US.'],
+      ['juno', 'It was Vesper.'], ['vesp', 'It was not.'], ['orrin', 'The lettering is superb.'], ['vesp', 'Thank you.'],
+      ['bram', 'Wren! Bring your pencils! We are having a group portrait!'],
+      ['kes', 'Stand in the middle. No, further in. There. That is where you go.']]];
     const late = save.rift > 16, done = save.rift > STORY_END;
     SCENES.x_bram = ['The Wall', [
       ['nar', 'Bram Holloway is the largest person you have ever met. He is sitting on two chairs, and he is knitting.'],
@@ -4859,7 +4889,7 @@
     if (def.boss && mission) maxHp *= 2.5;
     else if (type === 'queen') maxHp *= 1.8;
     else if (def.boss && zn > 0 && zn >= run.zones - 1) maxHp *= 1.3;
-    const wild = !def.boss && !run.mission && !run.raid && !run.duel && !run.rescue ? Math.min(1, (lv - 1) / 7) : -1, mean = (a, c) => (wild < 0 ? 1 : a + (c - a) * wild); maxHp *= mean(1.2, 1.9);
+    const wild = !def.boss && !run.mission && !run.raid && !run.duel && !(run.rescue && run.rescue.stage === 'calm') ? Math.min(1, (lv - 1) / 7) : -1, mean = (a, c) => (wild < 0 ? 1 : a + (c - a) * wild); maxHp *= mean(1.2, 1.9);
     enemies.push({
       g: b.g, type: def.base || type, kind: type, boss: !!def.boss, mission, mats: b.mats, legs: b.legs, abd: b.abd, abdBase: b.abdBase, anim: b.anim, sm: b.sm, store: b.store, dotCol: 0,
       hp: maxHp, maxHp,
@@ -5017,7 +5047,7 @@
   function kitName(e, n) { popup(e.g.position, n + '!', hex2css(bCol(e))); e.lastMove = n; }
   // Rift bosses only (not raids, missions or duels). The first Rift stays gentle; the step up is biggest in the middle, where they used to fall over
   function toughen(b) {
-    if (run.mission || run.raid || run.duel || run.rescue) return; const L = run.level, last = run.zone >= run.zones - 1; let h = L <= 9 ? 1.5 + 0.11 * (L - 1) : L <= 12 ? 2.3 : Math.max(1.8, 2.3 - 0.06 * (L - 12)); if (!last) h = 1 + (h - 1) * 0.65;
+    if (run.mission || run.raid || run.duel) return; const L = run.level, last = run.zone >= run.zones - 1; let h = L <= 9 ? 1.5 + 0.11 * (L - 1) : L <= 12 ? 2.3 : Math.max(1.8, 2.3 - 0.06 * (L - 12)); if (!last) h = 1 + (h - 1) * 0.65;
     b.tough = 1; b.maxHp *= h; b.hp = b.maxHp; b.dmg *= L <= 12 ? Math.min(1.65, 1.15 + 0.07 * (L - 1)) : Math.max(1.3, 1.65 - 0.045 * (L - 12)); if (L === 20) b.dmg *= 0.86; else if (L === 28) b.dmg *= 0.8; b.speed *= 1.1;
   }
   function lastStand(e) { // the last quarter: no more long pauses, and it hits the ground running
@@ -5127,14 +5157,14 @@
 
   // ---------- Putting it together ----------
   function riftInit() { run.rx = { props: [], s: {}, tw: [], room: null, plan: riftPlan(run.level), sw: false, ls: 0 }; riftZone(); }
-  function riftZone() { const x = run && run.rx; if (!x) return; for (const q of x.props) scene.remove(q.m); x.props.length = 0; x.room = null; x.s = {}; playerMesh.scale.setScalar(1); mapStart(); const T = x.plan[1], last = run.zone >= run.zones - 1 && run.zone > 0; x.tw = last ? T.slice() : [T[run.zone % T.length]]; for (const k of x.tw) { x.s[k] = {}; TWIST[k].on(x.s[k]); } x.intro = 9.5; }
+  function riftZone() { const x = run && run.rx; if (!x) return; for (const q of x.props) scene.remove(q.m); x.props.length = 0; x.room = null; x.s = {}; playerMesh.scale.setScalar(1); mapStart(); if (run.rescue) { x.tw = []; x.intro = 0; rescueMap(); return; } const T = x.plan[1], last = run.zone >= run.zones - 1 && run.zone > 0; x.tw = last ? T.slice() : [T[run.zone % T.length]]; for (const k of x.tw) { x.s[k] = {}; TWIST[k].on(x.s[k]); } x.intro = 9.5; }
   function riftClear() { if (run && run.rx) { for (const q of run.rx.props) scene.remove(q.m); if (run.map && run.map.portal) scene.remove(run.map.portal); dropMap(); run.rx = null; } playerMesh.scale.setScalar(1); const o = $('obj'); if (o) o.classList.add('hidden'); }
   const riftBusy = () => !!(run && run.rx && (run.rx.room || mapBusy()));
   function riftRoom() { const x = run.rx, L = x.plan[2], k = L[run.zone % L.length], q = ROOM[k], r = { key: k, n: q.n, d: q.d, t: 1e9, bar: 0, note: '' }; x.toast = null; x.room = r; q.start(r); if (!r.d) r.d = q.d; addRing(P.pos.x, P.pos.z, 8, 0xfde68a, 0.7, true); }
   function endRoom(win) { const x = run.rx, r = x.room, m = run.map; x.room = null; for (const q of x.props.slice()) if (q.room) dropProp(q.m); if (r.m) dropMark(r.m); if (m && m.room) m.room.done = 1; unlock(); if (win) { heal(0.2); loot(30 + 16 * run.level, 2, 'chest'); burst(P.pos.x, 1.2, P.pos.z, 0xffd76a, 40, 9, 1); toast('Challenge won!', 'Treasure is yours. The way out is open.', 5); } else toast({ thief: 'It got away.', siege: 'It broke.' }[r.key] || 'Too slow.', 'No treasure this time. The way out is open.', 5); }
   function riftUpdate(dt) {
     if (run.trial) { trialLaw(dt); return; }
-    if (run.rescue || run.raid || run.duel || run.mission) { if (run.rx) riftClear(); return; } if (!run.rx) { if (rxPlain()) return; riftInit(); }
+    if (run.raid || run.duel || run.mission) { if (run.rx) riftClear(); return; } if (!run.rx) { if (rxPlain() && !run.rescue) return; riftInit(); }
     const x = run.rx; x.sw = P.swing > x.ls + 0.03; x.ls = P.swing; x.clock = (x.clock || 0) + dt; mapStep(dt);
     for (const k of x.tw) { TWIST[k].step(dt, x.s[k], x.clock); if (run.over) return; } walkClamp(P.pos, 1);
     if (x.room) { const r = x.room; r.t -= dt; const q = ROOM[r.key].step(dt, r, x.clock); if (run.over) return; if (q) endRoom(q > 0); }
@@ -5270,7 +5300,7 @@
     if (m.lock) { if (m.lock === m.lair) { if (enemies.some((e) => e.boss)) m.boss = 1; if (m.boss && !enemies.length && !m.portal && run.zone < run.zones - 1) openPortal(m); } return; }
     hatchQueue(dt); for (const k of m.packs) packStep(k, dt); for (const n of m.N) if (!n.v && pDist(n.x, n.z) < n.r - 0.5) { n.v = 1; }
     for (const q of m.items) if (!q.used && pDist(q.n.x + q.ox, q.n.z + q.oz) < (q.k === 'spring' ? 2.7 : 2.1)) { if (q.k === 'spring' && P.hp > stats().maxHp * 0.97 && P.mp > stats().maxMp * 0.9) { if (!q.told) { q.told = 1; toast('Healing Spring', 'You are not hurt yet. Come back when you need it.', 4); } } else touchItem(q); }
-    const ld = pDist(m.lair.x, m.lair.z); if (ld < m.lair.r + 13 && !m.near) { m.near = 1; shake = Math.max(shake, 0.45); toast('You hear breathing', 'Something very big is close.', 5); } if (ld < m.lair.r - 8) { lockAt(m.lair); m.lair.v = 1; run.wave = WAVES.length; run.delay = 1.1; for (const q of x.props) scene.remove(q.m); x.props.length = 0; for (const k of x.tw) if (k !== 'grow') { x.s[k] = {}; TWIST[k].on(x.s[k]); } toast('You found it', 'There is no way back out until one of you is gone.', 4); return; }
+    const ld = pDist(m.lair.x, m.lair.z); if (ld < m.lair.r + 13 && !m.near) { m.near = 1; shake = Math.max(shake, 0.45); if (!run.rescue) toast('You hear breathing', 'Something very big is close.', 5); else if (run.rescue.stage === 'calm') toast('It is too quiet', 'There should be a guardian behind this gate.', 5); } if (ld < m.lair.r - 8 && !rescueWait()) { lockAt(m.lair); m.lair.v = 1; run.wave = WAVES.length; run.delay = 1.1; for (const q of x.props) scene.remove(q.m); x.props.length = 0; for (const k of x.tw) if (k !== 'grow') { x.s[k] = {}; TWIST[k].on(x.s[k]); } if (run.rescue) { toast.apply(null, run.rescue.stage === 'calm' ? ['The room is empty', 'Then where is the guardian?', 4] : ['The way out', 'Hold this room until everyone is through.', 5]); if (run.rescue.stage !== 'calm') run.delay = 2.4; } else toast('You found it', 'There is no way back out until one of you is gone.', 4); return; }
     if (m.room && !m.room.done && pDist(m.room.x, m.room.z) < m.room.r - 6) { m.room.v = 1; lockAt(m.room); riftRoom(); }
   }
   function openPortal(m) { const g = m.portal = new THREE.Group(), c = curLook.glowFar, a = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.16, 8, 40), new THREE.MeshBasicMaterial({ color: c })), b = new THREE.Mesh(new THREE.CircleGeometry(1.6, 32), new THREE.MeshBasicMaterial({ map: runeTex, color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })); a.position.y = b.position.y = 1.9; g.add(a); g.add(b); g.add(sprite(0, 1.9, 0, 6, c, 0, 0.8)); g.add(beacon(0, 0, c, 0.4)); const p = pDist(0, 0) < 5 ? walkClamp({ x: P.pos.x - Math.sin(P.face) * -7, z: P.pos.z + Math.cos(P.face) * 7 }, 3) : { x: 0, z: 0 }; g.position.set(p.x, 0, p.z); scene.add(g); addRing(p.x, p.z, 6, c, 0.8, true); toast('The way is open', 'Step through the portal to go deeper.', 6); }
@@ -5284,6 +5314,7 @@
     m.N.forEach((n, i) => { if (!known[i]) return; c.fillStyle = n.v ? (n.done ? 'rgba(134,239,172,.5)' : 'rgba(190,182,235,.72)') : 'rgba(168,160,215,.3)'; c.beginPath(); c.arc(X(n.x), Y(n.z), n.r * k, 0, 7); c.fill(); }); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 ' + Math.round(S * 0.1) + 'px "Chakra Petch", sans-serif';
     m.N.forEach((n, i) => { if (!known[i] || n.v || n.k === 'bend') return; const near = n.k === 'lair' && (m.near || m.hint); c.fillStyle = near ? '#ff8a94' : '#ffffff'; c.fillText(near ? '!' : '?', X(n.x), Y(n.z)); });
     for (const q of m.items) if (!q.used && q.n.v && q.k !== 'sign') { c.fillStyle = q.k === 'chest' ? '#fbbf24' : '#6effd0'; c.beginPath(); c.arc(X(q.n.x + q.ox), Y(q.n.z + q.oz), S * 0.026, 0, 7); c.fill(); } for (const e of enemies) { c.fillStyle = e.boss ? '#ff4a5a' : e.asleep ? 'rgba(255,140,150,.55)' : '#ff8a94'; c.beginPath(); c.arc(X(e.g.position.x), Y(e.g.position.z), S * (e.boss ? 0.035 : 0.018), 0, 7); c.fill(); } if (m.portal && !m.through) { c.strokeStyle = hex; c.lineWidth = S * 0.02; c.beginPath(); c.arc(X(m.portal.position.x), Y(m.portal.position.z), S * 0.045, 0, 7); c.stroke(); }
+    if (run.rescue) for (const a of allies) if (a.st === 'caged' || a.st === 'down') { let x = X(a.g.position.x) - S / 2, y = Y(a.g.position.z) - S / 2; const d = Math.hypot(x, y), q = S * 0.44; if (d > q) { x *= q / d; y *= q / d; } c.fillStyle = hex2css(a.r.col); c.strokeStyle = '#fff'; c.lineWidth = S * 0.012; c.beginPath(); c.arc(S / 2 + x, S / 2 + y, S * 0.042, 0, 7); c.fill(); c.stroke(); }
     c.translate(S / 2, S / 2); c.rotate(Math.PI - P.face); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -S * 0.055); c.lineTo(S * 0.036, S * 0.04); c.lineTo(0, S * 0.02); c.lineTo(-S * 0.036, S * 0.04); c.fill(); c.restore(); c.strokeStyle = hex; c.lineWidth = S * 0.014; c.beginPath(); c.arc(S / 2, S / 2, S / 2 - 2, 0, 7); c.stroke();
   }
 
@@ -5683,7 +5714,7 @@
       { name: 'Cyclone', cost: 25, cd: 7, run() { faceNearest(20); const a = P.face; field(P.pos.x + Math.sin(a) * 2, P.pos.z + Math.cos(a) * 2, { r: 3, t: 3.5, every: 0.3, dmg: skillBase() * 0.45, pull: 5, vx: Math.sin(a) * 4, vz: Math.cos(a) * 4, tall: true }); } },
       { name: 'Tailwind', cost: 18, cd: 9, run() { P.wind = 6; P.buf.rapid = 6; area(P.pos.x, P.pos.z, 4, skillBase() * 1.0, { push: 3 }); popup(P.pos, 'Tailwind', '#86efac'); } }]
   };
-  function skillBase() { return BAL[eqId()] * stats().atk * (1 + 0.03 * save.st.mag) * RANK_MULT[weaponRank(eqId())]; }
+  function skillBase() { return BAL[eqId()] * stats().atk * (1 + 0.03 * (eqId() === 'greatsword' ? Math.max(save.st.mag, save.st.str * 0.06) : save.st.mag)) * RANK_MULT[weaponRank(eqId())]; }
 
   // ---------- Mage beams: hold the special to keep firing, mana drains until it is gone ----------
   const BEAMS = {
@@ -5766,7 +5797,7 @@
     void: { name: BEAMS.void.name, beam: 'void' },
     spear: { name: 'Piercing Lunge', cd: 6, run: spLunge },
     hammer: { name: 'Meteor Slam', cd: 8, run() { const t = target(15), p = tpos(t, 5); P.invuln = Math.max(P.invuln, 0.8); P.face = dirTo(p.x, p.z); const x0 = P.pos.x, z0 = P.pos.z; for (let i = 1; i <= 10; i++) after(i * 0.035, () => { const k = i / 10; P.pos.set(x0 + (p.x - x0) * k, Math.sin(k * Math.PI) * 3.2 * (i < 10 ? 1 : 0), z0 + (p.z - z0) * k); clampArena(P.pos); }); after(0.37, () => { P.pos.y = 0; pillar(P.pos.x, P.pos.z, 2, col()); area(P.pos.x, P.pos.z, 4.8 + weaponRank('hammer') * 0.2, skillBase() * 3, { stun: 1.3, push: 1.5 }); shake = 0.5; }); } },
-    greatsword: { name: 'Whirlwind', cd: 8, run() { field(P.pos.x, P.pos.z, { r: 3.8, t: 2 + weaponRank('greatsword') * 0.2, every: 0.2, dmg: skillBase() * 0.55, follow: 'me', heal: 0.006, spin: true }); } },
+    greatsword: { name: 'Whirlwind', cd: 8, run() { field(P.pos.x, P.pos.z, { r: 4.1, t: 2 + weaponRank('greatsword') * 0.2, every: 0.2, dmg: skillBase() * 0.62, follow: 'me', heal: 0.006, spin: true }); } },
     gauntlets: { name: 'Hundred Suns', cd: 6, run() { for (let i = 0; i < 6 + weaponRank('gauntlets'); i++) after(i * 0.08, () => { faceNearest(5); P.swing = 0.25; const e = sweep(3, 0, skillBase() * 0.7); if (e) burst(e.g.position.x, 1, e.g.position.z, col(), 5, 6, 0.3); }); after(0.6 + weaponRank('gauntlets') * 0.08, () => sweep(3.6, -0.2, skillBase() * 1.6, { stun: 0.8, push: 2.5 })); } },
     bow: { name: 'Multi-Shot', cd: 5, run: spMulti },
     crossbow: { name: 'Phoenix Flight', cd: 8, run() { faceNearest(34); phoenix(P.pos.x, P.pos.z, P.face, 16, 0.8, 0.8, skillBase() * (2.7 + weaponRank('crossbow') * 0.15), 0); shake = Math.max(shake, 0.2); } },
@@ -6121,11 +6152,13 @@
     [[0.78, 5.5, 2.2], [1.05, 9.5, 1.6], [1.35, 14, 1.3]].forEach((q, i) => after(q[0], () => { shake = 0.7 - i * 0.12; area(x, z, q[1], skillBase() * q[2], { stun: 1.8, push: 1.2 }); if (!i) pillar(x, z, 2.6, col()); for (let r = 0; r < 7 + i * 4; r++) { const a = r / (7 + i * 4) * 6.283 + i, d = q[1] * 0.86, c = new THREE.Mesh(new THREE.DodecahedronGeometry(R(0.6, 1.1)), litMat({ color: 0x6b4a34, emissive: 0x3a1a08, flatShading: true, transparent: true })); c.userData.own = true; c.position.set(x + Math.cos(a) * d, -1, z + Math.sin(a) * d); c.scale.y = 1.9; c.rotation.set(R(-0.5, 0.5), a, R(-0.5, 0.5)); prop(c, 0.95, (k) => { c.position.y = -1 + Math.sin(Math.min(1, k * 1.25) * Math.PI) * 1.5; }); } }));
   }
   // Blood Greatsword: a storm of blades that feeds you
-  function ulCrimson() {
-    P.rage = Math.max(P.rage, 7); P.fort = Math.max(P.fort, 6); P.fortMul = 0.5; const n = 6 + Math.floor(ultRk() / 2), g = new THREE.Group(); g.userData.own = true;
-    for (let i = 0; i < n; i++) { const b = buildWeaponModel('greatsword', 5), h = new THREE.Group(); h.rotation.y = i / n * 6.283; b.position.set(4.3, 1.3, 0); b.rotation.set(-0.5, 0, 0); b.scale.setScalar(1.35); h.add(b); g.add(h); }
-    prop(g, 6, (k, dt) => { g.position.set(P.pos.x, 0, P.pos.z); g.rotation.y -= dt * 5.2; g.scale.setScalar(Math.max(0.01, Math.min(1, k * 14, (1 - k) * 10))); });
-    field(P.pos.x, P.pos.z, { r: 5.6, t: 5.9, every: 0.25, dmg: skillBase() * 0.42, follow: 'me', heal: 0.008, spin: true }); area(P.pos.x, P.pos.z, 5.6, skillBase() * 1.4, { push: 1 });
+  function ulCrimson() { // a storm of blades that drags everything in, spins faster and faster, and then comes down
+    P.rage = Math.max(P.rage, 9); P.fort = Math.max(P.fort, 7); P.fortMul = 0.45; const n = 8 + Math.floor(ultRk() / 2), g = new THREE.Group(), RR = 7, R0 = run, CB = weaponDmg('greatsword') / WEAPONS.greatsword.mult * 0.4, VEN = 0x9be635, venom = (e, k, t) => { if (e.hp <= 0) return; dotE(e, CB * k, VEN); e.burn = Math.max(e.burn, t); }; g.userData.own = true; shake = Math.max(shake, 0.5); popup(P.pos, 'CRIMSON TEMPEST', '#ff5468');
+    for (let i = 0; i < n; i++) { const b = buildWeaponModel('greatsword', 5), h = new THREE.Group(), out = i % 2; h.rotation.y = i / n * 6.283; b.position.set(out ? 5.6 : 3.5, out ? 1.0 : 1.7, 0); b.rotation.set(-0.5, 0, 0); b.scale.setScalar(out ? 1.6 : 1.3); h.add(b); g.add(h); }
+    let sp = 0, tick = 0; prop(g, 6.3, (k, dt) => { const t = k * 6.3, fall = Math.max(0, (t - 5.7) / 0.35); g.position.set(P.pos.x, fall ? Math.max(0, 4.4 * (1 - fall) * (1 - fall)) : t > 5 ? (t - 5) / 0.7 * 4.4 : 0, P.pos.z); g.rotation.y -= dt * (5 + t * 1.5); g.scale.setScalar(Math.max(0.01, Math.min(1, k * 14))); if (run !== R0 || run.over || t > 5.7) return;
+      for (const e of enemies) if (e.hp > 0 && !e.asleep && dist2(e, P.pos.x, P.pos.z) < RR + 3 && dist2(e, P.pos.x, P.pos.z) > 2.2) shove(e, P.pos.x, P.pos.z, -dt * 4.5); tick -= dt; if (tick <= 0) { tick = 0.16; sp++; if (sp % 3 === 0) for (const e of xNear(P.pos.x, P.pos.z, RR)) { venom(e, 0.45, 3); if (gfx.fx) spark(e.g.position.x + R(-0.5, 0.5), R(0.6, 1.8), e.g.position.z + R(-0.5, 0.5), R(-0.5, 0.5), 1.6, R(-0.5, 0.5), VEN, 0.7, 0); } const a = R(0, 6.283), r = R(3, RR); if (gfx.fx) { arcFx(r, R(-0.15, 0.15), 1, { life: 0.28, face: a, color: sp % 3 ? 0xff2438 : VEN, y: R(0.6, 1.9) }); for (let i = 0; i < 2 * gfx.particles; i++) { const q = R(0, 6.283); spark(P.pos.x + Math.sin(q) * r, R(0.1, 0.6), P.pos.z + Math.cos(q) * r, Math.cos(q) * 7, R(2, 5), -Math.sin(q) * 7, i % 2 ? 0xff3048 : 0xff9a5a, 0.7, 2); } } } });
+    field(P.pos.x, P.pos.z, { r: RR, t: 5.7, every: 0.2, dmg: CB * 0.44, follow: 'me', heal: 0.008, spin: true }); area(P.pos.x, P.pos.z, RR, CB * 1.8, { push: -1 });
+    after(5.98, () => { if (run !== R0 || !run || run.over) return; const x = P.pos.x, z = P.pos.z; shake = Math.max(shake, 1); P.invuln = Math.max(P.invuln, 0.4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; pillar(x + Math.sin(a) * 5.6, z + Math.cos(a) * 5.6, 0.8, i % 2 ? VEN : 0xff2438); } addRing(x, z, RR + 1.5, 0xff2438, 0.7, true); after(0.12, () => addRing(x, z, RR + 4, VEN, 0.6, true)); burst(x, 0.6, z, 0xff3a4a, 40, 15, 1.1); burst(x, 0.6, z, VEN, 34, 11, 1.4); flashLight(x, z, 0xff2438, 1.2); area(x, z, RR + 1.5, CB * 6.5, { stun: 1.3, leech: 0.05, quiet: true }); for (const e of xNear(x, z, RR + 1.5)) { venom(e, 1.1, 7); popup(e.g.position, 'Poisoned', '#9be635'); } });
   }
   // Sun Gauntlets: a small sun rises and judges everything under it
   function ulDawn() {
@@ -6927,7 +6960,7 @@
     if (run.bound) html += run.bound.map((t) => '<b style="color:#ff8a94">' + t + '.</b><br>').join('');
     if (run.raid && win && raidN() === 3) html += '<b style="color:#ff8a94">Gravecall is stronger:</b> the dead hit 25% harder, Corvane hits harder still, and two bosses can come at once.<br>';
     if (run.raid && !win) html += (run.raid.def.solo ? 'He is still waiting. The mission' : 'The raid') + ' is still open on the Rift Map. Try again when you are ready.<br>';
-    if (run.rescue && win) html += 'Saved: <b>' + listNames(run.rescue.saved) + '</b><br>+' + run.rescue.saved.length * 2 + '% damage and health, forever.<br>';
+    if (run.rescue && win) html += 'Saved: <b>' + listNames(run.rescue.saved) + '</b><br>+' + rescued().length * 2 + '% damage and health, forever.<br>';
     if (run.rescue && !win) html += 'The Rift on the map has gone quiet, and it reads D-Rank again. You can answer the call once more.<br>';
     if (run.trial) html += trialText(win);
     if (run.duel) html += duelText(win); else if (win) html += unlocked ? 'Rift ' + save.rift + ' (' + riftName(save.rift) + ') is now open. Return to headquarters to continue the story.' : (run.mission || run.rescue || run.raid ? '' : 'You replayed a cleared Rift.');
@@ -6962,6 +6995,7 @@
     if (!isOpen('notice')) nextNotice();
   }
   function nextNotice() {
+    if (noticeQueue.length) document.querySelector('#notice .warnBar').style.display = /TRIAL|Graphics/.test(noticeQueue[0].title) ? '' : 'none';
     const n = noticeQueue.shift();
     if (!n) return;
     if (!isOpen('notice')) { noticePaused = paused; paused = true; }
@@ -7256,7 +7290,7 @@
     mis.innerHTML = '';
     if (raidOpen()) { const b = document.createElement('button'); b.className = 'xbtn raid' + (mapSel === 'Q' ? ' sel' : ''); b.textContent = (raidOpen().solo ? 'Solo mission: ' : raidOpen().final ? 'Final battle: ' : 'Raid: ') + raidOpen().name; b.addEventListener('click', () => { mapSel = 'Q'; renderMap(); }); mis.appendChild(b); }
     if (save.dev) RAIDS.slice(0, raidN()).forEach((r) => { const b = document.createElement('button'); b.className = 'xbtn raid again'; b.textContent = 'Fight again: ' + r.name; b.addEventListener('click', () => { closeMap(); startRaid(r); }); mis.appendChild(b); });
-    if (rescueOpen()) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = 'Escort: D-Rank Rift under the tannery'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
+    if (save.rift >= RESCUE_AT) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = rescueOpen() ? 'Escort: D-Rank Rift under the tannery' : save.crowned ? 'Play again: The Rift That Lied' : 'NEW: The Rift That Lied (rebuilt)'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
     for (const id of Object.keys(WEAPONS)) {
       if (save.xm[id] !== 'open') continue;
       const b = document.createElement('button');
@@ -7269,7 +7303,7 @@
     const isMission = typeof mapSel === 'string';
     if (mapSel === 'Q') { const q = raidOpen(); $('mapInfo').innerHTML = '<b style="color:#ff8a94">' + (q.solo ? 'Solo mission: ' : q.final ? 'Final battle: ' : 'Raid: ') + q.name + '</b><br>' + q.info + '<br>' + (q.solo ? 'You go alone.' : 'Your party: ' + listNames(raidParty(q).map((k) => RAID_PEOPLE[k].name)) + '.') + ' Suggested level: ' + (1 + (q.lv - 1) * 3) + ' (you are level ' + save.lv + ').' + (raidBlocks(save.rift) ? ' Rift ' + q.at + ' stays closed until this is done.' : ''); }
     else if (mapSel === 'R') {
-      $('mapInfo').innerHTML = '<b style="color:#7dd3fc">D-Rank Rift: Under the Tannery</b><br>Escort four recruits through their first real Rift.' + (save.rift === RESCUE_AT ? ' Rift ' + RESCUE_AT + ' stays closed until this is done.' : '') + (seen('rTurn') ? ' <b style="color:#ff6b78">It will not stay D-Rank. Bring full potions.</b>' : ' The reader says D. It said D three times.');
+      $('mapInfo').innerHTML = '<b style="color:#7dd3fc">D-Rank Rift: Under the Tannery</b><br>Escort four recruits through their first real Rift.' + (!rescueOpen() ? (save.crowned ? ' You saved them once already. Play it again for 1,000 gold for each recruit.' : ' This mission is brand new. Play it again to earn something the whole hall will see.') : '') + (save.rift === RESCUE_AT ? ' Rift ' + RESCUE_AT + ' stays closed until this is done.' : '') + (seen('rTurn') ? ' <b style="color:#ff6b78">It will not stay D-Rank. Bring full potions.</b>' : ' The reader says D. It said D three times.');
     } else if (isMission) {
       const id = mapSel.slice(2);
       $('mapInfo').innerHTML = '<b style="color:#f87171">The Trial of ' + WEAPONS[id].names[5] + '</b> &mdash; Reward: <b>' + WEAPONS[id].names[5] +
@@ -7400,7 +7434,7 @@
     P.cdG = Math.max(0, (P.cdG || 0) - dt); if (run.raid) updateHall(performance.now() / 1000);
     if (run.rescue || run.raid || allies.length) { updateRescue(dt); if (run.over) return; }
     riftUpdate(dt); if (run.over) return;
-    if (!run.over && enemies.length === 0 && !riftBusy() && !(run.rescue && (run.rescue.stage === 'exit' || run.rescue.stage === 'turn')) && !(run.raid && run.raid.stage === 'end')) {
+    if (!run.over && enemies.length === 0 && !riftBusy() && !(run.rescue && (run.rescue.stage === 'exit' || run.rescue.stage === 'turn' || !run.map || !run.map.lock)) && !(run.raid && run.raid.stage === 'end')) {
       if (run.wave === WAVES.length + 1) {
         if (run.mission || run.zone >= run.zones - 1) { endRun(true); return; }
         advanceZone();
@@ -7628,7 +7662,7 @@
     updateLevelHud();
     if (run.map) $('waveText').textContent = 'Zone ' + (run.zone + 1) + '/' + run.zones + ' \u00b7 ' + (run.map.lock === run.map.lair ? (run.map.portal ? 'Find the portal' : 'Boss') : run.map.lock ? 'Challenge room' : 'Camps ' + run.map.done + ' / ' + run.map.packs.length);
     if (run.raid) $('waveText').textContent = run.raid.stage === 'wave' ? (run.raid.def.solo ? 'Wave ' : 'Raid wave ') + Math.max(1, run.raid.n) + ' / ' + run.raid.def.waves.length : run.raid.def.bossName;
-    if (run.rescue) $('waveText').textContent = { calm: 'Watch over the recruits', turn: '', hold: 'Protect the recruits', exit: run.rescue.saved.length + ' of 4 out', boss: 'The Red Warden' }[run.rescue.stage];
+    if (run.rescue) $('waveText').textContent = { calm: 'Camps ' + (run.map ? run.map.done + ' / ' + run.map.packs.length : ''), turn: '', seek: caged().length ? 'Find the recruits: ' + (4 - caged().length) + ' of 4' : 'Find the way out', exit: run.rescue.saved.length + ' of 4 out', boss: 'The Red Warden' }[run.rescue.stage];
     { const k = $('streak'), on = clsKey() === 'dagger' && P.streak > 0; k.classList.toggle('hidden', !on); if (on) { k.classList.toggle('max', P.streak >= 10); const h = '<b>Streak ' + P.streak + '</b> +' + P.streak * 5 + '% speed and damage<i><u style="width:' + Math.round(P.streakT * 10) + '%"></u></i>'; if (k._h !== h) { k._h = h; k.innerHTML = h; } } }
     $('gold').textContent = goldN() + ' gold';
     { const q = curWeapon().shield ? 'Block' : 'Deflect'; if ($('tBlock').textContent !== q) $('tBlock').textContent = q; $('tBlock').classList.toggle('cool', P.defCd > 0); }
@@ -7674,6 +7708,7 @@
 
   let hallTop = 15;
   function updateCamera() {
+    if (HC.on && mode === 'hq') { hcCam(1 / 60); return; }
     if (mode === 'run' && run && run.show) { const S = run.show, k = gfx.shake ? shake * shake * 0.5 : 0; camera.position.set(S.cam.x + R(-k, k), S.cam.y + R(-k, k), S.cam.z + R(-k, k)); camera.lookAt(S.look); return; }
     let d = gfx.cam;
     const cx = Math.sin(camYaw) * Math.cos(camPitch) * d;
@@ -7693,6 +7728,46 @@
 
   let lastPX = 0, lastPZ = 0, walkPhase = 0, moveAmt = 0;
 
+  // ---------- The crowning: the whole Grand Hall, five X-Ranks and you ----------
+  const HC = { t: 0, on: false, i: 0, keep: [], folk: [], idle: false, cam: new THREE.Vector3(), look: new THREE.Vector3(), cut: -1, ring: null, cheer: 0, from: 0 }, HC_Z = -19.5;
+  const HC_SAY = [
+    [0.4, () => sub('', 'Every Vanguard in Aurel is in the Grand Hall. Nobody is sitting down.')],
+    [3.3, () => sub('Rill', '"Straight lines, everybody! That is the one who carries our bags!"', '#ffd76a')],
+    [5.8, () => sub('Odo', '"No. From now on, we carry theirs."', '#86efac')],
+    [8.3, () => sub('Bex', '"That is an F. That is one of US!"', '#ff9f7a')],
+    [10.9, () => sub('Commander Marr', '"I have read four thousand stones. Yours said F. The stone was wrong, and so was I."', '#7cc4ff')],
+    [15.2, () => sub('Kestrel', '"The tailor kept some gold cloth back. Just in case. It turns out you were the case."', '#ff5a6a')],
+    [18.6, () => { hcDress(); sub('Bram', '"I hemmed it myself. If it is too long, you will grow into it."', '#5ab4ff'); }],
+    [22.0, () => { HC.lift = 0.01; sub('Commander Marr', '"This is not the King\'s crown. It takes nothing from anybody. We made it here, for you."', '#7cc4ff'); }],
+    [26.4, () => { hcCrown(); sub('Commander Marr', '"Vanguards! The sixth X-Rank of Aurel!"', '#7cc4ff'); }],
+    [30.6, () => sub('Vesper', '"...It took them long enough."', '#cf9bff')],
+    [33.4, () => sub('', 'Two hundred people are shouting your name. Not one of them is shouting your old rank.')],
+    [37.2, () => hcEnd()]
+  ];
+  function circlet() { const g = new THREE.Group(), m = charMat({ color: 0xffd45a, metalness: 0.85, roughness: 0.2, emissive: 0x5a3a08 }, 'metal'), r = mesh(g, new THREE.TorusGeometry(0.205, 0.018, 10, 44), m); if (m.defines) { delete m.defines.DET; delete m.defines.HYP; } r.rotation.x = Math.PI / 2; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, big = i === 0; const c = mesh(g, new THREE.ConeGeometry(big ? 0.036 : 0.026, big ? 0.17 : 0.105, 5), m, Math.sin(a) * 0.205, big ? 0.085 : 0.055, Math.cos(a) * 0.205); c.rotation.set(Math.cos(a) * 0.14, 0, -Math.sin(a) * 0.14); } mesh(g, new THREE.OctahedronGeometry(0.034), new THREE.MeshBasicMaterial({ color: 0xbfe6ff }), 0, 0.03, 0.226, 1, 1.5, 0.6); return g; }
+  function hcDress() { save.cape6 = 1; heroKey = ''; setWeaponModel(); const p = P.pos; burst(p.x, 1.3, p.z, 0xffd45a, 50, 6, 1.1); addRing(p.x, p.z, 3, 0xffd45a, 0.6, true); }
+  function hcCrown() { save.crowned = 1; HC.lift = 0; if (HC.ring) HC.ring.visible = false; heroKey = ''; setWeaponModel(); persist(); const p = P.pos; pillar(p.x, p.z, 0.8, 0xc8902a); for (let i = 1; i < 6; i++) after6(i * 0.12, () => addRing(p.x, p.z, i * 3.4, 0xffd45a, 0.8, true)); burst(p.x, 2, p.z, 0xffe08a, 90, 10, 1.4); HC.cheer = 0.01; }
+  const hcLater = [], after6 = (t, f) => hcLater.push([t, f]);
+  function startCrown(done) { // everybody takes their place
+    if (HC.on || mode !== 'hq') { if (done) done(); return; } Object.assign(HC, { on: true, t: 0, i: 0, idle: false, cut: -1, cheer: 0, lift: 0, done: done || null, keep: [], folk: [] }); hcLater.length = 0; paused = true; for (const k in keys) keys[k] = false; P.lmb = P.rmb = false; touchMove.x = touchMove.y = 0; if (document.exitPointerLock) document.exitPointerLock(); hqSay.classList.remove('on'); CROWD.say = null;
+    crowdBuild(); const L = CROWD.P.filter((p) => p.on && !p.far && !p.walk && !p.lie && !p.drill && ['stand', 'fold', 'talk', 'guard'].includes(p.pose) && !(p.pose === 'guard' && Math.abs(p.x) > 10)).slice(0, 56); L.forEach((p, i) => { HC.keep.push([p, p.x, p.y, p.z, p.ry, p.r0, p.kind]); const s = i % 2 ? 1 : -1, k = i >> 1, row = k % 2; p.x = s * (2.75 + row * 1.05); p.z = 10.6 - (k >> 1) * 1.95 - row * 0.9; p.y = 0; p.ry = p.r0 = -s * Math.PI / 2; crowdPut(p); });
+    const put = (h, x, z, face) => { if (!h) return; HC.folk.push([h, h.position.clone(), h.rotation.y]); h.position.set(x, 0, z); h.rotation.y = face; }, by = (r) => folk.find((f) => f.userData.rec === r); put(folk[0], 0, HC_Z - 1.75, 0); [['recXkes', -1.7, -1.6, 0.35], ['recXbram', 1.8, -1.5, -0.4], ['recXorrin', 3.4, -0.7, -0.8], ['recXjuno', -3.3, -0.8, 0.75], ['recXvesp', -4.7, 0.4, 1.1]].forEach((q) => put(by(q[0]), q[1], HC_Z + q[2], q[3])); ['Rill', 'Odo', 'Bex', 'Tamsin'].forEach((n, i) => put(by(n), i % 2 ? 2.0 : -2.0, 3.4 - (i >> 1) * 4.4, i % 2 ? -Math.PI / 2 : Math.PI / 2));
+    if (!HC.ring) { HC.ring = circlet(); HC.ring.add(sprite(0, 0.05, 0, 1.5, 0xffd45a, 0, 0.5)); hqGroup.add(HC.ring); } HC.ring.visible = true; P.pos.set(0, 0, 13.5); P.face = Math.PI; lastPX = P.pos.x; lastPZ = P.pos.z; playerMesh.visible = true; document.body.classList.add('show', 'hall'); showBar.classList.remove('hidden'); showBar.children[2].textContent = isTouch ? 'Tap to skip' : 'Press E to skip'; sub();
+  }
+  function hcEnd() {
+    if (!HC.on) return; HC.on = false; save.cape6 = 1; if (!save.crowned) hcCrown(); hcLater.length = 0; save.story.seen.crown6 = 1; for (const [p, x, y, z, ry, r0, kd] of HC.keep) { p.x = x; p.y = y; p.z = z; p.ry = ry; p.r0 = r0; p.kind = kd; crowdPut(p); } for (const [h, v, r] of HC.folk) { h.position.copy(v); h.rotation.y = r; } HC.keep = []; HC.folk = []; HC.ring.visible = false; P.pos.set(0, 0, 9); P.face = Math.PI; camYaw = 0; camPitch = 0.34; paused = false; document.body.classList.remove('show', 'hall'); showBar.classList.add('hidden'); sub(); setWeaponModel(); const first = !save.crownGift; if (first) { save.crownGift = 1; save.gold += 10000; } persist(); updateObjective(); const d = HC.done; HC.done = null;
+    if (first) showNotice('The sixth X-Rank', 'You wear the gold cape and the crown now, and everybody in headquarters knows exactly who you are. Reward: 10,000 gold.'); if (d) d(); }
+  function hcStep(dt, now) {
+    if (!HC.on) return; HC.t += dt; const t = HC.t, T = now / 1000; if (!keys.KeyE && !P.lmb) HC.idle = true; if (HC.idle && t > 0.8 && (keys.KeyE || keys.Enter || keys.Escape || P.lmb)) { hcEnd(); return; }
+    while (HC.on && HC.i < HC_SAY.length && t >= HC_SAY[HC.i][0]) HC_SAY[HC.i++][1](); if (!HC.on) return; for (const q of hcLater.slice()) if ((q[0] -= dt) <= 0) { hcLater.splice(hcLater.indexOf(q), 1); q[1](); }
+    if (t > 1.2 && P.pos.z > HC_Z) P.pos.z = Math.max(HC_Z, P.pos.z - dt * 3.7); P.face = Math.PI; const m = folk[0].position; if (HC.ring.visible) { const u = HC.lift ? Math.min(1, (HC.lift += dt) / 4.2) : 0, e = u * u * (3 - 2 * u); HC.ring.position.set(P.pos.x * e + m.x * (1 - e), 1.32 + Math.sin(e * 3.1416) * 0.75 + e * 0.66, (m.z + 0.44) * (1 - e) + P.pos.z * e); HC.ring.rotation.y = T * 0.8 * (1 - e) + Math.PI * e; }
+    for (const [p, , , , , , kd] of HC.keep) { const d = Math.abs(P.pos.z - p.z), jump = HC.cheer ? Math.abs(Math.sin(T * (6.5 + p.ph * 0.25) + p.ph)) * 0.3 : 0; p.y = jump; p.lean = HC.cheer ? 0 : Math.max(0, 1 - d / 2.6) * 0.3; p.kind = HC.cheer ? 1 : kd; crowdPut(p); } if (HC.cheer) { HC.cheer += dt; for (let i = 0; i < 1 + gfx.particles * 2; i++) spark(R(-7, 7), R(6, 9), R(-24, 6), R(-0.6, 0.6), R(-1.8, -0.8), R(-0.6, 0.6), [0xffd45a, 0xff5a6a, 0x5ab4ff, 0x5af09a, 0xc07aff][i % 5 ^ (Math.random() * 3 | 0) % 5] || 0xffd45a, 3.4, 0.25); }
+  }
+  function hcCam(dt) { // the camera has its own path here too
+    const t = HC.t, C = bwA, L = bwB, z = P.pos.z, s = HC.cut; let cut; if (t < 3.3) { cut = 0; C.set(3.2 - t * 0.5, 5.4 - t * 0.55, 19.5 - t * 0.7); L.set(0, 2.6, -14); } else if (t < 7) { cut = 1; C.set(0.9, 1.25, z - 4.6); L.set(0, 1.45, z); } else if (t < 10.8) { cut = 2; C.set(-1.5, 2.2, z + 4.4); L.set(0.2, 1.7, z - 7); } else if (t < 15.1) { cut = 3; C.set(1.25, 1.75, HC_Z + 1.9); L.set(-0.15, 1.55, HC_Z - 2); } else if (t < 18.5) { cut = 4; C.set(-1.15, 1.72, HC_Z + 0.85); L.set(-1.75, 1.6, HC_Z - 1.6); } else if (t < 22) { cut = 5; const a = 0.5 + (t - 18.5) * 0.24; C.set(Math.sin(a) * 3.5, 1.9, HC_Z + Math.cos(a) * 3.5); L.set(0, 1.3, HC_Z); } else if (t < 26.4) { cut = 6; C.set(-0.85, 1.95, HC_Z - 1.75); L.set(0.12, 1.78, HC_Z); } else if (t < 30.6) { cut = 7; const q = t - 26.4; C.set(-0.9 + q * 0.2, 2.15 + q * 0.42, HC_Z - 2.1 - q * 0.75); L.set(0, 1.75, HC_Z + q * 0.6); } else if (t < 33.4) { cut = 8; C.set(-3.5, 1.78, HC_Z + 1.7); L.set(-4.75, 1.62, HC_Z + 0.4); } else { cut = 9; const q = t - 33.4; C.set(0, 2.4 + q * 0.8, HC_Z + 6 + q * 1.7); L.set(0, 1.9, HC_Z - 6); }
+    const k = cut !== s ? 1 : Math.min(1, 0.14 + dt * 6); HC.cut = cut; HC.cam.lerp(C, k); HC.look.lerp(L, k); camera.position.copy(HC.cam); camera.lookAt(HC.look);
+  }
+
   // ---------- Main loop ----------
   let last = performance.now();
   function loop(now) {
@@ -7705,7 +7780,7 @@
       if (!paused) { update(dt); updateFx(dt); }
       lodStep(dt);
     } else if (mode === 'hq') {
-      if (!paused) updateHq(dt);
+      if (HC.on) hcStep(dt, now); else if (!paused) updateHq(dt);
     } else {
       camYaw += dt * 0.25;
       updateFx(dt);
@@ -8133,7 +8208,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { gearUlt, PET, GH, WYRM, MIRR, HOLE, blackHole, XB, XF, xTick, xBehind, XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { HC, startCrown, hcEnd, caged, turnRift,  PET, GH, WYRM, MIRR, HOLE, blackHole, XB, XF, xTick, xBehind, XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
