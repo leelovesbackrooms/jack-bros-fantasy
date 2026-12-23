@@ -252,6 +252,7 @@
   .law { color: #ffb4a8; }
   #jrBtn { position: fixed; right: 144px; top: 48px; height: 40px; margin: 0; padding: 0 14px; z-index: 7; background: rgba(13,9,32,.66); border: 1px solid rgba(160,140,255,.45); border-radius: 8px; color: #d9d2ff; font-weight: 600; font-size: 14px; }
   body:not([data-mode="hq"]) #jrBtn, body:not([data-mode="hq"]) #trBtn { display: none; }
+  #undoCopy label { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 9px 0; font-size: 15px; } #undoCopy input, #undoCopy select { width: 170px; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: 16px; color: #efeaff; background: #0f0a22; border: 1px solid #5b48a8; border-radius: 7px; } #undoDev p { line-height: 1.5; }
   #trBtn { position: fixed; right: 232px; top: 48px; height: 40px; margin: 0; padding: 0 14px; z-index: 7; background: rgba(13,9,32,.66); border: 1px solid rgba(160,140,255,.45); border-radius: 8px; color: #d9d2ff; font-weight: 600; font-size: 14px; }
   #trHud { position: fixed; inset: 0; pointer-events: none; z-index: 6; text-shadow: 0 1px 3px #000; }
   #trTop { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; white-space: nowrap; padding: 6px 8px 6px 18px; background: rgba(13,9,32,.72); border: 1px solid rgba(160,140,255,.4); border-radius: 10px; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -406,6 +407,22 @@
     <h2 id="noticeTitle"></h2>
     <p id="noticeBody" style="line-height:1.6"></p>
     <button id="noticeOk">OK</button>
+  </div>
+</div>
+
+<div id="undoDev" class="overlay hidden">
+  <div class="panel">
+    <h2>Leave developer mode?</h2>
+    <p id="undoText"></p>
+    <div id="undoCopy">
+      <label>Level <input id="undoLv" type="number" min="1" max="100" value="60" inputmode="numeric"></label>
+      <label>Rifts cleared <input id="undoRift" type="number" min="0" max="100" value="20" inputmode="numeric"></label>
+      <label>Boss raids beaten <input id="undoRaids" type="number" min="0" max="5" value="0" inputmode="numeric"></label>
+      <label>Weapon <select id="undoW"></select></label>
+      <label>Weapon rank <select id="undoR"></select></label>
+    </div>
+    <button id="undoYes">Go back</button>
+    <button id="undoNo" class="ghost">Stay in developer mode</button>
   </div>
 </div>
 
@@ -705,12 +722,13 @@
     renderStatus(); renderBosses(); $('status').classList.remove('hidden');
   }
   // ---------- Codes: typed in the Status window ----------
-  const CODES = { 'JBLVOB': { lv: 30, clear: 10, rank: 3 }, 'JBLVOB!': { lv: 75, clear: 20, rank: 4 }, 'JBLVOBDEV': { dev: true } }; // rank: 3 is B, 4 is A
+  const CODES = { 'JBLVOB': { lv: 30, clear: 10, rank: 3 }, 'JBLVOB!': { lv: 75, clear: 20, rank: 4 }, 'JBLVOBDEV': { dev: true }, 'JBLVOBANTIDEV': { undo: true } }; // rank: 3 is B, 4 is A
   function enterCode(text) { // capitals matter; each code works once until you start over
     const msg = (t) => { $('codeMsg').textContent = t; }, C = Object.prototype.hasOwnProperty.call(CODES, text) ? CODES[text] : null;
     if (!C) { msg(text ? 'That code does not work.' : ''); return; }
     if (mode !== 'hq') { msg('Go back to headquarters to use a code.'); return; }
     if (C.dev) { devCode(); return; }
+    if (C.undo) { if (!save.dev && !save.pre) { msg('You are not in developer mode.'); return; } undoAsk(); return; }
     if (!save.codes) { save.codes = {}; if (save.code) save.codes.JBLVOB = save.code; delete save.code; }
     if (save.codes[text] === 2) { msg('You already used this code.'); return; }
     if (!save.codes[text]) {
@@ -723,13 +741,25 @@
     msg(''); closeStatus(); updateObjective(); openCodePick(text);
   }
   function devCode() { // everything unlocked, for testing; it can be used again at any time
+    if (!save.dev && !save.pre) save.pre = JSON.stringify(save); // a copy of you, for JBLVOBANTIDEV
     const S = save.story.seen; save.dev = 1; save.lv = MAX_LEVEL; save.xp = 0; save.rift = Math.max(save.rift, 101); save.raid = RAIDS.length; save.xm = save.xm || {}; save.xmNotified = save.xmNotified || {};
     for (const id of Object.keys(WEAPONS)) { save.weapons[id] = 6; save.xm[id] = 'done'; save.xmNotified[id] = 1; }
     for (const slot of SLOTS) { save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot, rank: 4, name: ITEM_NAMES.queen[SLOTS.indexOf(slot)] }, own = save.items.find((q) => q.slot === slot && q.rank === it.rank && q.name === it.name); if (!own) save.items.push(it); if (!xWorn(slot)) save.equip[slot] = (own || it).id; }
     save.rescue = { done: 1, saved: RECRUITS.map((r) => r.name) }; addRecruits();
     for (const k of Object.keys(SCENES)) if (!/^(end|e_|p28|fin|marrNow|rec|xw_|xsix|xt_)/.test(k)) S[k] = 1; for (const k of Object.keys(RAID_SCENES)) S[k] = 1; // the two endings and the epilogue are still yours to choose
-    addX(); setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.');
+    addX(); setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.' + (save.pre ? ' The code JBLVOBANTIDEV makes you the way you were before.' : ''));
   }
+  function undoAsk() { // out of developer mode: back to the copy, or, when the code was used before there were copies, to what the player fills in
+    closeStatus(); paused = true; if (document.exitPointerLock) document.exitPointerLock(); let old = null; try { old = save.pre ? JSON.parse(save.pre) : null; } catch (e) {} $('undoCopy').classList.toggle('hidden', !!old); $('undoText').textContent = old ? 'You will be level ' + old.lv + ' again, with ' + old.gold + ' gold' + (old.equipped ? ' and your ' + WEAPONS[old.equipped].names[Math.min(5, (old.weapons[old.equipped] || 1) - 1)] : '') + ', exactly like before the developer code. Everything you did after it will be gone.' : 'You used the developer code before the game kept copies, so it does not know what you had. Fill it in and it will put you back there. Your armor, trinkets, boots and training stay, and you get your stat points back to spend again.';
+    if (!old) { const w = $('undoW'), r = $('undoR'); w.innerHTML = r.innerHTML = ''; for (const id of Object.keys(WEAPONS)) w.append(new Option(WEAPONS[id].name, id)); w.value = save.equipped || 'dagger'; RANKS.slice(0, 6).forEach((n, i) => r.append(new Option(n + '-Rank', i + 1))); r.value = 5; $('undoRaids').max = RAIDS.length; }
+    $('undoDev').classList.remove('hidden');
+  }
+  function undoDev() {
+    let to = null; const num = (id, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+$(id).value) || lo)); try { to = save.pre ? JSON.parse(save.pre) : null; } catch (e) {}
+    if (!to) { to = JSON.parse(JSON.stringify(save)); const lv = num('undoLv', 1, MAX_LEVEL), rf = num('undoRift', 0, 100), id = $('undoW').value, rk = +$('undoR').value; Object.assign(to, { lv, xp: 0, rift: rf + 1, raid: num('undoRaids', 0, RAIDS.length), gold: Math.max(500, lv * 100), sp: POINTS_PER_LEVEL * (lv - 1), st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, starHalf: 0, weapons: { [id]: rk }, equipped: id, xm: {}, xmNotified: {} }); if (rk === 6) { to.xm[id] = 'done'; to.xmNotified[id] = 1; } else if (rk === 5) to.xm[id] = 'open'; for (const k of Object.keys(to.story.seen)) { const m = /^([pbc])(\d+)$/.exec(k); if (m && (m[1] === 'c' ? (m[2] - 1) * 4 : +m[2]) > rf) delete to.story.seen[k]; } }
+    delete to.dev; delete to.pre; resetSave(); for (const k of Object.keys(save)) delete save[k]; Object.assign(save, to); $('undoDev').classList.add('hidden'); paused = false; persist(); addRecruits(); setWeaponModel(); updateStartStats(); enterHq(); showNotice('You are you again', 'Level ' + save.lv + ', ' + save.gold + ' gold' + (save.sp ? ' and ' + save.sp + ' stat points to spend' : '') + '. Developer mode is off.');
+  }
+  $('undoYes').addEventListener('click', undoDev); $('undoNo').addEventListener('click', () => { $('undoDev').classList.add('hidden'); paused = false; });
   function openCodePick(code) {
     const C = CODES[code], rk = C.rank, RN = RANKS[rk];
     paused = true; if (document.exitPointerLock) document.exitPointerLock();
@@ -2722,6 +2752,7 @@
     if (mode === 'train') { trainKey(e.code); return; } if (isOpen('training')) { if (e.code === 'Escape') closeTraining(); return; }
     if (isOpen('bossAsk')) { if (e.code === 'KeyE') answerBoss(true); else if (e.code === 'KeyX' || e.code === 'Escape') answerBoss(false); return; }
     if (e.code === 'Escape') { closeAnyOverlay(); return; }
+    if (isOpen('undoDev')) return;
     if (e.code === 'KeyG') { if (isOpen('gfx')) closeGfx(); else openGfx(); }
     if (isOpen('gfx')) return;
     if (e.code === 'KeyL') { if (isOpen('journal')) closeJournal(); else openJournal(); return; }
@@ -4364,7 +4395,7 @@
   const canRebirth = () => save.lv >= REBIRTH_LV || !!(save.story && save.story.end);
   function resetSave(keepRb) { // everything back to the start; graphics settings are stored separately
     const f = { gold: 0, hpLv: 0, mpLv: 0, atkLv: 0, spdLv: 0, hpPot: 1, mpPot: 1, rift: 1, weapons: {}, equipped: null, items: [], equip: { armor: null, trinket: null, boots: null }, xm: {}, xmNotified: {}, nextId: 1, ver: 2, lv: 1, xp: 0, sp: 0, pts4: 1, st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, mkt: {}, miss: {}, story: { seen: {}, end: '' }, rescue: null, diff: save.diff || 'normal', rb: keepRb };
-    if (keepRb) { if (save.army) f.army = save.army; if (save.boss) f.boss = save.boss; if (save.train) f.train = save.train; }
+    if (keepRb) { if (save.army) f.army = save.army; if (save.boss) f.boss = save.boss; if (save.train) f.train = save.train; if (save.pre) f.pre = save.pre; }
     for (const k of Object.keys(save)) delete save[k]; Object.assign(save, f); persist();
     for (let i = folk.length - 1; i >= 0; i--) if (folk[i].userData.rec) { hqGroup.remove(folk[i]); folk.splice(i, 1); }
     for (let i = INTERACTS.length - 1; i >= 0; i--) if (INTERACTS[i].id.indexOf('rec') === 0) INTERACTS.splice(i, 1);
@@ -7134,7 +7165,7 @@
     paused = shopWasPaused;
   }
   function toggleShop() {
-    if (isOpen('mapOv') || isOpen('pick') || isOpen('notice') || isOpen('gfx') || isOpen('status') || isOpen('journal') || isOpen('scene') || isOpen('rebirth') || isOpen('bossAsk') || isOpen('training') || mode === 'train') return;
+    if (isOpen('mapOv') || isOpen('pick') || isOpen('notice') || isOpen('gfx') || isOpen('status') || isOpen('journal') || isOpen('scene') || isOpen('rebirth') || isOpen('bossAsk') || isOpen('training') || isOpen('undoDev') || mode === 'train') return;
     if (isOpen('shop')) closeShop(); else openShop();
   }
   function closeAnyOverlay() {
@@ -7142,6 +7173,7 @@
     else if (isOpen('status')) closeStatus();
     else if (isOpen('journal')) closeJournal();
     else if (isOpen('rebirth')) { $('rebirth').classList.add('hidden'); paused = false; }
+    else if (isOpen('undoDev')) $('undoNo').click();
     else if (isOpen('notice')) closeNotice();
     else if (isOpen('shop')) closeShop();
     else if (isOpen('mapOv')) closeMap();
@@ -8422,7 +8454,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { camYaw: () => camYaw, TN, TRAIN, startTrain, openTraining, trainKey, trainStep, trn, agiAttack, manaCost, riftZone, DIFF, vCond, fightNow: () => fightK, HC, startCrown, hcEnd, caged, turnRift,  PET, GH, WYRM, MIRR, HOLE, blackHole, XB, XF, xTick, xBehind, XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { enterCode, camYaw: () => camYaw, TN, TRAIN, startTrain, openTraining, trainKey, trainStep, trn, agiAttack, manaCost, riftZone, DIFF, vCond, fightNow: () => fightK, HC, startCrown, hcEnd, caged, turnRift,  PET, GH, WYRM, MIRR, HOLE, blackHole, XB, XF, xTick, xBehind, XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
