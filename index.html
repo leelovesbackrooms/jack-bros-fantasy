@@ -2204,25 +2204,34 @@
   }
   const isBow = (w) => !!(w && w.userData.bow), ez = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, mixV = (o, a, b, k) => o.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   // S: { since, per, up, last }; swing jumps up on every shot
+  function hipTurn(p, a, foot) { // the legs stay under the coat when the body turns
+    const H = p.hip || (p.hip = [p.lL.l.position.x, p.lL.l.position.z, p.lR.l.position.x, p.lR.l.position.z]), c = Math.cos(a), s = Math.sin(a); p.lL.l.position.x = H[0] * c + H[1] * s; p.lL.l.position.z = H[1] * c - H[0] * s; p.lR.l.position.x = H[2] * c + H[3] * s; p.lR.l.position.z = H[3] * c - H[2] * s; if (foot) { p.lL.l.rotation.y += foot; p.lR.l.rotation.y += foot; }
+  }
+  function splitHead(body) { // the head becomes its own part, so an archer can stand sideways and still look ahead; the collar stays in both halves, which hides the seam
+    const H = new THREE.Group(), c = [0, 0, 0]; for (const m of body.children.slice()) { if (!m.isMesh || m.userData.keep || Array.isArray(m.material)) continue; const g = m.geometry, P = g.attributes.position, I = g.index, n = I ? I.count : P.count, up = [], lo = []; m.updateMatrix(); const e = m.matrix.elements; for (let i = 0; i < n; i += 3) { let y = 0, x = 0; for (let k = 0; k < 3; k++) { const q = c[k] = I ? I.getX(i + k) : i + k; y += (e[1] * P.getX(q) + e[5] * P.getY(q) + e[9] * P.getZ(q) + e[13]) / 3; x += Math.abs(e[0] * P.getX(q) + e[4] * P.getY(q) + e[8] * P.getZ(q) + e[12]) / 3; } if (y > 1.555 && x < 0.27) up.push(c[0], c[1], c[2]); if (y < 1.64 || x >= 0.27) lo.push(c[0], c[1], c[2]); }
+      if (!up.length) continue; const part = (ix) => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(ix); return q; }, h = new THREE.Mesh(part(up), m.material); h.position.copy(m.position); h.quaternion.copy(m.quaternion); h.scale.copy(m.scale); h.castShadow = m.castShadow; h.receiveShadow = m.receiveShadow; h.visible = m.visible; h.renderOrder = m.renderOrder; h.userData = Object.assign({}, m.userData); H.add(h); if (lo.length) m.geometry = part(lo); else body.remove(m); }
+    body.add(H); return H;
+  }
   function poseBow(root, p, w, S, swing, dt, t, st, m) {
+    if (!p.head) p.head = splitHead(p.body);
     if (S.since === undefined) { S.since = 9; S.per = 0.6; S.up = 0; S.last = 0; } S.since += dt; if (swing > S.last + 0.03) { if (S.since < 1.4) S.per = Math.max(0.2, Math.min(1.1, S.since)); S.since = 0; } S.last = swing;
     const want = S.since < 2.4 ? 1 : 0; S.up += (want - S.up) * Math.min(1, dt * (want ? 20 : 5)); const r = S.up, x = S.since / S.per, B = w.userData.bow;
-    const pull = ez((x - 0.42) / 0.46) * r, kick = Math.exp(-S.since * 16) * r, yaw = -0.42 * r; p.body.rotation.y = p.body.rotation.y * (1 - r) + yaw; p.body.rotation.x *= 1 - r * 0.6;
+    const pull = ez((x - 0.42) / 0.46) * r, kick = Math.exp(-S.since * 16) * r, tw = (S.tw = (S.tw || 0) + (pull - (S.tw || 0)) * Math.min(1, dt * 16)), yaw = -(0.72 + 0.42 * tw) * r; p.body.rotation.y = p.body.rotation.y * (1 - r) + yaw; p.body.rotation.x *= 1 - r * 0.85; p.head.rotation.y = -yaw * 0.91; hipTurn(p, yaw * 0.92, root === playerMesh ? yaw * 0.62 * (1 - Math.min(1, m)) : 0);
     B.set(pull * B.max + (S.since < 0.32 ? Math.sin(S.since * 95) * 0.035 * Math.exp(-S.since * 11) : 0), r > 0.4 && x > 0.34, pull);
     // the bow: at the side and tipped forward when resting, straight up and steady when aiming
-    const hold = mixV(bwQ, [0.47, 0.95 + st * 0.02, 0.14 - st * 0.12], [-0.03, 1.47 + Math.sin(t * 2.1) * 0.004, 0.66 + kick * 0.05], r); w.rotation.set(1.08 * (1 - r) + kick * 0.16, -0.12 * (1 - r), -0.2 * r + 0.1 * (1 - r));
+    const hold = mixV(bwQ, [0.47, 0.95 + st * 0.02, 0.14 - st * 0.12], [-0.24, 1.555 + Math.sin(t * 2.1) * 0.004, 0.675 + kick * 0.04], r); w.rotation.set(1.08 * (1 - r) + kick * 0.16, -0.12 * (1 - r), -0.1 * r + 0.1 * (1 - r));
     w.position.set(0, 0, -B.grip).applyEuler(w.rotation).add(hold); w.updateMatrix(); root.updateWorldMatrix(true, false); p.body.updateWorldMatrix(true, false);
     const loc = (v) => p.body.worldToLocal(root.localToWorld(v)); armTo(p.R, loc(hold), 0.5, -1, -0.15);
-    // the drawing hand: lets go, reaches over the shoulder to the quiver, comes back to the string and pulls
-    const slow = S.per > 0.62 ? 1 : 0, rest = [-0.4, 0.86, 0.06 + st * 0.22], nock = bwP.set(-0.02, 0.03, B.z - pull * B.max - 0.03).applyEuler(w.rotation).add(w.position), n = [nock.x, nock.y, nock.z], fly = slow ? [-0.22, 1.5, -0.1] : [-0.2, 1.46, 0.02], quiv = slow ? [-0.2, 1.74, -0.2] : [-0.16, 1.47, 0.12], tg = bwQ;
-    if (x < 0.14) mixV(tg, [n[0], n[1], n[2] - B.max * 0.8 * (1 - x / 0.14)], fly, ez(x / 0.14)); else if (x < 0.26) mixV(tg, fly, quiv, ez((x - 0.14) / 0.12)); else if (x < 0.42) mixV(tg, quiv, n, ez((x - 0.26) / 0.16)); else tg.copy(nock);
-    mixV(tg, rest, [tg.x, tg.y, tg.z], r); armTo(p.L, loc(tg), -0.9, r > 0.5 ? 0.1 : -1, r > 0.5 ? -0.55 : -0.7);
+    // the drawing hand, in body space so it always goes around him: lets go, reaches back over the shoulder to the quiver (slow shots) or down to the belt (fast ones), returns to the string and pulls to the chin
+    const slow = S.per > 0.62 ? 1 : 0, nk = loc(bwP.set(-0.02, 0.03, B.z - pull * B.max - 0.03).applyEuler(w.rotation).add(w.position)), n = [nk.x, nk.y, nk.z], rest = [-0.4, 0.86, 0.06 + st * 0.22], fly = slow ? [-0.4, 1.66, 0.12] : [-0.34, 1.42, 0.34], quiv = slow ? [-0.3, 1.8, -0.24] : [-0.38, 1.2, 0.26], full = [-0.09, 1.58, 0.26], tg = bwQ;
+    if (x < 0.14) mixV(tg, full, fly, ez(x / 0.14)); else if (x < 0.26) mixV(tg, fly, quiv, ez((x - 0.14) / 0.12)); else if (x < 0.34) mixV(tg, quiv, fly, ez((x - 0.26) / 0.08)); else if (x < 0.42) mixV(tg, fly, n, ez((x - 0.34) / 0.08)); else tg.set(n[0], n[1], n[2]);
+    const back = slow ? ez((x - 0.08) / 0.08) * (1 - ez((x - 0.28) / 0.08)) : 0; mixV(tg, rest, [tg.x, tg.y, tg.z], r); if (r > 0.02 && r < 0.98) tg.z += 0.16 * Math.sin(r * 3.1416); armTo(p.L, tg, -0.9 + 0.2 * r - 0.2 * back, r > 0.5 ? 0.3 + 0.2 * back : -1, r > 0.5 ? 0.55 + 0.5 * (1 - tw) - 1.25 * back : -0.7);
   }
   const heroBow = {};
   let poseT = 0;
   function poseHero(cw, k, t, m, ph) {
     const pdt = Math.max(0, Math.min(0.1, t - poseT)); poseT = t;
-    const p = playerMesh.userData.parts, st = Math.sin(ph) * 0.75 * m, br = Math.sin(t * 1.9) * 0.012 * (1 - m);
+    const p = playerMesh.userData.parts; if (p.head) p.head.rotation.y = 0; if (p.hip) hipTurn(p, 0, 0); const st = Math.sin(ph) * 0.75 * m, br = Math.sin(t * 1.9) * 0.012 * (1 - m);
     const melee = cw.kind === 'melee' && !cw.thrust, long = !!cw.range;
     p.lL.l.rotation.x = -st; p.lR.l.rotation.x = st;
     p.lL.s.rotation.x = Math.max(0, -Math.cos(ph)) * 1.15 * m + 0.04; p.lR.s.rotation.x = Math.max(0, Math.cos(ph)) * 1.15 * m + 0.04;
