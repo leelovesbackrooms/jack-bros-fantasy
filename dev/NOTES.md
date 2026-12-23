@@ -58,6 +58,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v66: Crimson Tempest gives back 50% of the damage it does as health (`steal` in `strike`).
 - v65: an Ascendant Star can be used twice.
 - v64: saves that finished the old version of that mission get the crowning on their next visit to headquarters.
 - v63: the D-Rank Rift that turns into an A-Rank is rebuilt ("The Rift That Lied"): two maps to explore, four recruits trapped in crystal, a much harder Red Warden. Winning it leads to the crowning cutscene (sixth X-Rank, gold cape and crown), and after that everybody in headquarters respects the player. Blood Greatsword buffed: Crimson Tempest is bigger, pulls enemies in, poisons them and ends with a slam.

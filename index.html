@@ -5448,10 +5448,13 @@
     e.g.position.x += dx / d * m; e.g.position.z += dz / d * m; clampArena(e.g.position);
   }
   // o: stun, dot (dps), leech, push, slow, noKnock
+  let stole = 0; // health taken back, shown as one green number instead of a hundred small ones
+  function lifesteal(hp) { const mx = stats().maxHp, g = Math.min(hp, Math.max(0, mx - P.hp)); if (g <= 0) return; P.hp = Math.min(mx, P.hp + g); const was = stole; stole += g; if (!was) after(0.4, () => { popup(P.pos, '+' + Math.round(stole), '#86efac'); if (gfx.fx) for (let i = 0; i < 6; i++) spark(P.pos.x + R(-0.6, 0.6), R(0.3, 1.6), P.pos.z + R(-0.6, 0.6), 0, 1.6, 0, 0xff5468, 0.6, 0); stole = 0; }); }
   function strike(e, dmg, o) {
     if (e.hp <= 0) return;
     o = o || {};
-    hitEnemy(e, dmg, o.noKnock !== false);
+    const had = o.steal ? e.hp + Math.max(0, e.shell || 0) : 0; hitEnemy(e, dmg, o.noKnock !== false);
+    if (o.steal && run && !run.over) lifesteal(Math.max(0, had - Math.max(0, e.hp) - Math.max(0, e.shell || 0)) * o.steal);
     if (o.leech) heal(o.leech);
     if (o.stun) stunE(e, o.stun);
     if (o.dot) dotE(e, o.dot, o.dotCol || col());
@@ -5830,7 +5833,7 @@
       if (f.tick >= f.every) {
         f.tick -= f.every;
         if (f.gun) { let b = null, bd = 18; for (const e of enemies) { const d = dist2(e, f.x, f.z); if (d < bd) { bd = d; b = e; } } if (b) shoot({ from: { x: f.x, z: f.z }, ang: Math.atan2(b.g.position.x - f.x, b.g.position.z - f.z), speed: 34, life: 0.8, dmg: f.gun, shape: 'bolt', color: c }); }
-        else for (const e of enemies.slice()) if (dist2(e, f.x, f.z) < f.r + e.radius) { if (f.zap) lightning(f.x, f.z, e.g.position.x, e.g.position.z, c); strike(e, f.dmg, { slow: f.slow, dot: f.dot, stun: f.stun }); }
+        else for (const e of enemies.slice()) if (dist2(e, f.x, f.z) < f.r + e.radius) { if (f.zap) lightning(f.x, f.z, e.g.position.x, e.g.position.z, c); strike(e, f.dmg, { slow: f.slow, dot: f.dot, stun: f.stun, steal: f.steal }); }
         if (f.heal && Math.hypot(P.pos.x - f.x, P.pos.z - f.z) < f.r) heal(f.heal);
       }
       if (f.t <= 0) { scene.remove(f.g); freeObj(f.g); fields.splice(i, 1); }
@@ -6162,8 +6165,8 @@
     for (let i = 0; i < n; i++) { const b = buildWeaponModel('greatsword', 5), h = new THREE.Group(), out = i % 2; h.rotation.y = i / n * 6.283; b.position.set(out ? 5.6 : 3.5, out ? 1.0 : 1.7, 0); b.rotation.set(-0.5, 0, 0); b.scale.setScalar(out ? 1.6 : 1.3); h.add(b); g.add(h); }
     let sp = 0, tick = 0; prop(g, 6.3, (k, dt) => { const t = k * 6.3, fall = Math.max(0, (t - 5.7) / 0.35); g.position.set(P.pos.x, fall ? Math.max(0, 4.4 * (1 - fall) * (1 - fall)) : t > 5 ? (t - 5) / 0.7 * 4.4 : 0, P.pos.z); g.rotation.y -= dt * (5 + t * 1.5); g.scale.setScalar(Math.max(0.01, Math.min(1, k * 14))); if (run !== R0 || run.over || t > 5.7) return;
       for (const e of enemies) if (e.hp > 0 && !e.asleep && dist2(e, P.pos.x, P.pos.z) < RR + 3 && dist2(e, P.pos.x, P.pos.z) > 2.2) shove(e, P.pos.x, P.pos.z, -dt * 4.5); tick -= dt; if (tick <= 0) { tick = 0.16; sp++; if (sp % 3 === 0) for (const e of xNear(P.pos.x, P.pos.z, RR)) { venom(e, 0.45, 3); if (gfx.fx) spark(e.g.position.x + R(-0.5, 0.5), R(0.6, 1.8), e.g.position.z + R(-0.5, 0.5), R(-0.5, 0.5), 1.6, R(-0.5, 0.5), VEN, 0.7, 0); } const a = R(0, 6.283), r = R(3, RR); if (gfx.fx) { arcFx(r, R(-0.15, 0.15), 1, { life: 0.28, face: a, color: sp % 3 ? 0xff2438 : VEN, y: R(0.6, 1.9) }); for (let i = 0; i < 2 * gfx.particles; i++) { const q = R(0, 6.283); spark(P.pos.x + Math.sin(q) * r, R(0.1, 0.6), P.pos.z + Math.cos(q) * r, Math.cos(q) * 7, R(2, 5), -Math.sin(q) * 7, i % 2 ? 0xff3048 : 0xff9a5a, 0.7, 2); } } } });
-    field(P.pos.x, P.pos.z, { r: RR, t: 5.7, every: 0.2, dmg: CB * 0.44, follow: 'me', heal: 0.008, spin: true }); area(P.pos.x, P.pos.z, RR, CB * 1.8, { push: -1 });
-    after(5.98, () => { if (run !== R0 || !run || run.over) return; const x = P.pos.x, z = P.pos.z; shake = Math.max(shake, 1); P.invuln = Math.max(P.invuln, 0.4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; pillar(x + Math.sin(a) * 5.6, z + Math.cos(a) * 5.6, 0.8, i % 2 ? VEN : 0xff2438); } addRing(x, z, RR + 1.5, 0xff2438, 0.7, true); after(0.12, () => addRing(x, z, RR + 4, VEN, 0.6, true)); burst(x, 0.6, z, 0xff3a4a, 40, 15, 1.1); burst(x, 0.6, z, VEN, 34, 11, 1.4); flashLight(x, z, 0xff2438, 1.2); area(x, z, RR + 1.5, CB * 6.5, { stun: 1.3, leech: 0.05, quiet: true }); for (const e of xNear(x, z, RR + 1.5)) { venom(e, 1.1, 7); popup(e.g.position, 'Poisoned', '#9be635'); } });
+    field(P.pos.x, P.pos.z, { r: RR, t: 5.7, every: 0.2, dmg: CB * 0.44, follow: 'me', steal: 0.5, spin: true }); area(P.pos.x, P.pos.z, RR, CB * 1.8, { push: -1, steal: 0.5 });
+    after(5.98, () => { if (run !== R0 || !run || run.over) return; const x = P.pos.x, z = P.pos.z; shake = Math.max(shake, 1); P.invuln = Math.max(P.invuln, 0.4); for (let i = 0; i < 5; i++) { const a = i * 1.2566; pillar(x + Math.sin(a) * 5.6, z + Math.cos(a) * 5.6, 0.8, i % 2 ? VEN : 0xff2438); } addRing(x, z, RR + 1.5, 0xff2438, 0.7, true); after(0.12, () => addRing(x, z, RR + 4, VEN, 0.6, true)); burst(x, 0.6, z, 0xff3a4a, 40, 15, 1.1); burst(x, 0.6, z, VEN, 34, 11, 1.4); flashLight(x, z, 0xff2438, 1.2); area(x, z, RR + 1.5, CB * 6.5, { stun: 1.3, steal: 0.5, quiet: true }); for (const e of xNear(x, z, RR + 1.5)) { venom(e, 1.1, 7); popup(e.g.position, 'Poisoned', '#9be635'); } });
   }
   // Sun Gauntlets: a small sun rises and judges everything under it
   function ulDawn() {
@@ -6858,7 +6861,7 @@
     WAVES = mission ? [5, 7, 9] : ZONE_WAVES[0].slice();
     run = { level, mission: mission || null, wave: 0, delay: 1.2, earned: 0, kills: 0, over: false, found: [], zone: 0, order: mission ? [3] : riftZones(level) };
     run.zones = run.order.length; run.theme = run.order[0];
-    P.cdG = 0; P.streak = 0; P.streakT = 0; P.streakMax = false; P.steady = 0; P.burnT = 0; P.chill = 0; P.combo = 0; P.comboT = 0; P.sig = 0; P.potH = 0; P.potM = 0; P.ulting = 0; P.pact = 0; P.rage = 0; P.wind = 0; XG.cd = {}; XG.grow = 0; XG.fury = 0; XG.extra = 0; XG.prey = null; XG.calm = 9; XG.tail = 0;
+    P.cdG = 0; P.streak = 0; P.streakT = 0; P.streakMax = false; P.steady = 0; P.burnT = 0; P.chill = 0; P.combo = 0; P.comboT = 0; P.sig = 0; P.potH = 0; P.potM = 0; P.ulting = 0; P.pact = 0; P.rage = 0; P.wind = 0; XG.cd = {}; stole = 0; XG.grow = 0; XG.fury = 0; XG.extra = 0; XG.prey = null; XG.calm = 9; XG.tail = 0;
     applyTheme(run.theme);
     mode = 'run';
     paused = false;
