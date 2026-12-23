@@ -1815,6 +1815,7 @@
     { id: 'market', x: MKT_POS.x, z: MKT_POS.z, range: 3.9, text: 'Press E \u2014 Material Market' },
     { id: 'map', x: MAP_POS.x, z: MAP_POS.z, range: 4.4, text: 'Press E \u2014 Rift Map' },
     { id: 'gate', x: 0, z: -HQ_HD + 5, range: 5.5, text: 'Press E \u2014 Rift Gate: choose a Rift' },
+    { id: 'five', x: -21.6, z: 27, range: 3.5, text: 'Press E \u2014 Watch the five healers' },
     { id: 'board', x: HQ_HW - 2, z: 0, range: 3.4, text: 'Press E \u2014 Mission Board: choose a Rift' },
     { id: 'marr', x: 3.4, z: -4.6, range: 2.6, text: 'Press E \u2014 Talk to Commander Marr' },
     { id: 'wren', x: -9.6, z: 1.2, range: 2.8, text: 'Press E \u2014 Archivist Wren: journal' }
@@ -1888,6 +1889,8 @@
     // ---- Healers: white beds, green blankets
     for (let i = 0; i < 6; i++) { const z = 14.6 + i * 3.7, x = -28.2; box(woodM, 2.7, 0.3, 1.35, x, 0.42, z); box(linen, 2.6, 0.24, 1.25, x, 0.66, z); box(greenM, 1.7, 0.1, 1.32, x + 0.45, 0.8, z); box(linen, 0.55, 0.2, 0.95, x - 0.95, 0.84, z); box(darkW, 0.14, 1.5, 1.4, x - 1.36, 0.75, z); boxOb(x, z, 2.8, 1.5); if (i < 5) { box(linen, 2.6, 2.1, 0.05, x, 1.5, z + 1.85); box(ironM, 2.7, 0.06, 0.06, x, 2.58, z + 1.85); } }
     { table(-19.8, 34.6, 4.6, 1.2); const c = [0xff5a6a, 0x5ae08a, 0x5ab4ff, 0xffd05a]; for (let i = 0; i < 10; i++) put(new THREE.MeshBasicMaterial({ color: c[i % 4] }), new THREE.CylinderGeometry(0.05, 0.1, 0.3, 9), -21.7 + i * 0.42, 1.07, 34.6 + (i % 2) * 0.3 - 0.15); shelfPot(-24.9, 37.1); }
+    { const x = -21.6, z = 27; box(linen, 2.3, 0.12, 1.05, x, 0.08, z); put(straw, new THREE.LatheGeometry(new THREE.SplineCurve(V2([[0.1, 0], [0.24, 0.16], [0.27, 0.55], [0.12, 0.8]])).getPoints(10), 14), x + 0.35, 0.36, z, { rz: Math.PI / 2 }); put(straw, new THREE.SphereGeometry(0.19, 12, 8), x - 0.68, 0.36, z); for (const e of [-1, 1]) { cyl(straw, 0.07, 0.06, 0.62, x - 0.12, 0.3, z + e * 0.36, 8, { rz: Math.PI / 2 }); cyl(straw, 0.08, 0.07, 0.6, x + 0.66, 0.3, z + e * 0.14, 8, { rz: Math.PI / 2 }); } box(redM, 0.12, 0.1, 0.6, x - 0.05, 0.5, z); dotOb(x, z, 0.95);
+      const gm = new THREE.MeshBasicMaterial({ color: 0x5af09a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); for (const [a, b] of [[2.45, 2.62], [1.3, 1.36]]) { const q = new THREE.Mesh(new THREE.RingGeometry(a, b, 56), gm); q.rotation.x = -P2; q.position.set(x, 0.05, z); hqGroup.add(q); } const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.35, 4.6, 26, 1, true), new THREE.MeshBasicMaterial({ color: 0x3ae07c, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); bm.position.set(x, 2.3, z); hqGroup.add(bm); hqGroup.add(sprite(x, 0.7, z, 4.6, 0x5af09a, 0, 0.5)); }
     function shelfPot(x, z) { box(woodM, 4.4, 3, 0.3, x, 1.5, z + 0.3); const c = [0xff5a6a, 0x5ae08a, 0x5ab4ff, 0xffd05a, 0xc07aff], m = c.map((h) => litMat({ color: h, emissive: h, emissiveIntensity: 0.45, roughness: 0.2 })); for (let r = 0; r < 3; r++) { box(darkW, 4.4, 0.08, 0.6, x, 0.6 + r * 0.85, z); for (let i = 0; i < 9; i++) put(m[(i * 2 + r) % 5], new THREE.CylinderGeometry(0.07, 0.13, 0.36, 9), x - 1.95 + i * 0.49, 0.83 + r * 0.85, z); } boxOb(x, z, 4.6, 1); }
     // ---- Armory: forge, anvil, racks and armor stands
     { const x = 27.6, z = -34.6; box(stoneM, 3.6, 1.2, 3.4, x, 0.6, z); box(coal, 2.6, 0.12, 2.2, x - 0.15, 1.22, z + 0.15); put(stoneM, new THREE.CylinderGeometry(0.9, 2.3, 2.4, 4), x, 4.6, z, { ry: 0.785 }); box(stoneM, 1.3, 1.6, 1.3, x, 6.2, z); for (const s of [-1, 1]) box(ironM, 0.14, 2.4, 0.14, x + s * 1.5, 2.4, z + 1.4); flame(x - 0.3, 1.2, z + 0.1, 1.7); flame(x + 0.5, 1.2, z - 0.3, 1.3); hqGroup.add(sprite(x - 1.5, 1.6, z + 1.5, 7, 0xff6a2a, 0, 0.55)); boxOb(x, z, 3.8, 3.6);
@@ -1913,9 +1916,13 @@
   const CROWD = { P: [], B: {}, t: { value: 0 }, lod: '', say: null, sayT: 1.5, bag: {} };
   // D and C only see the F on your old badge and are rude about it. F-Ranks are in the same boat as you, so they say nothing. B and above can feel what you really are
   const CROWD_LINES = {
-    low: ['Ugh, another F-Rank.', 'Out of the way, F-Rank. Real Vanguards coming through.', 'Why do they even let an F in here?', 'Waste of space.', 'Are you lost? The brooms are that way.', 'Do not touch anything, F-Rank.', 'You are standing in my spot, F-Rank.', 'An F with a fancy weapon. Did you find it in the trash?', 'My grandma could beat you. She is a D.', 'Careful, F-Rank. The door might be too heavy for you.', 'Who let the bag carrier in?', 'I would ask for help, but... you know. F.', 'You take up a chair a real Vanguard could use.', 'Hey, F-Rank! Fetch me some soup.', 'I give you one Rift. Maybe half.', 'They must be really short on people.', 'Shhh, the F-Rank is trying to look important.', 'I heard you cleared a Rift. Sure you did.'],
+    low: ['Ugh, another F-Rank.', 'Out of the way, F-Rank. Real Vanguards coming through.', 'Why do they even let an F in here?', 'Waste of space.', 'Are you lost? The brooms are that way.', 'Do not touch anything, F-Rank.', 'You are standing in my spot, F-Rank.', 'An F with a fancy weapon. Did you find it in the trash?', 'My grandma could beat you. She is a D.', 'Careful, F-Rank. The door might be too heavy for you.', 'Who let the bag carrier in?', 'I would ask for help, but... you know. F.', 'You take up a chair a real Vanguard could use.', 'Hey, F-Rank! Fetch me some soup.', 'I give you one Rift. Maybe half.', 'They must be really short on people.', 'Shhh, the F-Rank is trying to look important.', 'I heard you cleared a Rift. Sure you did.', 'Half the A-Ranks are healers, and not one of them can fix your rank.'],
     high: ['Ascendant. It is an honor.', 'Make way! That is the Ascendant.', 'I can feel your power from over here.', 'They do not know who you are. I do.', 'Ignore the low ranks. They cannot sense it.', 'Good hunting, Ascendant.', 'Every B-Rank in here stood up straighter when you walked in.', 'Your number moved again. I felt it.', 'If you ever need a second, call me.', 'I once called you an F too. I am still sorry.'],
     late: ['You saved Harrowfield, and they still call you an F. Unbelievable.', 'The Ant of Death, and you just... walked up to him.', 'Vesper Kane bowed to you. I saw it. Nobody believes me.', 'Nobody gets left, Ascendant.'],
+    healer: ['Half of us A-Ranks are healers now, Ascendant. In a big battle, that is what wins.', 'Everybody wants to hit things. Somebody has to put them back together.', 'We practice five healers on one person. People laugh. Let them.', 'I gave up my sword for this. I have a feeling we will need it.', 'The strongest side does not win. The side that gets back up wins.', 'Eleven seconds. That is how long we have when somebody goes down.', 'You do not train this many healers for a small battle.', 'Fight as hard as you want, Ascendant. We will be behind you.'],
+    healed: ['Five healers, one Vesper Kane. We practiced that. Nobody laughs now.', 'Eleven seconds. We did it in nine.', 'They used to ask why half of us are healers. They stopped asking.', 'Somebody left us a cake. Tall, quiet, purple. We have no idea who.', 'We were ready for him. We were ready before anybody.'],
+    aHigh: ['Half the A-Ranks are healers now. I hold the front, and they hold me.', 'The healers say a big battle is coming. I stopped arguing with them.'],
+    bHigh: ['Half the A-Ranks picked healing. What do they know that we do not?', 'I am a B, and the A-Ranks keep asking if I want to learn healing.'],
     fix: ['That is the ASCENDANT, you turnip!', 'Do you have any idea who you are talking to?', 'Say that again. Slower. To the Ascendant.', 'Ten laps around the hall. Now. That was the Ascendant.', 'Please forgive them, Ascendant. They are new. And silly.', 'You would not last one second against them.']
   }, CROWD_RANK = { F: '#9aa0b4', D: '#86c98f', C: '#6fb7e8', B: '#b48cff', A: '#ffb454' }, crowdHigh = (p) => p.rank === 'B' || p.rank === 'A';
   function crowdPatch(sh) {
@@ -1965,8 +1972,11 @@
     for (const q of [[27.4, -2.4], [27.2, -0.4], [27.6, 1.6], [26.2, 0.8]]) add(0, q[1] === 0.8 ? 'fold' : 'stand', q[0], q[1], Math.PI / 2 + R(-0.2, 0.2), { ob: 0.42 }); add('staff', 'talk', 21.5, 1.5, Math.PI, { ob: 0.42 }); add('spear', 'lie', 27.5, 7.4, 0, { y: 0.98, lie: 1 }); add('bow', 'lie', 27.5, -10.4, 0, { y: 2.33, lie: 1 });
     for (const [x, z] of [[22.2, 17], [25.2, 19.6]]) for (const s of [-1, 1]) add(s > 0 ? 'dagger' : 'spear', 'train', x + s * 0.95, z, -s * Math.PI / 2, { kind: 1, ph: s > 0 ? 0 : 3.1, ob: 0.42, pri: 0.1 }); for (let i = 0; i < 4; i++) add(i % 2 ? 'dagger' : 'spear', 'train', 20 + i * 2.7, 26.4, Math.PI, { kind: 1, ob: 0.42 }); for (const z of [28.4, 31.4, 34.4]) add('bow', 'shoot', 19.8, z, Math.PI / 2, { ob: 0.42, pri: 0.1 }); add('spear', 'fold', 17.9, 14.2, 0.9, { ob: 0.42, pri: 0 });
     for (const s of [-1, 1]) for (let i = 0; i < 20; i++) if (Math.random() < 0.8) add(0, ['lean', 'lean', 'stand', 'fold'][i % 4], s * (HALL.P + 0.05 + (i % 4 > 1 ? R(0.4, 1.2) : 0)), -35 + i * 3.7 + R(-0.8, 0.8), -s * Math.PI / 2 + R(-0.25, 0.25), { y: 7.5, far: 1 }); // watching from the galleries
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566 + 0.3, x = -21.6 + Math.sin(a) * 1.9, z = 27 + Math.cos(a) * 1.9; add('heal', 'heal', x, z, a + Math.PI, { ob: 0.42, pri: 0, drill: 1 }); }
     const loop = (pts, n, sp, off, cls) => { const S = []; let len = 0; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); S.push([a, b, len, d]); len += d; }); for (let i = 0; i < n; i++) add(cls ? cls[i % cls.length] : 0, 'walk', 0, 0, 0, { w: 1, walk: { S, len, at: len * i / n + (i % 2) * off, sp, side: (i % 2 ? 0.55 : -0.55) * (off ? 0 : 1) } }); };
     loop([[16.9, 29.4], [16.9, -29.2], [-16.9, -29.2], [-16.9, 29.4]], 14, 1.75, 0, 0); loop([[-17.6, 30.4], [-17.6, -30.2], [17.6, -30.2], [17.6, 30.4]], 10, 1.5, 0, ['spear', 'spear', 'bow', 'dagger', 'staff']); loop([[7.3, 12.6], [7.3, 33.4], [-7.3, 33.4], [-7.3, 12.6]], 8, 1.6, 0, 0); loop([[-7.3, -13], [-7.3, -28.5], [7.3, -28.5], [7.3, -13]], 6, 1.6, 0, 0); loop([[2.2, 34], [2.2, 16], [-2.2, 16], [-2.2, 34]], 4, 1.9, 0, ['heal', 'heal', 'dagger', 'staff']);
+    // exactly half of the A-Ranks are healers
+    for (let g = 0; g < 200; g++) { const A = L.filter((p) => p.rank === 'A'), H = A.filter((p) => p.cls === 'heal').length, O = A.length - H; if (H === O) break; if (O > H + 1) { const c = A.find((p) => p.cls !== 'heal' && !p.far && ['talk', 'fold', 'stand', 'walk', 'sit'].includes(p.pose)); if (c) c.cls = 'heal'; else A.find((p) => p.cls !== 'heal').rank = 'B'; } else if (O > H) A.find((p) => p.cls !== 'heal').rank = 'B'; else { const c = L.find((p) => p.rank === 'B'); if (!c) break; c.rank = 'A'; } }
     return L;
   }
   function crowdBuild() {
@@ -1988,11 +1998,11 @@
   }
   const hqSay = document.createElement('div'); hqSay.id = 'hqSay'; document.body.appendChild(hqSay);
   { const st = document.createElement('style'); st.textContent = '#hqSay{position:fixed;left:0;top:0;z-index:5;max-width:250px;padding:7px 12px;border-radius:12px;background:rgba(16,11,38,.86);border:1px solid rgba(217,164,65,.6);color:#f4efff;font-size:14.5px;line-height:1.3;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}#hqSay.on{opacity:1}#hqSay.kind{border-color:#b48cff;background:rgba(38,20,76,.9)}'; document.head.appendChild(st); }
-  function crowdTalk(p, pool, key) { const S = CROWD, q = S.bag[key] && S.bag[key].length ? S.bag[key] : (S.bag[key] = pool.map((t, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map((t) => t[1])), t = pool[q.pop() % pool.length]; S.say = S.lastSay = p; S.sayT = 2.4 + t.length * 0.035; hqSay.innerHTML = '<b style="color:' + CROWD_RANK[p.rank] + '">' + p.rank + '-Rank</b> ' + t; hqSay.classList.toggle('kind', crowdHigh(p)); } // every line is heard once before any comes back
+  function crowdTalk(p, pool, key) { const S = CROWD, q = S.bag[key] && S.bag[key].length ? S.bag[key] : (S.bag[key] = pool.map((t, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map((t) => t[1])), t = pool[q.pop() % pool.length]; S.say = S.lastSay = p; S.sayT = 2.4 + t.length * 0.035; hqSay.innerHTML = '<b style="color:' + (p.cls === 'heal' ? '#7df0b0' : CROWD_RANK[p.rank]) + '">' + p.rank + '-Rank' + (p.cls === 'heal' ? ' healer' : '') + '</b> ' + t; hqSay.classList.toggle('kind', crowdHigh(p)); } // every line is heard once before any comes back
   function crowdSay(dt) { // someone nearby has something to say to you
     const S = CROWD; S.sayT -= dt; if (S.say) { cwP.set(S.say.x, S.say.y + (S.say.pose === 'sit' ? 2.05 : 2.45), S.say.z).project(camera); const ok = S.sayT > 0 && cwP.z < 1 && !paused && mode === 'hq' && Math.hypot(S.say.x - P.pos.x, S.say.z - P.pos.z) < 10; hqSay.classList.toggle('on', ok); if (!ok) { const was = S.say; S.say = null; S.sayT = 2.6; if (mode === 'hq' && !paused && !crowdHigh(was) && Math.random() < 0.5) { let b = null, bd = 9; for (const p of S.P) if (p.on && !p.far && !p.lie && crowdHigh(p)) { const d = Math.hypot(p.x - was.x, p.z - was.z); if (d < bd) { bd = d; b = p; } } if (b) crowdTalk(b, CROWD_LINES.fix, 'fix'); } } else hqSay.style.transform = 'translate(' + Math.round(Math.max(135, Math.min(window.innerWidth - 135, (cwP.x + 1) / 2 * window.innerWidth))) + 'px,' + Math.round(Math.max(150, (1 - cwP.y) / 2 * window.innerHeight)) + 'px) translate(-50%,-100%)'; return; }
     if (S.sayT > 0 || mode !== 'hq' || paused || hqNear) return; S.sayT = 0.5; let b = null, bd = 4.4; for (const p of S.P) { if (!p.on || p.far || p.lie || p.rank === 'F' || p === S.lastSay) continue; const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < bd) { bd = d; b = p; } } if (!b) return;
-    const hi = crowdHigh(b), late = hi && raidN() >= 4 && Math.random() < 0.5; crowdTalk(b, hi ? (late ? CROWD_LINES.late : CROWD_LINES.high) : CROWD_LINES.low, hi ? (late ? 'late' : 'high') : 'low');
+    const hi = crowdHigh(b), won = raidN() >= 4, k = !hi ? 'low' : b.cls === 'heal' ? (won && Math.random() < 0.7 ? 'healed' : won ? 'high' : 'healer') : won && Math.random() < 0.5 ? 'late' : !won && Math.random() < 0.3 ? (b.rank === 'A' ? 'aHigh' : 'bHigh') : 'high'; crowdTalk(b, CROWD_LINES[k], k);
   }
   // ---------- Headquarters look ----------
   const hqFx = { flames: [], portal: null };
@@ -2837,7 +2847,10 @@
       ['nar', 'The last line goes clean through the rock. He got his step.']]],
     p14: ['The Long Ward', [
       ['wren', 'There were five of them. Vesk the handler, Ignar the smith, Selhune the tide-caller, Morrow the healer, and Aurel. They grew up on one street.'],
-      ['wren', 'The archive has a drawing. They look about our age. They look happy, and it is awful.']]],
+      ['wren', 'The archive has a drawing. They look about our age. They look happy, and it is awful.'],
+      ['marr', 'A healer. Funny. Half of my A-Ranks have asked to become one this year. Half. They hand in their swords and pick up bandages.'],
+      ['you', 'Why?'], ['marr', 'They say a big battle is not won by whoever is strongest. It is won by whoever gets back up. I told them we do not have big battles.'],
+      ['wren', 'And what did they say?'], ['marr', '"Not yet."']]],
     b15: ['The Last Infirmary', [
       ['morrow', 'Next, please. Oh. You are still warm. That is unusual here.'],
       ['morrow', 'I promised him nobody would die while he was gone. I have kept my promise. I have kept it so long that they beg me to break it.'],
@@ -2894,6 +2907,7 @@
       ['nar', 'The door holds. You are strong, and you are not alone, and most nights you do not dream at all.'],
       ['nar', 'And far below the throne, very gently, somebody turns down a lamp.']]]
   };
+  Object.assign(CAST, { lin: ['Linnet, A-Rank healer', '#7df0b0', 'lin'] });
   const LORE = [
     [1, 'The Sundering', 'The morning the sky tore open over Aurel. Officially the first Rift in history. The bells of the city are still rung at that hour.'],
     [1, 'Vanguards', 'One person in every thousand carries mana. Their rank is read from a stone: F, D, C, B, A or X. It is read once, because it never changes.'],
@@ -2907,6 +2921,7 @@
     [12, 'Aurel', 'A lamplighter\'s son. Good at listening. Everyone who met him says the same thing: he never once said no.'],
     [13, 'Selhune, the Pale Coil', 'She could hold back a tide with one raised hand. She raised it the night he left, and never put it down.'],
     [14, 'The polite dead', 'They do not hate the living. They were promised that nobody would die, and they have been waiting for someone to be brave enough to say it is over.'],
+    [14, 'The healing half', 'Half of all A-Ranks are healers, and it was their own idea. They believe it is the best way to win a very large battle. There has not been a very large battle in two hundred years. They practice every single day.'],
     [16, 'Morrow, the Last Healer', 'Kept the longest promise in the history of medicine. The bandage on the fourth chair is hers. It is clean.'],
     [17, 'Cassian Vale', 'A-Rank at nine, F-Rank at twenty-eight. Practices four hundred throws a day. Reports that throw three hundred and ninety was slightly better than yesterday.'],
     [18, 'Ascendants', 'A piece of the crown that remembers being whole. It takes in what the others let go of. There has only ever been one at a time.'],
@@ -2939,7 +2954,7 @@
     if (id === 'wren') return S(body('#2f5148') + face('#e3b58f') + '<path d="M35 74c-6-34 6-50 26-50 21 0 31 18 24 50-4-12-4-22-12-28-12 4-26 2-30 0-6 8-6 18-8 28z" fill="#7a3f22"/><circle cx="50.500" cy="59" r="8" fill="none" stroke="#ffe9b0" stroke-width="2"/><circle cx="69.500" cy="59" r="8" fill="none" stroke="#ffe9b0" stroke-width="2"/><path d="M58 59h4" stroke="#ffe9b0" stroke-width="2"/>' + eyes(59) + mouth);
     if (id === 'pell') return S(body('#1c7a45') + face('#d9a27a') + '<path d="M28 46l34-42 30 44c-18-9-44-10-64-2z" fill="#14532d"/><path d="M27 47c20-9 46-8 66 1l-2 6c-20-8-42-9-62-1z" fill="#d9a441"/><path d="M42 72c4 18 32 18 36 0-8 6-28 6-36 0z" fill="#e8e0cf"/>' + eyes(60));
     if (id === 'cass') return S(body('#7a2f24') + '<path d="M24 112l22-14 14 16 14-16 22 14-10 12H34z" fill="#c3cbe0"/>' + face('#e6c0a0') + '<path d="M36 58c-4-26 10-36 26-35 16 0 26 12 21 36-3-9-6-14-10-18-6 5-18 4-24-1-7 4-10 10-13 18z" fill="#e0b84f"/>' + eyes(58) + '<path d="M54 77q7 1 12-3" stroke="#5a2f35" stroke-width="2" fill="none" stroke-linecap="round"/>');
-    const rec = { tam: ['#e2b18c', '#3b2417', '#33487c'], odo: ['#6b442e', '#17110f', '#2f5148'], rill: ['#f0c9a6', '#b5452a', '#4a3f22'], bex: ['#c98d66', '#5b3fa0', '#5a2f24'], dor: ['#c48a62', '#2a1a12', '#6b4a2a'], sela: ['#8a5a3c', '#d8d0c4', '#5a4a22'], imre: ['#f0d0b4', '#c98a3a', '#2f5a48'] }[id]; if (rec) return S(body(rec[2]) + '<path d="M30 104c6-10 16-14 30-14s24 4 30 14l-12 12H42z" fill="#1b2140"/>' + face(rec[0]) + '<path d="M37 60c-4-24 8-36 23-36s27 12 23 36c-3-10-7-15-12-18-8 4-16 4-23 0-5 4-8 9-11 18z" fill="' + rec[1] + '"/>' + (id === 'rill' ? '<path d="M80 44c14 8 14 32 6 46" stroke="' + rec[1] + '" stroke-width="8" fill="none" stroke-linecap="round"/>' : id === 'odo' ? '<path d="M34 38h52l-6-14H40z" fill="#86efac" opacity=".85"/>' : '') + eyes(59) + mouth);
+    const rec = { lin: ['#c98d66', '#e8e2d0', '#e6f2ea'], tam: ['#e2b18c', '#3b2417', '#33487c'], odo: ['#6b442e', '#17110f', '#2f5148'], rill: ['#f0c9a6', '#b5452a', '#4a3f22'], bex: ['#c98d66', '#5b3fa0', '#5a2f24'], dor: ['#c48a62', '#2a1a12', '#6b4a2a'], sela: ['#8a5a3c', '#d8d0c4', '#5a4a22'], imre: ['#f0d0b4', '#c98a3a', '#2f5a48'] }[id]; if (rec) return S(body(rec[2]) + '<path d="M30 104c6-10 16-14 30-14s24 4 30 14l-12 12H42z" fill="#1b2140"/>' + face(rec[0]) + '<path d="M37 60c-4-24 8-36 23-36s27 12 23 36c-3-10-7-15-12-18-8 4-16 4-23 0-5 4-8 9-11 18z" fill="' + rec[1] + '"/>' + (id === 'rill' ? '<path d="M80 44c14 8 14 32 6 46" stroke="' + rec[1] + '" stroke-width="8" fill="none" stroke-linecap="round"/>' : id === 'odo' ? '<path d="M34 38h52l-6-14H40z" fill="#86efac" opacity=".85"/>' : '') + eyes(59) + mouth);
     if (id === 'knight') return S(body('#0d0b12') + '<path d="M22 108l24-12 14 10 14-10 24 12-8 14H30z" fill="#17131c"/><path d="M40 34l20-8 20 8 4 50-24 16-24-16z" fill="#0f0c14" stroke="#2c2430" stroke-width="1.5"/><path d="M59 40h3v44h-3zM46 58h28v3.500H46z" fill="' + c + '"/>' + [[22, 84], [30, 78], [90, 78], [98, 84]].map((q) => '<path d="M' + q[0] + ' ' + q[1] + 'h5v20h-5z" fill="#d9ccb2"/><path d="M' + (q[0] + 2.5) + ' ' + (q[1] - 11) + 'q5 8 0 11q-5-3 0-11z" fill="' + c + '"/>').join(''));
     if (id === 'ixar') return S(body('#0c1a15') + '<path d="M44 40C30 26 26 14 18 4c14 6 26 14 34 30zM76 40C90 26 94 14 102 4 88 10 76 18 68 34zM52 32c-4-10-3-18-2-26 5 7 8 15 8 24zM68 32c4-10 3-18 2-26-5 7-8 15-8 24z" fill="#8a6226"/><path d="M36 50c4-16 14-22 24-22s20 6 24 22c0 20-12 44-24 54C48 94 36 70 36 50z" fill="#173229"/><path d="M52 78l8 26 8-26-8 8z" fill="#0c1a15"/><path d="M40 50q14 2 16 16-14 2-16-16zM80 50q-14 2-16 16 14 2 16-16z" fill="' + c + '"/><path d="M50 88q-8 10 4 18M70 88q8 10-4 18" stroke="#8a6226" stroke-width="4" fill="none"/><path d="M60 34v14" stroke="' + c + '" stroke-width="2"/>');
     if (id === 'ghost') return S('<g opacity=".78">' + body('#6f8fc4') + '<path d="M39 60c0-18 9-28 21-28s21 10 21 28c0 17-10 34-21 38S39 77 39 60z" fill="#cfe2ff"/><path d="M44 74c4 22 10 34 16 38 6-4 12-16 16-38-8 8-24 8-32 0z" fill="#9fbdf0"/><path d="M38 62c-6-22 8-36 22-36s28 14 22 36c-3-12-8-18-22-18s-19 6-22 18z" fill="#9fbdf0"/>' + eyes(60, '#ffffff') + '<path d="M38 44q22-9 44 0" stroke="#ffffff" stroke-width="1.500" fill="none" opacity=".7"/></g>');
@@ -2989,6 +3004,24 @@
     $('objective').innerHTML = rescueOpen() && save.rift === RESCUE_AT ? '<b>Chapter 5: ' + CHAPTERS[4].name + '</b><br>Join the recruits in the D-Rank Rift' : done ? '<b>The Lamplighter: complete</b><br>' + (RAIDS[raidN()] && RAIDS[raidN()].final ? 'Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : 'Endless Rift ' + (save.rift - STORY2_END)) : '<b>Chapter ' + (c + 1) + ': ' + CHAPTERS[c].name + '</b><br>Clear Rift ' + save.rift + ', ' + riftName(save.rift) + (save.rift > STORY_END && RAIDS[raidN()] && RAIDS[raidN()].final && save.lv < RAIDS[raidN()].need ? '<br>Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : '');
   }
   // Commander Marr: a reminder of where the story stands
+  function watchDrill() { // before the last battle, on the day of it, and after it
+    const won = raidN() >= 4, day = !won && raidOpen() && raidOpen().final; SCENES.five = ['Five on One', won ? [
+      ['nar', 'The straw dummy has a small paper hat on. Somebody has written VESPER on it.'],
+      ['lin', 'Nine seconds, on the real one. We never got under eleven with the straw.'],
+      ['you', 'You knew. All that time, you knew.'],
+      ['lin', 'We did not know. We only thought that one day the strongest person we have would be lying on the ground, and that somebody had better be ready for it.'],
+      ['lin', 'He sent us a cake, by the way. He thinks we do not know it was him.']] : day ? [
+      ['nar', 'The dummy is alone. Five A-Rank healers are packing bandages, very quickly, and nobody is talking.'],
+      ['lin', 'We are coming with you, Ascendant. All of us.'],
+      ['lin', 'Whoever goes down out there, you do not stop and look. You keep fighting. That person is ours.']] : [
+      ['nar', 'Five A-Rank healers stand around a straw dummy. Green light goes up from all of them at once. The dummy does nothing, because it is a dummy.'],
+      ['lin', 'Eleven seconds! Better. Again!'],
+      ['you', 'Why would anybody ever need five healers at the same time?'],
+      ['lin', 'Nobody would. That is what everyone tells us. But half of us A-Ranks have put our weapons down to learn this. We think it is the best way to win a truly big battle.'],
+      ['you', 'There has never been a battle that big.'], ['lin', 'No. There has not.'],
+      ['nar', 'She looks at the great doors for a little too long.'],
+      ['lin', 'Again! Somebody very strong is on the ground, and we have eleven seconds!']]]; openScene('five', () => {});
+  }
   function talkMarr() {
     const k = pendingScene(); if (k) { openScene(k); return; }
     const c = chapterOf(save.rift), b = BOSSES[save.rift];
@@ -3551,6 +3584,7 @@
       ['marr', 'They are alive. He put all four of them down in under a minute. Then he said thank you.'],
       ['nar', 'Nobody sees the door open. Vesper Kane is simply standing next to you.'],
       ['vesp', 'I was not with them. I should have been. I am coming with you.'],
+      ['marr', 'The healers are coming too. Half of my A-Ranks. They have had their bags packed since spring. I should have asked them why.'],
       ['cass', 'The people who ran are calling it the Ant of Death. Get your coat, prodigy. We are all coming.']]],
     q4a: ['Harrowfield', [
       ['nar', 'You learned to walk on this street. The roof of the bakery is on fire. The old well is full of ants, and they are still climbing out.'],
@@ -3577,6 +3611,7 @@
       ['nar', 'The Ant of Death falls in the middle of your street, and does not get up again. All around the town, the fires begin to go out.'],
       ['nar', 'One cellar door opens. Then another. Everybody you grew up with comes out, blinking, into the smoke.'],
       ['imre', 'Five A-Rank healers! All five of them at once, for the whole fight! I have never seen anybody hurt that badly wake up again.'],
+      ['lin', 'We practiced it four hundred times. Everybody laughed at us.'],
       ['nar', 'In the middle of the green light, somebody is sitting up. Vesper looks at both hands. Then both feet. He counts them twice.'],
       ['vesp', 'I told you I was going to hold back.'], ['you', 'You said you were NOT going to hold back.'], ['vesp', '...Do not tell Kestrel.'],
       ['kes', 'I can hear you. None of the five of us could even scratch him. I am very glad that somebody climbed.'],
@@ -3754,7 +3789,7 @@
     [10.6, (S) => { S.beat = 0.01; S.a.g.rotation.y = 0; sub(); }],
     [12.9, (S) => { S.beat = 0; S.fly = 0.01; S.a.hp = 1; S.e.k.hit = 0.18; S.e.state = 'windup'; const p = S.a.g.position; S.x0 = p.x; S.z0 = p.z; shake = 1.3; addRing(p.x, p.z, 7, 0xffb020, 0.5, true); burst(p.x, 1.3, p.z, 0xffe08a, 50, 13, 0.7); }],
     [13.75, (S) => { S.fly = 0; S.e.state = 'chase'; const g = S.a.g; g.position.set(0, 0.25, 28.4); g.rotation.set(-1.45, 0, 0); shake = 1.4; burst(0, 0.6, 28, 0xb9a58a, 60, 9, 1.1); burst(0, 0.6, 28, 0x6b5c4c, 40, 6, 1.4); addRing(0, 28, 6, 0xd8c8a8, 0.6, true); sub('', 'Vesper Kane does not get up.'); }],
-    [15.3, (S) => { showHealers(S); sub('Imre', '"HEALERS! Every A-Rank we have! All five, NOW!"', '#86efac'); }],
+    [15.3, (S) => { showHealers(S); sub('Imre', '"HEALERS! All five of you, just like you practiced! NOW!"', '#86efac'); }],
     [18.0, (S) => { S.walk = 1; sub('Vesper', '"...Your turn."', '#cf9bff'); }],
     [19.9, (S) => sub('The Ant of Death', '"That was the fast one? Then what are you?"', '#ffc04a')],
     [22.0, (S) => endShow()]
@@ -6295,6 +6330,7 @@
     else if (hqNear.id === 'market') openShop('market');
     else if (hqNear.id === 'map' || hqNear.id === 'gate' || hqNear.id === 'board') openMap();
     else if (hqNear.id === 'marr') talkMarr();
+    else if (hqNear.id === 'five') watchDrill();
     else if (hqNear.id === 'wren') openJournal();
     else if (hqNear.id.indexOf('recX') === 0) talkX(XR.find((q) => q.id === hqNear.id));
     else if (hqNear.id.indexOf('rec') === 0) openScene(hqNear.id, () => {});
@@ -7826,7 +7862,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
