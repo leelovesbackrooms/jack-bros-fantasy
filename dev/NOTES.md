@@ -37,6 +37,8 @@ Read all of this before changing the game. Players don't need this folder; it on
 
 **Ant of Death** (level 80): outer shell, evasion mode, deflect timing. Vesper joins, loses, and five A-Rank healers save him.
 
+**Ascendant Stars:** ten fall when an Ascendant dies, there are always fifty in the world (a used one wakes up somewhere else), and the strongest things are made with them. Five Ascendants have died; Nell, the first, only stopped.
+
 **X-Rank gear** comes only from the Armory: 5000 gold + 1 Ascendant Star + 3 A-Rank items. X-Rank weapon missions are very hard on purpose.
 
 **Codes** in the stats screen exist and must keep working, also after a rebirth. Don't list them in public text.
@@ -54,6 +56,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v61: the story of the Ascendant Stars (scene 'Fifty Stars', three lore pages); calmer look for the 75 slashes.
 - v60: Vesper's Step does 75 slashes instead of 30.
 - v59: three all-new X-Rank trinkets replaced the old three (their ideas were asked to go): Wyrm Egg (a dragon that grows), Mirror of Two Selves (copies of you), Pocket Rift (black hole). Old ones in a save turn into new ones. Vesper's Step is much stronger.
 - v58: better X-Rank trinkets (Storm Idol thunderstorms, Crown Shards guard that stops a hit, Hourglass that slows time). X-Ranks now also scale with your trinket.

@@ -863,8 +863,8 @@
   }
   const FEET5 = 1.52; // 5 feet, measured to the edge of whatever you hit
   function stepCut(i) { // one of the 75
-    if (!run || run.over) return; const p = P.pos, a = i * 2.4 + R(-0.4, 0.4), c = i % 3 ? 0xc07aff : 0xffffff; XG.cuts++; if (i === 0) addRing(p.x, p.z, FEET5 + 0.5, 0xc07aff, 1.15, false);
-    if (gfx.fx > 1 || (gfx.fx && i % 2)) { const l = 3.9 + R(-0.5, 0.6), o = R(-0.75, 0.75); streakFx(p.x - Math.sin(a) * l / 2 + Math.cos(a) * o, p.z - Math.cos(a) * l / 2 - Math.sin(a) * o, a, l, 0.95, c, 0.26, R(0.5, 1.9)); if (i % 3 === 0) arcFx(FEET5 + 0.7, R(-0.5, 0.5), i % 2 ? 1 : -1, { life: 0.22, y: R(0.7, 1.7), face: a, x: p.x, z: p.z, color: 0xc07aff }); } else if (!gfx.fx && i % 10 === 0) addRing(p.x, p.z, FEET5 + 0.4, 0xc07aff, 0.12, true);
+    if (!run || run.over) return; const p = P.pos, a = i * 2.4 + R(-0.4, 0.4), c = i % 8 ? (i % 2 ? 0x8a3ae0 : 0xa04aff) : 0xe8d0ff; XG.cuts++; if (i === 0) addRing(p.x, p.z, FEET5 + 0.5, 0xc07aff, 1.15, false);
+    if (gfx.fx > 1 || (gfx.fx && i % 2)) { const l = 3.9 + R(-0.5, 0.6), o = R(-0.75, 0.75); streakFx(p.x - Math.sin(a) * l / 2 + Math.cos(a) * o, p.z - Math.cos(a) * l / 2 - Math.sin(a) * o, a, l, i % 8 ? 0.42 : 0.6, c, 0.2, R(0.5, 1.9)); if (i % 6 === 0) arcFx(FEET5 + 0.7, R(-0.5, 0.5), i % 2 ? 1 : -1, { life: 0.22, y: R(0.7, 1.7), face: a, x: p.x, z: p.z, color: 0xc07aff }); } else if (!gfx.fx && i % 10 === 0) addRing(p.x, p.z, FEET5 + 0.4, 0xc07aff, 0.12, true);
     if (i % 12 === 0) shake = Math.max(shake, 0.12); const L = xNear(p.x, p.z, FEET5); if (!L.length) return; let n = L[0], b = 99; for (const e of L) { const d = Math.hypot(e.g.position.x - p.x, e.g.position.z - p.z); if (d < b) { b = d; n = e; } } for (const e of L.slice(0, 10)) { XG.quiet = e !== n || i % 2 > 0; XG.many = true; xHit(e, 0.052); if (e.hp > 0 && !e.boss) stunE(e, 0.35); } XG.quiet = XG.many = false;
   }
   function gearUlt() {
@@ -947,7 +947,7 @@
   }
   function renderArmory(list) {
     const L = xSpare(), st = matN('star'), okG = save.gold >= XCOST.gold, okS = st >= XCOST.star, okI = save.dev || L.length >= XCOST.items, top = document.createElement('div'); top.className = 'armTop';
-    top.innerHTML = '<p class="desc">X-Rank gear is made here and nowhere else. Every piece has a power that helps you in a fight. You can wear one armor, one trinket and one pair of boots.</p><div class="recipe"><span class="mat' + (okG ? '' : ' lack') + '" style="--m:#fbbf24">Gold ' + (save.dev ? '\u221e' : save.gold) + '/' + XCOST.gold + '</span><span class="mat' + (okS ? '' : ' lack') + '" style="--m:#fde68a">Ascendant Star ' + (save.dev ? '\u221e' : st) + '/' + XCOST.star + '</span><span class="mat' + (okI ? '' : ' lack') + '" style="--m:#ffb454">A-Rank items ' + (save.dev ? '\u221e' : L.length) + '/' + XCOST.items + '</span></div><p class="desc" id="armMsg" aria-live="polite">' + (okG && okS && okI ? (save.dev ? 'The developer code pays for everything.' : 'The next piece will use up: ' + L.slice(0, 3).map((q) => q.name + (save.equip[q.slot] === q.id ? ' (you are wearing it)' : '')).join(', ') + '.') : 'Every piece costs all three. A-Rank items come from Rifts 13 and up. Stars come from the Material Market, raids, and sometimes from late guardians.') + '</p>'; list.appendChild(top);
+    top.innerHTML = '<p class="desc">X-Rank gear is made here and nowhere else. Every piece has a power that helps you in a fight. You can wear one armor, one trinket and one pair of boots.</p><p class="desc">Each one is built around an Ascendant Star. Ten fall when an Ascendant dies, and there are only fifty in the world.</p><div class="recipe"><span class="mat' + (okG ? '' : ' lack') + '" style="--m:#fbbf24">Gold ' + (save.dev ? '\u221e' : save.gold) + '/' + XCOST.gold + '</span><span class="mat' + (okS ? '' : ' lack') + '" style="--m:#fde68a">Ascendant Star ' + (save.dev ? '\u221e' : st) + '/' + XCOST.star + '</span><span class="mat' + (okI ? '' : ' lack') + '" style="--m:#ffb454">A-Rank items ' + (save.dev ? '\u221e' : L.length) + '/' + XCOST.items + '</span></div><p class="desc" id="armMsg" aria-live="polite">' + (okG && okS && okI ? (save.dev ? 'The developer code pays for everything.' : 'The next piece will use up: ' + L.slice(0, 3).map((q) => q.name + (save.equip[q.slot] === q.id ? ' (you are wearing it)' : '')).join(', ') + '.') : 'Every piece costs all three. A-Rank items come from Rifts 13 and up. Stars come from the Material Market, raids, and sometimes from late guardians.') + '</p>'; list.appendChild(top);
     for (const s of SLOTS) { const h = document.createElement('div'); h.className = 'shopHead'; h.textContent = { armor: 'Armor', trinket: 'Trinkets', boots: 'Boots' }[s]; list.appendChild(h);
       for (const k of Object.keys(XGEAR)) { const X = XGEAR[k]; if (X.slot !== s) continue; const own = save.items.find((q) => q.x === k), eq = own && save.equip[s] === own.id, row = document.createElement('div'), info = document.createElement('div'), b = document.createElement('button'); row.className = 'item'; row.dataset.x = k; info.innerHTML = '<div class="name" style="color:' + hex2css(X.col) + '">[X] ' + X.name + '</div><div class="meta">' + itemText({ slot: s, rank: 5 }).replace(/^\w+: /, '') + '</div><div class="desc"><b>' + X.pw + ':</b> ' + X.t + '</div>'; b.textContent = eq ? 'Wearing it' : own ? 'Equip' : 'Forge'; b.disabled = !!eq || (!own && !(okG && okS && okI)); b.addEventListener('click', () => { if (own) { save.equip[s] = own.id; persist(); renderShop(); } else forgeX(k); }); row.appendChild(info); row.appendChild(b); list.appendChild(row); } }
   }
@@ -3063,6 +3063,7 @@
     if (save.rescue && save.rescue.done && !seen('r1')) return 'r1';
     const rq = raidOpen(); castRaid();
     for (let i = 1; i < save.rift && i <= STORY_END; i++) { if (i < STORY_END && !seen('p' + i)) return 'p' + i; if (i === RESCUE_AT - 1 && !seen('r0')) return 'r0'; if (i % 4 === 0 && i < STORY_END && !seen('c' + (i / 4 + 1))) return 'c' + (i / 4 + 1); }
+    if (save.rift >= 13 && matN('star') > 0 && !seen('stars')) return 'stars';
     castX(); { const k = xPending(); if (k) return k; }
     if (rq && !rq.final && !seen(rq.k)) return rq.k;
     if (save.rift > STORY_END && !save.story.end) return 'end';
@@ -3163,7 +3164,7 @@
     for (const l of open) { const d = document.createElement('details'); d.className = 'lore'; const s = document.createElement('summary'); s.textContent = l[1]; const p = document.createElement('p'); p.textContent = l[2]; d.appendChild(s); d.appendChild(p); box.appendChild(d); }
     if (open.length < LORE.length) { const p = document.createElement('p'); p.className = 'desc'; p.textContent = 'Clear more Rifts to find the rest.'; box.appendChild(p); }
     head('Story so far (choose a scene to read it again)');
-    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('e_break', 'e_wear', 'x0'); for (const q of XR) order.push('x_' + q.k, 'xw_' + q.k); order.push('xsix', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
+    const order = ['intro']; for (let i = 1; i <= STORY_END; i++) { if (BOSSES[i] && SCENES['b' + i]) order.push('b' + i); if (SCENES['p' + i]) order.push('p' + i); for (const q of RAIDS) if (q.at - 1 === i && !q.final) order.push(q.k, q.k + 'a', q.k + 'b', q.k + 'k', q.k + 'r', q.k + 'c'); if (i === RESCUE_AT - 1) order.push('r0', 'rMeet', 'rTurn', 'rExit', 'r1'); if (i % 4 === 0 && i < STORY_END) order.push('c' + (i / 4 + 1)); } order.push('stars', 'e_break', 'e_wear', 'x0'); for (const q of XR) order.push('x_' + q.k, 'xw_' + q.k); order.push('xsix', 'd6'); for (let i = STORY_END + 1; i < STORY2_END; i++) { if (BOSSES[i]) order.push('b' + i); order.push('p' + i); if (i === 24) order.push('d7'); } order.push('b28', 'e_home', 'e_lamp', 'q4', 'q4a', 'q4b', 'q4k', 'q4r', 'q4c', 'fin');
     const w = document.createElement('div'); w.className = 'scRow'; for (const k of order) if (seen(k) && SCENES[k]) { const b = document.createElement('button'); b.className = 'ghost'; b.textContent = SCENES[k][0]; b.addEventListener('click', () => { closeJournal(); openScene(k, () => { openJournal(); }); }); w.appendChild(b); } box.appendChild(w);
     $('journal').classList.remove('hidden');
   }
@@ -3384,6 +3385,18 @@
   const raidBlocks = (lv) => { const r = raidOpen(); return !!r && !r.final && lv === r.at && save.rift === r.at; };
   const KNIGHTS = { corvane: 1, ysolt: 1, ixar: 1 };
   Object.assign(CAST, { dor: ['Dorrin', '#f0a45a', 'dor'], sela: ['Sela', '#ffd76a', 'sela'], imre: ['Imre', '#86efac', 'imre'], corv: ['Corvane, the Waiting Knight', '#ff5a5a', 'knight'], ysolt: ['Ysolt, the Oathbreaker', '#ffb066', 'knight'], ghost: ['The Man in the Chair', '#cfe2ff', 'ghost'] });
+  SCENES.stars = ['Fifty Stars', [
+      ['nar', 'The star in your bag is warm. It has been getting warmer the closer you walk to the archive.'],
+      ['wren', 'Put that on the table. Gently. Do you know what it is?'],
+      ['you', 'Something very hot that people pay a lot of gold for.'],
+      ['wren', 'It is an Ascendant Star. When an Ascendant dies, ten of them fall from the place where they stood. There are fifty in the whole world.'],
+      ['you', 'Ten each. So that is five Ascendants.'],
+      ['wren', 'Five. I know all of their names. Almost nobody else does.'],
+      ['marr', 'The strongest things ever made had one of these inside them. Every one. Our Armory cannot make X-Rank gear with anything less.'],
+      ['you', 'And when I use it, is it gone? Is that part of them gone?'],
+      ['wren', 'No. It goes dark, and it wakes up somewhere else. I count them every winter, and it is always fifty. I think they like being useful.'],
+      ['nar', 'She closes the book, but not before you see the page: five names, and an empty line under them.'],
+      ['wren', 'That line stays empty. Do you hear me? I am not learning to count to sixty.']]];
   const RAID_SCENES = {
     q1: ['A Raid Order', [
       ['marr', 'Most Rifts are a job for one Vanguard. This one is not. The bell tower of the choir school sank overnight, and we can hear it singing.'],
@@ -4051,6 +4064,9 @@
   }
   function showNell() { showNotice(nellHome() ? 'Six Chairs' : 'The Long Street', 'You finished Chapter 7. Reward: ' + (nellHome() ? '+10% XP forever, and Nell has moved into headquarters.' : '+10% gold from monsters forever.') + (raidN() < 3 ? ' You still have raids to finish, and then one last battle at level 80.' : raidN() < 4 ? ' One battle is left. It opens at level 80.' : ' Go back to headquarters. Somebody has set a table.')); addNell(); updateObjective(); }
   function finGift() { save.gold += 10000; if (!save.mats) save.mats = {}; save.mats.star = (save.mats.star || 0) + 2; persist(); showNotice('The End', 'You finished the whole story. Hettie sent you home with 10,000 gold and 2 Ascendant Stars, wrapped in a tea towel.'); updateObjective(); }
+  LORE.push([13, 'Ascendant Stars', 'When an Ascendant dies, ten stars fall from the place where they stood. There are fifty in the whole world, so it has happened five times. Nothing else is strong enough to make the strongest things there are.'],
+    [14, 'Always fifty', 'A star that is used up in a forge goes dark, and the same night it wakes up somewhere else: in a Rift, under a field, once in a bucket. Archivist Wren counts them every winter. It is always fifty.'],
+    [19, 'The line under the total', 'Under the number fifty, the archive has one empty line. Wren drew it the day the reader stone climbed. She says it is there to stay empty, and that she will see to it.']);
   LORE.push([6, 'The five X-Ranks', 'Kestrel Dray, Bram Holloway, Vesper Kane, Juno Ashgrove and Orrin Thale. Only an X-Rank may wear a gold cape. There are five, and the tailor has been told to keep some cloth back, just in case.'],
     [22, 'Lamplighters', 'They walked the city at dusk with a ladder and a flame. A good one could do four hundred lamps and still be home for supper.'],
     [23, 'Wicklings', 'What is left of a small flame when nobody comes back to look after it. They only bite because they are cold.'],
