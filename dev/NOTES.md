@@ -56,6 +56,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - Nothing has been tested on a real phone or a real graphics card, only on a computer without one. Say so honestly.
 
 ## Update log (newest first)
+- v62 (from playtesting): scenery between you and the camera steps aside, the black hole no longer whites out the screen, the Great Hammer has a glowing rim instead of a flat orange plate, event cards no longer cover the health bar.
 - v61: the story of the Ascendant Stars (scene 'Fifty Stars', three lore pages); calmer look for the 75 slashes.
 - v60: Vesper's Step does 75 slashes instead of 30.
 - v59: three all-new X-Rank trinkets replaced the old three (their ideas were asked to go): Wyrm Egg (a dragon that grows), Mirror of Two Selves (copies of you), Pocket Rift (black hole). Old ones in a save turn into new ones. Vesper's Step is much stronger.
