@@ -420,7 +420,7 @@
   <div class="panel">
     <h2>Rebirth</h2>
     <p id="rbNow" style="line-height:1.6"></p>
-    <ul><li><b>You lose:</b> levels, stat points, gold, weapons, gear, materials and story progress.</li><li><b>You keep:</b> your rebirth bonus, graphics settings, and your Gravecall army (it answers again once you beat Corvane).</li><li>You choose a new starting weapon, so you can try another class.</li></ul>
+    <ul><li><b>You lose:</b> levels, stat points, gold, weapons, gear, materials and story progress.</li><li><b>You keep:</b> your rebirth bonus, graphics settings, and your Gravecall army (it answers again once you beat Corvane). Codes can be used again.</li><li>You choose a new starting weapon, so you can try another class.</li></ul>
     <div><button id="rbYes">Be reborn</button><button id="rbNo" class="ghost">Not yet</button></div>
   </div>
 </div>
@@ -550,8 +550,8 @@
   const RANK_MULT = [1, 1.4, 2, 2.9, 4.2, 6.5];
   function weaponRank(id) { return weaponLv(id) - 1; }
   // tuned so every weapon clears the same Rift in a similar time and shape
-  const BAL = { dagger: 0.98, claws: 0.705, katana: 1.47, scythe: 1.42, staff: 0.83, frost: 1.81, storm: 1.38, void: 1.96, spear: 1.2, hammer: 1.14, greatsword: 1.36, gauntlets: 1.25, bow: 0.98, crossbow: 1.18, longbow: 0.78, chakram: 1.03 };
-  const GUARD = { dagger: 0.38, claws: 0.8, katana: 0.47, scythe: 0.55, storm: 0.7, void: 0.52, frost: 0.68, spear: 1.25, hammer: 1, greatsword: 0.86, gauntlets: 1.05, bow: 0.7, crossbow: 0.7, longbow: 0.7, chakram: 0.68 }; // share of damage taken
+  const BAL = { dagger: 1.11, claws: 0.79, katana: 1.4, scythe: 1.44, staff: 0.87, frost: 1.7, storm: 1.25, void: 1.86, spear: 1.44, hammer: 1.24, greatsword: 1.25, gauntlets: 1.16, bow: 1.05, crossbow: 1.47, longbow: 0.73, chakram: 1.08 };
+  const GUARD = { dagger: 0.27, claws: 0.8, katana: 0.33, scythe: 0.47, storm: 0.66, void: 0.5, frost: 0.58, spear: 1.15, hammer: 1, greatsword: 0.9, gauntlets: 1.05, bow: 0.68, crossbow: 0.6, longbow: 0.74, chakram: 0.64 }; // share of damage taken
   function weaponDmg(id) { return BAL[id] * stats().atk * (1 + 0.03 * save.st[PRIMARY[WEAPONS[id].base]]) * WEAPONS[id].mult * RANK_MULT[weaponRank(id)]; }
   function curName() { const id = save.equipped || 'dagger'; return WEAPONS[id].names[weaponRank(id)]; }
 
@@ -571,12 +571,12 @@
   const PRIMARY = { dagger: 'str', spear: 'str', staff: 'mag', bow: 'per' };
   const agiSpeed = () => 1 + Math.min(0.5, 0.01 * save.st.agi);
   const agiAttack = () => 1 + Math.min(0.75, 0.015 * save.st.agi);
-  const critChance = () => Math.min(0.7, 0.05 + 0.008 * save.st.per);
-  const critMult = () => 1.7 + 0.01 * save.st.per;
+  const critChance = () => Math.min(0.7, 0.05 + 0.008 * save.st.per + (save.equipped && clsKey() === 'dagger' ? Math.min(0.25, 0.0015 * save.st.str) : 0));
+  const critMult = () => 1.7 + Math.min(1.1, 0.006 * save.st.per); // grows slower than it used to, so archers do not run away from everyone at high levels
   const toughness = () => Math.min(0.4, 0.005 * save.st.vit);
   const pc = (v) => (Math.round(v * 10) / 10) + '%';
   const STATS = {
-    str: ['Strength', 'Damage with Assassin and Tank weapons', () => '+' + pc(save.st.str * 3) + ' damage'],
+    str: ['Strength', 'Damage with Assassin and Tank weapons, and critical hits for Assassins', () => '+' + pc(save.st.str * 3) + ' damage'],
     agi: ['Agility', 'Move speed, attack speed and faster dodges', () => '+' + pc((agiSpeed() - 1) * 100) + ' speed, +' + pc((agiAttack() - 1) * 100) + ' attack speed'],
     vit: ['Vitality', 'Max health, and you take less damage', () => '+' + save.st.vit * 10 + ' health, ' + pc(toughness() * 100) + ' less damage taken'],
     per: ['Perception', 'Damage with Archer weapons, critical hits and item luck', () => '+' + pc(save.st.per * 3) + ' bow damage, ' + pc(critChance() * 100) + ' critical chance'],
@@ -2019,7 +2019,7 @@
     const LK = look || { spear: { skin: 0xe3b592, hair: 0x2a1c14, style: 'short' }, dagger: { skin: 0xe3b592, hair: 0x20222e, style: 'swept' }, bow: { skin: 0xe3b592, hair: 0x6a3f22, style: 'pony', cap: 1 }, staff: {} }[cls], hooded = cls === 'staff' || !!LK.hood;
     const T = gfx.models, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const P0 = { dagger: [0x414c74, 0x252b47, 0x2c3150, 0x5e3b2c], staff: [0x3b3d86, 0x23235a, 0x2a2a4e, 0x5a3a24], spear: [0x33487c, 0x1e2b52, 0x262c44, 0x4e3524], bow: [0x2f5148, 0x1b322d, 0x3a3328, 0x6b452a] }[cls];
-    if (!LK.hood) { const U = { staff: [0x14161f, 0x1d46b4, 0x0f1220, 0x2b2c3a], dagger: [0x16141a, 0x9c1524, 0x141218, 0x3c2024], spear: [0x1f7544, 0x0f3a22, 0x1b2a22, 0x4e3524], bow: [0x828b9e, 0x3f475c, 0x2c3240, 0x4a4f5e] }[cls]; for (let i = 0; i < 4; i++) P0[i] = U[i]; } // class colors: mage black and blue, assassin black and red, tank green, archer silver
+    if (!LK.hood) { const U = { staff: [0x14161f, 0x1d46b4, 0x0f1220, 0x2b2c3a], dagger: [0x16141a, 0x9c1524, 0x141218, 0x3c2024], spear: [0x1f7544, 0x0f3a22, 0x1b2a22, 0x4e3524], bow: [0x828b9e, 0x3f475c, 0x2c3240, 0x4a4f5e] }[cls]; for (let i = 0; i < 4; i++) P0[i] = U[i]; if (LK.x) P0[1] = 0xe0a52c; } // class colors: mage black and blue, assassin black and red, tank green, archer silver
     if (LK.coat) { P0[0] = LK.coat; P0[1] = LK.dark; }
     const ds = { side: THREE.DoubleSide };
     const cloth = charMat(Object.assign({ color: P0[0], roughness: 0.85, metalness: 0 }, ds), 'cloth'), dark = charMat(Object.assign({ color: P0[1], roughness: 0.9, metalness: 0 }, ds), 'cloth'), tunic = charMat({ color: P0[2], roughness: 0.8, metalness: 0 }, 'cloth');
@@ -2058,7 +2058,7 @@
       if (!hooded) { const q = tank ? 0.336 : 0.3; add(gLathe([[q - 0.004, 1.438], [q + 0.006, 1.45], [q - 0.008, 1.464]], 0.3, Math.PI * 2 - 0.6), gold, 0, 0, -0.015).scale.z = 0.92; add(gTube(rimPts.map((p) => [p[0] * 1.1, p[1] + (p[1] - 1.815) * 0.1, p[2] - 0.012]), 0.007, 30), gold); } // the uniform hood has a gold edge
     }
     if (!hooded) { // the Vanguard uniform: a face, hair, high collar, badge, armband and rank stripes
-      if (LK.bare) {
+      const xg = LK.x; if (LK.bare) {
       const plain = (c, r) => { const m = charMat({ color: c, roughness: r, metalness: 0 }, 'leather'); if (m.defines) { delete m.defines.DET; delete m.defines.HYP; } return m; }, skin = LK.skin || 0xe3b592, sk = plain(skin, 0.5), hr = charMat({ color: LK.hair || 0x2a1c14, roughness: 0.55, metalness: 0 }, 'fur'), sty = LK.style || 'short';
       const fm = plain(0xffffff, 0.46), look2 = { skin, hair: LK.hair || 0x2a1c14, soft: LK.soft, old: LK.old, beard: sty === 'beard', freckles: LK.freckles, scar: LK.scar, mood: LK.mood }; facePaint = (hex) => { look2.eye = LK.eye || hex; fm.map = faceTex(look2); fm.needsUpdate = true; }; facePaint(0x67a8e9);
       add(gCyl(0.052, 0.066, 0.2), sk, 0, 1.628, -0.012); keep(add(headGeo(), fm, 0, 1.826, 0)); for (const sx of [-1, 1]) { const e = add(gSph(0.034), sk, sx * 0.119, 1.822, -0.008, 0.36, 1.08, 0.72); e.rotation.set(0, sx * 0.3, sx * 0.12); add(gSph(0.02), plain(new THREE.Color(skin).multiplyScalar(0.72).getHex(), 0.6), sx * 0.127, 1.822, 0.0, 0.3, 0.95, 0.65); }
@@ -2141,7 +2141,7 @@
     bake(g); g.userData.cls = cls; g.userData.look = look; g.userData.hyd = !!hy();
     const shadow = mesh(g, new THREE.CircleGeometry(0.55, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35 }), 0, 0.03, 0); shadow.rotation.x = -Math.PI / 2;
     g.userData.parts = { body, cape, scarf, runes, L, R: Rr, lL, lR };
-    g.userData.tint = (hex) => { g.userData.hex = hex; if (facePaint) facePaint(hex); const own = g.userData.own || LK.coat || LK.hood; if (!own) hex = { staff: 0x2f7bff, dagger: 0xff2a3c, spear: 0x3ae07c, bow: 0xe4ecff }[cls]; trim.color.setHex(hex); trim.emissive.setHex(hex); eyeMat.color.setHex(hex).lerp(new THREE.Color(0xffffff), 0.45); if (scarf) scarf[0].material.color.setHex(hex).multiplyScalar(0.62); };
+    g.userData.tint = (hex) => { g.userData.hex = hex; if (facePaint) facePaint(hex); const own = g.userData.own || LK.coat || LK.hood; if (!own || LK.x) hex = { staff: 0x2f7bff, dagger: 0xff2a3c, spear: 0x3ae07c, bow: 0xe4ecff }[cls]; trim.color.setHex(hex); trim.emissive.setHex(hex); eyeMat.color.setHex(hex).lerp(new THREE.Color(0xffffff), 0.45); if (scarf) scarf[0].material.color.setHex(hex).multiplyScalar(0.62); };
     return g;
   }
   const playerMesh = new THREE.Group();
@@ -2700,8 +2700,8 @@
     if (id === 'ghost') return S('<g opacity=".78">' + body('#6f8fc4') + '<path d="M39 60c0-18 9-28 21-28s21 10 21 28c0 17-10 34-21 38S39 77 39 60z" fill="#cfe2ff"/><path d="M44 74c4 22 10 34 16 38 6-4 12-16 16-38-8 8-24 8-32 0z" fill="#9fbdf0"/><path d="M38 62c-6-22 8-36 22-36s28 14 22 36c-3-12-8-18-22-18s-19 6-22 18z" fill="#9fbdf0"/>' + eyes(60, '#ffffff') + '<path d="M38 44q22-9 44 0" stroke="#ffffff" stroke-width="1.500" fill="none" opacity=".7"/></g>');
     if (id === 'nell') return S('<circle cx="94" cy="100" r="30" fill="#ffc45a" opacity=".28"/>' + body('#3a3550') + '<path d="M30 104c6-10 16-14 30-14s24 4 30 14l-10 12H40z" fill="#8a5a2a"/>' + face('#e8c4a2') + '<path d="M35 84c-6-34 4-58 25-58s31 24 25 58l-7-4c4-16 2-28-8-34-10 6-20 6-28 2-4 10-4 22 0 32z" fill="#c9b184"/>' + eyes(60) + mouth + '<path d="M94 74v10M84 84h20l-3 26H87z" stroke="#2a2620" stroke-width="3" fill="#ffdc9a"/><path d="M82 84l12-9 12 9z" fill="#2a2620"/>');
     if (id === 'you' && save.equipped) { const q = { staff: ['#1a1d28', '#2f7bff'], dagger: ['#1c1920', '#ff3a4a'], spear: ['#1f7544', '#5af09a'], bow: ['#aab3c4', '#f2f6ff'] }[clsKey()]; return S(body(q[0]) + '<path d="M24 110c-6-52 8-88 36-88s42 36 36 88c-10-8-20-11-36-11s-26 3-36 11z" fill="' + q[0] + '"/><path d="M24 110c10-8 20-11 36-11s26 3 36 11" stroke="#e8b858" stroke-width="3.5" fill="none"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#05060d" stroke="' + q[1] + '" stroke-width="2.5"/>' + eyes(62, q[1]) + '<path d="M84 116l6 8-6 9-6-9z" fill="#e8b858"/><circle cx="44" cy="120" r="2.5" fill="#e8b858"/><circle cx="44" cy="131" r="2.5" fill="#e8b858"/>'); }
-    { const X = { juno: ['#f0c4a0', '#d9622a'], bram: ['#7a4e34', '#1c1412'], vesp: ['#e8cdbb', '#15131f'], kes: ['#c99270', '#b9bfd0'] }[id]; if (X) return S(body('#e4e8f4') + '<path d="M34 104l14-14 12 12 12-12 14 14-6 16H40z" fill="#2a2350"/><path d="M34 104l14-14 12 12 12-12 14 14M22 118l12-12M98 118l-12-12" stroke="#e8b858" stroke-width="3" fill="none"/><path d="M78 114l10 12M88 114l-10 12" stroke="' + c + '" stroke-width="3.5"/>' + (id === 'vesp' ? '<path d="M34 50c-6 30-6 52-2 66h12V54zM86 50c6 30 6 52 2 66H76V54z" fill="' + X[1] + '"/>' : id === 'juno' ? '<path d="M80 40c22 6 20 36 8 58 2-22 0-38-10-48z" fill="' + X[1] + '"/>' : '') + face(X[0]) + '<path d="M36 62c-5-26 9-38 24-38 17 0 29 13 23 38-3-9-6-15-10-18-7 5-17 5-26 0-5 4-8 9-11 18z" fill="' + X[1] + '"/>' + eyes(59) + (id === 'bram' ? '<path d="M40 66c1 22 9 32 20 32s19-10 20-32c-5 8-12 9-20 9s-15-1-20-9z" fill="' + X[1] + '"/><path d="M54 81q6 4 12 0" stroke="#b5705a" stroke-width="2.500" fill="none"/>' : mouth) + (id === 'juno' ? '<path d="M34 38c4-18 44-24 54-4-14-4-38-2-54 4z" fill="#2a2350"/><circle cx="46" cy="32" r="4" fill="#e8b858"/>' : id === 'kes' ? '<path d="M70 62l5 13" stroke="#8a5a44" stroke-width="2.500"/>' : '')); }
-    if (id === 'orrin') return S(body('#e4e8f4') + '<path d="M22 112c-6-54 8-92 38-92s44 38 38 92c-10-8-20-12-38-12s-28 4-38 12z" fill="#cfd6ea"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#070914"/>' + eyes(60, c) + '<path d="M44 74c4 24 10 36 16 42 6-6 12-18 16-42-8 9-24 9-32 0z" fill="#f2f4fb"/><path d="M20 118l9-16 2 9 9-3-10 18-1-9z" fill="' + c + '"/>');
+    { const X = { juno: ['#f0c4a0', '#d9622a'], bram: ['#7a4e34', '#1c1412'], vesp: ['#e8cdbb', '#15131f'], kes: ['#c99270', '#b9bfd0'] }[id]; if (X) return S(body({ juno: '#828b9e', bram: '#1f7544', vesp: '#1c1920', kes: '#1f7544' }[id]) + '<path d="M34 104l14-14 12 12 12-12 14 14-6 16H40z" fill="#e0a52c"/><path d="M34 104l14-14 12 12 12-12 14 14M22 118l12-12M98 118l-12-12" stroke="#e8b858" stroke-width="3" fill="none"/><path d="M78 114l10 12M88 114l-10 12" stroke="' + c + '" stroke-width="3.5"/>' + (id === 'vesp' ? '<path d="M34 50c-6 30-6 52-2 66h12V54zM86 50c6 30 6 52 2 66H76V54z" fill="' + X[1] + '"/>' : id === 'juno' ? '<path d="M80 40c22 6 20 36 8 58 2-22 0-38-10-48z" fill="' + X[1] + '"/>' : '') + face(X[0]) + '<path d="M36 62c-5-26 9-38 24-38 17 0 29 13 23 38-3-9-6-15-10-18-7 5-17 5-26 0-5 4-8 9-11 18z" fill="' + X[1] + '"/>' + eyes(59) + (id === 'bram' ? '<path d="M40 66c1 22 9 32 20 32s19-10 20-32c-5 8-12 9-20 9s-15-1-20-9z" fill="' + X[1] + '"/><path d="M54 81q6 4 12 0" stroke="#b5705a" stroke-width="2.500" fill="none"/>' : mouth) + (id === 'juno' ? '<path d="M34 38c4-18 44-24 54-4-14-4-38-2-54 4z" fill="#2a2350"/><circle cx="46" cy="32" r="4" fill="#e8b858"/>' : id === 'kes' ? '<path d="M70 62l5 13" stroke="#8a5a44" stroke-width="2.500"/>' : '')); }
+    if (id === 'orrin') return S(body('#14161f') + '<path d="M22 112c-6-54 8-92 38-92s44 38 38 92c-10-8-20-12-38-12s-28 4-38 12z" fill="#1a1d28"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#070914"/>' + eyes(60, c) + '<path d="M44 74c4 24 10 36 16 42 6-6 12-18 16-42-8 9-24 9-32 0z" fill="#f2f4fb"/><path d="M20 118l9-16 2 9 9-3-10 18-1-9z" fill="' + c + '"/>');
     if (id === 'you') return S(body('#34427f') + '<path d="M22 112c-6-54 8-92 38-92s44 38 38 92c-10-8-20-12-38-12s-28 4-38 12z" fill="#2b3566"/><path d="M40 62c0-20 8-28 20-28s20 8 20 28c0 18-8 30-20 30s-20-12-20-30z" fill="#05060d"/>' + eyes(62, '#bfeaff'));
     const spikes = id === 'king' ? '#ffd76a' : c; return S(body('#15102a') + '<path d="M36 66c0-24 8-36 24-36s24 12 24 36-10 34-24 34-24-10-24-34z" fill="#0a0716"/><path d="M34 42l4-26 10 16 12-22 12 22 10-16 4 26c-16-8-36-8-52 0z" fill="' + spikes + '"/>' + eyes(64, c) + (id === 'king' ? '<path d="M42 76l8 14M78 76l-8 14" stroke="#ffd76a" stroke-width="2" opacity=".7"/>' : ''));
   }
@@ -3513,7 +3513,7 @@
   }
   function showNell() { showNotice(nellHome() ? 'Six Chairs' : 'The Long Street', 'You finished Chapter 7. Reward: ' + (nellHome() ? '+10% XP forever, and Nell has moved into headquarters.' : '+10% gold from monsters forever.') + (raidN() < 3 ? ' You still have raids to finish, and then one last battle at level 80.' : raidN() < 4 ? ' One battle is left. It opens at level 80.' : ' Go back to headquarters. Somebody has set a table.')); addNell(); updateObjective(); }
   function finGift() { save.gold += 10000; if (!save.mats) save.mats = {}; save.mats.star = (save.mats.star || 0) + 2; persist(); showNotice('The End', 'You finished the whole story. Hettie sent you home with 10,000 gold and 2 Ascendant Stars, wrapped in a tea towel.'); updateObjective(); }
-  LORE.push([6, 'The five X-Ranks', 'Kestrel Dray, Bram Holloway, Vesper Kane, Juno Ashgrove and Orrin Thale. Their coats are white because, for thirty-one years, nothing has ever got close enough to stain one.'],
+  LORE.push([6, 'The five X-Ranks', 'Kestrel Dray, Bram Holloway, Vesper Kane, Juno Ashgrove and Orrin Thale. Only an X-Rank may wear a gold cape. There are five, and the tailor has been told to keep some cloth back, just in case.'],
     [22, 'Lamplighters', 'They walked the city at dusk with a ladder and a flame. A good one could do four hundred lamps and still be home for supper.'],
     [23, 'Wicklings', 'What is left of a small flame when nobody comes back to look after it. They only bite because they are cold.'],
     [24, 'The street below', 'It is the street the five grew up on. Every house is right, down to the door knockers. Someone has kept it tidy.'],
@@ -3581,18 +3581,18 @@
   const LOOKS_OF = { Marr: { skin: 0xa9714f, hair: 0xcfd4e2, style: 'short', eye: 0x4a6a8a, old: 1, mood: 'stern' }, Cassian: { skin: 0xe6c0a0, hair: 0xe0b84f, style: 'swept', eye: 0x4a8ad0, mood: 'bright' }, Dorrin: { skin: 0xc48a62, hair: 0x2a1a12, style: 'beard', eye: 0x6a4a2a }, Sela: { skin: 0x8a5a3c, hair: 0xd8d0c4, style: 'bun', cap: 1, soft: 1, eye: 0x8a6a2a, mood: 'stern' }, Tamsin: { skin: 0xe2b18c, hair: 0x3b2417, style: 'bob', soft: 1, eye: 0x4a7a4a }, Rill: { skin: 0xf0c9a6, hair: 0xb5452a, style: 'pony', cap: 1, soft: 1, freckles: 1, eye: 0x3a8a6a }, Bex: { skin: 0xc98d66, hair: 0x5b3fa0, style: 'swept', soft: 1, eye: 0x7a5ac0, mood: 'bright' }, Pell: { bare: 1, skin: 0xd9a27a, hair: 0x4a2f1c, style: 'beard', eye: 0x5a7a3a, mood: 'bright', coat: 0x1c7a45, dark: 0x14301f }, Sorrel: { bare: 1, skin: 0x9a6a48, hair: 0x1f1512, style: 'long', soft: 1, eye: 0x6a3a1a, coat: 0x5b2f8f, dark: 0x2a1445 } };
   const lookOf = (n) => LOOKS_OF[n] || null, XC = 0xb9c0d4, XD = 0x2a2350;
   const XR = [
-    { k: 'juno', id: 'recXjuno', name: 'Juno Ashgrove', nick: 'the Long Shot', cls: 'bow', w: 'longbow', col: 0xffc83a, at: 7, lv: 8, x: 6.4, z: 4.1, hp: 1200, dmg: 36, speed: 4.6, range: 4.4, look: { skin: 0xf0c4a0, hair: 0xd9622a, style: 'pony', cap: 1, soft: 1, freckles: 1, mood: 'bright', eye: 0x3a9a5a, coat: XC, dark: XD }, theme: 1 },
-    { k: 'bram', id: 'recXbram', name: 'Bram Holloway', nick: 'the Wall', cls: 'spear', w: 'spear', col: 0x5ab4ff, at: 10, lv: 12, x: -6.6, z: 3.8, hp: 1500, dmg: 40, speed: 3.3, range: 4.8, look: { skin: 0x7a4e34, hair: 0x1c1412, style: 'beard', mood: 'bright', eye: 0x6a3f1f, coat: XC, dark: XD }, theme: 2 },
-    { k: 'vesp', id: 'recXvesp', name: 'Vesper Kane', nick: 'the Quiet Knife', cls: 'dagger', w: 'katana', col: 0xc07aff, at: 13, lv: 15, x: -6.7, z: -2.3, hp: 1250, dmg: 38, speed: 5.4, range: 4.0, look: { skin: 0xe8cdbb, hair: 0x15131f, style: 'long', soft: 1, mood: 'stern', eye: 0x8a4ad0, coat: XC, dark: XD }, theme: 4 },
-    { k: 'orrin', id: 'recXorrin', name: 'Orrin Thale', nick: 'the Storm', cls: 'staff', w: 'storm', col: 0x7de0ff, at: 17, lv: 19, x: 6.4, z: -2.4, hp: 1300, dmg: 38, speed: 3.4, range: 4.4, look: { coat: XC, dark: XD }, theme: 0 },
-    { k: 'kes', id: 'recXkes', name: 'Kestrel Dray', nick: 'rank one', cls: 'spear', w: 'greatsword', col: 0xff5a6a, at: 19, lv: 24, x: 0, z: -6.5, hp: 1600, dmg: 40, speed: 4.8, range: 4.8, look: { skin: 0xc99270, hair: 0xb9bfd0, style: 'swept', soft: 1, scar: 1, mood: 'stern', eye: 0xc0394a, coat: XC, dark: XD }, theme: 5 }
+    { k: 'juno', id: 'recXjuno', name: 'Juno Ashgrove', nick: 'the Long Shot', cls: 'bow', w: 'longbow', col: 0xffc83a, at: 7, lv: 8, x: 6.4, z: 4.1, hp: 1200, dmg: 36, speed: 4.6, range: 4.4, look: { skin: 0xf0c4a0, hair: 0xd9622a, style: 'pony', cap: 1, soft: 1, freckles: 1, mood: 'bright', eye: 0x3a9a5a, x: 1 }, theme: 1 },
+    { k: 'bram', id: 'recXbram', name: 'Bram Holloway', nick: 'the Wall', cls: 'spear', w: 'spear', col: 0x5ab4ff, at: 10, lv: 12, x: -6.6, z: 3.8, hp: 1500, dmg: 40, speed: 3.3, range: 4.8, look: { skin: 0x7a4e34, hair: 0x1c1412, style: 'beard', mood: 'bright', eye: 0x6a3f1f, x: 1 }, theme: 2 },
+    { k: 'vesp', id: 'recXvesp', name: 'Vesper Kane', nick: 'the Quiet Knife', cls: 'dagger', w: 'katana', col: 0xc07aff, at: 13, lv: 15, x: -6.7, z: -2.3, hp: 1250, dmg: 38, speed: 5.4, range: 4.0, look: { skin: 0xe8cdbb, hair: 0x15131f, style: 'long', soft: 1, mood: 'stern', eye: 0x8a4ad0, x: 1 }, theme: 4 },
+    { k: 'orrin', id: 'recXorrin', name: 'Orrin Thale', nick: 'the Storm', cls: 'staff', w: 'storm', col: 0x7de0ff, at: 17, lv: 19, x: 6.4, z: -2.4, hp: 1300, dmg: 38, speed: 3.4, range: 4.4, look: { x: 1 }, theme: 0 },
+    { k: 'kes', id: 'recXkes', name: 'Kestrel Dray', nick: 'rank one', cls: 'spear', w: 'greatsword', col: 0xff5a6a, at: 19, lv: 24, x: 0, z: -6.5, hp: 1600, dmg: 40, speed: 4.8, range: 4.8, look: { skin: 0xc99270, hair: 0xb9bfd0, style: 'swept', soft: 1, scar: 1, mood: 'stern', eye: 0xc0394a, x: 1 }, theme: 5 }
   ];
   const xrOf = (k) => XR.find((q) => q.k === k), xrWon = (k) => !!(save.xr && save.xr[k]); let xVisit = false;
   for (const q of XR) { MONSTERS['xr_' + q.k] = { body: 'vanguard', base: 'queen', cls: q.cls, weapon: q.w, look: q.look, name: q.name, hp: q.hp, dmg: q.dmg, speed: q.speed, range: q.range, radius: 0.9, reward: 260, drop: 0, size: q.k === 'bram' ? 1.6 : 1.4, armor: 0.12, boss: true, glow: q.col, pal: [XC, XD, q.col, 0x100e1a] }; NO_BIND['xr_' + q.k] = 1; }
   Object.assign(CAST, { juno: ['Juno Ashgrove, X-Rank', '#ffc83a', 'juno'], bram: ['Bram Holloway, X-Rank', '#8ccaff', 'bram'], vesp: ['Vesper Kane, X-Rank', '#cf9bff', 'vesp'], orrin: ['Orrin Thale, X-Rank', '#9be8ff', 'orrin'], kes: ['Kestrel Dray, X-Rank', '#ff8a96', 'kes'] });
   Object.assign(SCENES, {
     x0: ['The Five', [
-      ['nar', 'The whole hall goes quiet at once. Five people in white coats have walked in, and everybody else has stopped pretending to be busy.'],
+      ['nar', 'The whole hall goes quiet at once. Five people in gold capes have walked in, and everybody else has stopped pretending to be busy.'],
       ['wren', 'Those are the X-Ranks. All of them. There are eleven thousand Vanguards in this city, and five of those.'],
       ['juno', 'Is that the one whose number moves? They are so SMALL. Twenty gold says they do not last the month.'],
       ['bram', 'Juno. They can hear you.'], ['juno', 'I know! I want them to bet too.'],
@@ -3714,7 +3714,7 @@
   const canRebirth = () => save.lv >= REBIRTH_LV || !!(save.story && save.story.end);
   function resetSave(keepRb) { // everything back to the start; graphics settings are stored separately
     const f = { gold: 0, hpLv: 0, mpLv: 0, atkLv: 0, spdLv: 0, hpPot: 1, mpPot: 1, rift: 1, weapons: {}, equipped: null, items: [], equip: { armor: null, trinket: null, boots: null }, xm: {}, xmNotified: {}, nextId: 1, ver: 2, lv: 1, xp: 0, sp: 0, pts4: 1, st: { str: 0, agi: 0, vit: 0, per: 0, mag: 0 }, mats: {}, mkt: {}, miss: {}, story: { seen: {}, end: '' }, rescue: null, rb: keepRb };
-    if (keepRb && save.code) f.code = save.code; if (keepRb && save.codes) f.codes = save.codes; if (keepRb) { if (save.army) f.army = save.army; if (save.boss) f.boss = save.boss; }
+    if (keepRb) { if (save.army) f.army = save.army; if (save.boss) f.boss = save.boss; }
     for (const k of Object.keys(save)) delete save[k]; Object.assign(save, f); persist();
     for (let i = folk.length - 1; i >= 0; i--) if (folk[i].userData.rec) { hqGroup.remove(folk[i]); folk.splice(i, 1); }
     for (let i = INTERACTS.length - 1; i >= 0; i--) if (INTERACTS[i].id.indexOf('rec') === 0) INTERACTS.splice(i, 1);
@@ -4374,7 +4374,7 @@
   };
   const BEAM_MIN = 8;
   // Magic Power counts twice for beams: the usual magic damage, plus this, and it makes them wider
-  const beamPower = (mag) => 1 + 0.007 * mag, beamWide = (mag) => 1 + Math.min(0.6, 0.008 * mag);
+  const beamPower = (mag) => 1 + 0.005 * mag, beamWide = (mag) => 1 + Math.min(0.6, 0.008 * mag);
   const beamPct = (mag) => Math.round(((1 + 0.03 * mag) * beamPower(mag) - 1) * 100);
   // stronger weapons need more mana; a skill never asks for more than three quarters of the full bar
   const MANA_RANK = [1, 1.25, 1.55, 1.95, 2.4, 3];
