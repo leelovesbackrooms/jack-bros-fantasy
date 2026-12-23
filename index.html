@@ -550,8 +550,8 @@
   const RANK_MULT = [1, 1.4, 2, 2.9, 4.2, 6.5];
   function weaponRank(id) { return weaponLv(id) - 1; }
   // tuned so every weapon clears the same Rift in a similar time and shape
-  const BAL = { dagger: 1.11, claws: 0.79, katana: 1.4, scythe: 1.44, staff: 0.87, frost: 1.7, storm: 1.25, void: 1.86, spear: 1.44, hammer: 1.24, greatsword: 1.25, gauntlets: 1.38, bow: 1.05, crossbow: 1.47, longbow: 0.8, chakram: 1.08 };
-  const GUARD = { dagger: 0.27, claws: 0.8, katana: 0.33, scythe: 0.47, storm: 0.66, void: 0.5, frost: 0.58, spear: 1.15, hammer: 1, greatsword: 0.9, gauntlets: 0.99, bow: 0.68, crossbow: 0.6, longbow: 0.61, chakram: 0.64 }; // share of damage taken
+  const BAL = { dagger: 1.154, claws: 0.81, katana: 1.587, scythe: 1.598, staff: 0.966, frost: 1.865, storm: 1.388, void: 2.065, spear: 1.721, hammer: 1.454, greatsword: 1.432, gauntlets: 1.665, bow: 1.166, crossbow: 1.532, longbow: 0.877, chakram: 1.143 };
+  const GUARD = { dagger: 0.243, claws: 0.72, katana: 0.279, scythe: 0.423, storm: 0.594, void: 0.45, frost: 0.522, spear: 1.035, hammer: 0.9, greatsword: 0.81, gauntlets: 0.855, bow: 0.612, crossbow: 0.54, longbow: 0.508, chakram: 0.576, staff: 0.9 }; // share of damage taken
   function weaponDmg(id) { return BAL[id] * stats().atk * (1 + 0.03 * save.st[PRIMARY[WEAPONS[id].base]]) * WEAPONS[id].mult * RANK_MULT[weaponRank(id)]; }
   function curName() { const id = save.equipped || 'dagger'; return WEAPONS[id].names[weaponRank(id)]; }
 
@@ -2479,7 +2479,7 @@
     // Story bosses
     cassian: { body: 'vanguard', base: 'queen', cls: 'spear', look: { skin: 0xe6c0a0, hair: 0xe0b84f, style: 'swept' }, weapon: 'spear', name: 'Cassian', hp: 560, dmg: 27, speed: 3.6, range: 4.6, radius: 1.0, reward: 200, drop: 1, size: 1.55, armor: 0.2, boss: true, glow: 0xff7a4a, tone: 0x2a1216, pal: [0x5a2a24, 0x2a1216, 0xff7a4a, 0x14080a] },
     king:    { body: 'vanguard', base: 'queen', cls: 'staff', weapon: 'greatsword', name: 'Aurel', hp: 760, dmg: 30, speed: 3.3, range: 5.0, radius: 1.4, reward: 500, drop: 1, size: 2.25, armor: 0.25, boss: true, glow: 0xffd76a, tone: 0x120d22, pal: [0x2a2140, 0x120d22, 0xffd76a, 0x080512] },
-    ixar: { body: 'hiveking', base: 'queen', name: 'The Ant of Death', hp: 4900, dmg: 43, speed: 7.2, range: 4, radius: 1.0, reward: 900, drop: 1, size: 1.6, armor: 0.1, boss: true, glow: 0xffb020 },
+    ixar: { body: 'hiveking', base: 'queen', name: 'The Ant of Death', hp: 5500, dmg: 49, speed: 7.2, range: 4, radius: 1.0, reward: 900, drop: 1, size: 1.6, armor: 0.1, boss: true, glow: 0xffb020 },
     corvane: { body: 'vanguard', base: 'queen', cls: 'spear', look: { hood: 1 }, weapon: 'greatsword', name: 'Corvane', hp: 2150, dmg: 22, speed: 4.7, range: 4.4, radius: 1.1, reward: 420, drop: 1, size: 1.75, armor: 0.2, boss: true, glow: 0xff2230, tone: 0x0c0a0f, pal: [0x16121a, 0x0c0a0f, 0xff2230, 0x050406] },
     ysolt: { body: 'vanguard', base: 'queen', cls: 'spear', look: { hood: 1 }, weapon: 'spear', name: 'Ysolt', hp: 1950, dmg: 17, speed: 5, range: 4.6, radius: 1.0, reward: 520, drop: 1, size: 1.65, armor: 0.15, boss: true, glow: 0xffa24a, tone: 0x14100c, pal: [0x1e1812, 0x14100c, 0xffa24a, 0x080604] },
     redwarden: { body: 'vanguard', base: 'queen', cls: 'spear', look: { hood: 1 }, weapon: 'hammer', name: 'The Red Warden', hp: 820, dmg: 27, speed: 2.9, range: 4.8, radius: 1.5, reward: 350, drop: 1, size: 2.35, armor: 0.25, boss: true, glow: 0xff2d3d, tone: 0x1c060a, pal: [0x3a1016, 0x1c060a, 0xff2d3d, 0x0c0305] },
