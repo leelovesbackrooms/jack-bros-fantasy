@@ -201,6 +201,7 @@
   @media (max-width: 760px), (max-height: 520px) { #tShop { bottom: 172px; } #bossBarWrap { width: 34vw; } }
   .clsTabs { width: max-content; max-width: 100%; flex-wrap: wrap; margin: 6px 0; }
   .meta b { color: #fde68a; }
+  .armTop p { margin: 8px 0; } #armMsg { color: #ddd5f7; }
   .item { align-items: flex-start; }
   .btnrow { flex: 0 0 auto; max-width: 190px; }
   #xpFill, #stXp { background: linear-gradient(#fde68a, #eab308); }
@@ -514,13 +515,14 @@
   const goldN = () => (save.dev ? '\u221e' : save.gold), spN = () => (save.dev ? '\u221e' : save.sp);
   function persist() { devTop(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
+  var tailRef = null; function tailOn() { return tailRef ? tailRef.tail > 0 : false; }
   function stats() {
     const f = focusMods();
     return riftStats({
       maxHp: Math.round((100 + 20 * save.hpLv + gear().hp + 10 * save.st.vit) * f.hp * (save.story && save.story.end === 'break' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length)),
       maxMp: 60 + MP_PER_LEVEL * (save.lv - 1) + 15 * save.mpLv + gear().mp + 4 * save.st.mag,
       atk: (10 + 4 * save.atkLv + gear().atk) * f.atk * (save.story && save.story.end === 'wear' ? 1.1 : 1) * (1 + 0.02 * (save.rescue && save.rescue.done ? save.rescue.saved.length : 0)) * (1 + 0.1 * (save.rb || 0)) * (1 + 0.02 * Object.keys(save.xr || {}).length),
-      speed: (6 + 0.4 * save.spdLv + gear().spd) * f.spd * agiSpeed()
+      speed: (6 + 0.4 * save.spdLv + gear().spd) * f.spd * agiSpeed() * (tailOn() ? 1.3 : 1)
     });
   }
 
@@ -687,7 +689,7 @@
   function devCode() { // everything unlocked, for testing; it can be used again at any time
     const S = save.story.seen; save.dev = 1; save.lv = MAX_LEVEL; save.xp = 0; save.rift = Math.max(save.rift, 101); save.raid = RAIDS.length; save.xm = save.xm || {}; save.xmNotified = save.xmNotified || {};
     for (const id of Object.keys(WEAPONS)) { save.weapons[id] = 6; save.xm[id] = 'done'; save.xmNotified[id] = 1; }
-    for (const slot of SLOTS) { save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot, rank: IM.length - 1, name: ITEM_NAMES.queen[SLOTS.indexOf(slot)] }, own = save.items.find((q) => q.slot === slot && q.rank === it.rank && q.name === it.name); if (!own) save.items.push(it); save.equip[slot] = (own || it).id; }
+    for (const slot of SLOTS) { save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot, rank: 4, name: ITEM_NAMES.queen[SLOTS.indexOf(slot)] }, own = save.items.find((q) => q.slot === slot && q.rank === it.rank && q.name === it.name); if (!own) save.items.push(it); if (!xWorn(slot)) save.equip[slot] = (own || it).id; }
     save.rescue = { done: 1, saved: RECRUITS.map((r) => r.name) }; addRecruits();
     for (const k of Object.keys(SCENES)) if (!/^(end|e_|p28|fin|marrNow|rec|xw_|xsix|xt_)/.test(k)) S[k] = 1; for (const k of Object.keys(RAID_SCENES)) S[k] = 1; // the two endings and the epilogue are still yours to choose
     addX(); setWeaponModel(); persist(); closeStatus(); updateObjective(); showNotice('Developer mode', 'Level 100. Endless stat points, gold and materials. Rifts 1 to 100 and all ' + RAIDS.length + ' boss raids are cleared. You have the best gear and every X-Rank weapon. To fight a raid boss again, open the Rift Map.');
@@ -792,7 +794,7 @@
 
   // ---------- Items ----------
   const SLOTS = ['armor', 'trinket', 'boots'];
-  const IM = [1, 1.6, 2.5, 3.8, 5.5];
+  const IM = [1, 1.6, 2.5, 3.8, 5.5, 7.5]; // the last one is X, and only the Armory makes it
   const ITEM_NAMES = {
     worker: ['Worker Chitin Vest', 'Antenna Charm', 'Skitter Boots'],
     soldier: ['Soldier Carapace Plate', 'Mandible Totem', 'Heavy Claw Greaves'],
@@ -826,7 +828,60 @@
     if (st.mp) parts.push('+' + st.mp + ' max mana');
     if (st.atk) parts.push('+' + st.atk + ' attack');
     if (st.spd) parts.push('+' + st.spd.toFixed(2) + ' speed');
-    return it.slot.charAt(0).toUpperCase() + it.slot.slice(1) + ': ' + parts.join(', ');
+    return it.slot.charAt(0).toUpperCase() + it.slot.slice(1) + ': ' + parts.join(', ') + (it.x && XGEAR[it.x] ? '. ' + XGEAR[it.x].pw + ': ' + XGEAR[it.x].t : '');
+  }
+  // ---------- X-Rank gear: only the Armory can make it, and every piece does something in a fight ----------
+  const XCOST = { gold: 5000, star: 1, items: 3 }, XGEAR = {
+    door: { slot: 'armor', name: 'Aegis of the Last Door', col: 0xffd76a, pw: 'Second Wind', t: 'A hit that would beat you leaves you standing instead: you get 30% of your health back and nothing can hurt you for 2.5 seconds. Ready again after 75 seconds.', cd: 75 },
+    ember: { slot: 'armor', name: 'Emberheart Plate', col: 0xff7a2a, pw: 'Backfire', t: 'When something hits you, fire bursts out of the armor, hurts everything close to you and sets it on fire. Every 3 seconds.', cd: 3 },
+    oath: { slot: 'armor', name: 'Healer\'s Oathcoat', col: 0x5af09a, pw: 'Eleven Seconds', t: 'After 4 seconds without being hit, you heal 2% of your health every second. Health potions heal half as much again.' },
+    idol: { slot: 'trinket', name: 'Storm Idol', col: 0x7de0ff, pw: 'Eighth Strike', t: 'Every 8th hit calls lightning down on up to 4 enemies.', cd: 1.6 },
+    crown: { slot: 'trinket', name: 'Ring of Crown Shards', col: 0xffe08a, pw: 'Orbit', t: 'Three golden shards fly around you all the time and cut whatever comes close.' },
+    hour: { slot: 'trinket', name: 'Hourglass of Aurel', col: 0xb48cff, pw: 'Slow Time', t: 'Your ultimate also slows enemies and their shots to half speed for 5 seconds, and it charges by itself.' },
+    step: { slot: 'boots', name: 'Vesper\'s Step', col: 0xc07aff, pw: 'Afterimage', t: 'Dodging leaves a copy of you behind. Enemies near it are caught when it blows up.', cd: 2.5 },
+    gale: { slot: 'boots', name: 'Galewind Greaves', col: 0x7affd8, pw: 'Tailwind', t: 'After a dodge you move 30% faster and attack 25% faster for 3 seconds.' },
+    quake: { slot: 'boots', name: 'Titan Treads', col: 0xd8a45a, pw: 'Aftershock', t: 'Dodging shakes the ground and stuns everything around you for a second. Bosses shake it off sooner. Every 5 seconds.', cd: 5 }
+  }, XG = { cd: {}, hits: 0, calm: 9, tail: 0, slow: 0, busy: false, orb: null, tick: 0 }; tailRef = XG;
+  const xWorn = (slot) => { const id = save.equip[slot], it = id ? save.items.find((q) => q.id === id) : null; return it && it.x ? it.x : null; }, xHas = (k) => xWorn(XGEAR[k].slot) === k, xReady = (k) => !(XG.cd[k] > 0), xDps = () => weaponDmg(eqId()) / Math.max(0.15, curWeapon().cd || 0.5);
+  function xHit(e, share) { XG.busy = true; hitEnemy(e, xDps() * share, true); XG.busy = false; }
+  function xNear(x, z, r) { return enemies.filter((e) => e.hp > 0 && !e.asleep && Math.hypot(e.g.position.x - x, e.g.position.z - z) < r + e.radius); }
+  function gearSave() { // the last door stays shut
+    if (!run || run.over || !xHas('door') || !xReady('door')) return false; XG.cd.door = XGEAR.door.cd; P.hp = Math.round(stats().maxHp * 0.3); P.invuln = 2.5; P.burnT = 0; banner('Second Wind!'); shake = Math.max(shake, 0.6); pillar(P.pos.x, P.pos.z, 2.4, 0xffd76a); addRing(P.pos.x, P.pos.z, 8, 0xffd76a, 0.7, true); for (const e of xNear(P.pos.x, P.pos.z, 6)) stunE(e, 1.2); return true;
+  }
+  function gearHurt() {
+    XG.calm = 0; if (!xHas('ember') || !xReady('ember') || run.over) return; XG.cd.ember = XGEAR.ember.cd; addRing(P.pos.x, P.pos.z, 5.2, 0xff7a2a, 0.4, true); burst(P.pos.x, 1.1, P.pos.z, 0xff8a3a, 34, 10, 0.6); shake = Math.max(shake, 0.25); for (const e of xNear(P.pos.x, P.pos.z, 5)) { xHit(e, 0.55); if (e.hp > 0) dotE(e, xDps() * 0.08, 0xff8a3c); }
+  }
+  function gearOnHit(e) {
+    if (XG.busy || allyBlow || !run || run.over || !xHas('idol')) return; XG.hits++; if (XG.hits < 8 || !xReady('idol')) return; XG.hits = 0; XG.cd.idol = XGEAR.idol.cd; const c = e.g.position, L = xNear(c.x, c.z, 9).sort((a, b) => Math.hypot(a.g.position.x - c.x, a.g.position.z - c.z) - Math.hypot(b.g.position.x - c.x, b.g.position.z - c.z)).slice(0, 4);
+    after(0.05, () => { if (!run || run.over) return; for (const q of L) if (q.hp > 0) { const p = q.g.position; lightning(p.x + R(-1.6, 1.6), p.z - 1.4, p.x, p.z, 0x7de0ff, 7); addRing(p.x, p.z, 1.8, 0x7de0ff, 0.25, true); xHit(q, 0.3); } });
+  }
+  function gearDodge(x, z) {
+    if (!run || run.over) return; if (xHas('gale')) { XG.tail = 3; if (gfx.fx) streakFx(x, z, P.face, 4, 1.2, 0x7affd8, 0.3); }
+    if (xHas('quake') && xReady('quake')) { XG.cd.quake = XGEAR.quake.cd; after(0.2, () => { if (!run || run.over) return; const p = P.pos; for (let i = 1; i < 4; i++) after(i * 0.06, () => addRing(p.x, p.z, 1.8 * i, 0xd8a45a, 0.35, true)); burst(p.x, 0.3, p.z, 0xb99a6a, 30, 7, 0.6); shake = Math.max(shake, 0.4); for (const e of xNear(p.x, p.z, 5.4)) { stunE(e, 1); xHit(e, 0.2); } }); }
+    if (xHas('step') && xReady('step')) { XG.cd.step = XGEAR.step.cd; const g = crowdSimple(clsKey()), m = new THREE.MeshBasicMaterial({ color: 0xc07aff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }); g.traverse((q) => { if (q.isMesh) q.material = m; }); g.position.set(x, 0, z); g.rotation.y = P.face; addBfx({ mesh: g, life: 0.75, step(dt, k) { m.opacity = 0.35 + 0.4 * Math.abs(Math.sin(k * 14)); g.scale.setScalar(1 + (k > 0.8 ? (k - 0.8) * 2 : 0)); } }); after(0.75, () => { if (!run || run.over) return; addRing(x, z, 4.6, 0xc07aff, 0.4, true); pillar(x, z, 1.3, 0xc07aff); burst(x, 1.1, z, 0xc07aff, 26, 9, 0.5); for (const e of xNear(x, z, 4.4)) xHit(e, 0.55); }); }
+  }
+  function gearUlt() { if (!xHas('hour') || !run) return; XG.slow = 5; popup(P.pos, 'Time slows down', '#d9c2ff'); for (let i = 1; i < 5; i++) after(i * 0.08, () => addRing(P.pos.x, P.pos.z, 4 * i, 0xb48cff, 0.6, true)); }
+  function gearStep(dt) {
+    for (const k in XG.cd) XG.cd[k] = Math.max(0, XG.cd[k] - dt); XG.tail = Math.max(0, XG.tail - dt); XG.slow = Math.max(0, XG.slow - dt); XG.calm += dt; if (run.over) return; const fight = enemies.some((e) => !e.asleep);
+    if (XG.tail > 0) P.atkCd = Math.max(0, P.atkCd - dt * 0.25); if (xHas('hour') && fight && !(P.ulting > 0)) P.ult = Math.min(100, P.ult + dt * 1.3);
+    if (xHas('oath') && XG.calm > 4 && P.hp < stats().maxHp) { heal(0.02 * dt); if (Math.random() < dt * 5) spark(P.pos.x + R(-0.5, 0.5), R(0.3, 1.6), P.pos.z + R(-0.5, 0.5), 0, 1.1, 0, 0x5af09a, 0.7, 0); }
+    if (xHas('crown')) { XG.tick -= dt; if (XG.tick <= 0) { XG.tick = 0.5; for (const e of xNear(P.pos.x, P.pos.z, 2.9).slice(0, 6)) { xHit(e, 0.07); burst(e.g.position.x, 1.1, e.g.position.z, 0xffe08a, 3, 4, 0.25); } } }
+  }
+  function gearLook(T) { // the shards can be seen everywhere, in headquarters too
+    const on = xHas('crown') && (mode === 'run' || mode === 'hq') && !(run && run.show); if (on && !XG.orb) { const g = XG.orb = new THREE.Group(), m = charMat({ color: 0xffd76a, emissive: 0xb07a10, metalness: 0.75, roughness: 0.2 }, 'metal'); if (m.defines) { delete m.defines.DET; delete m.defines.HYP; } for (let i = 0; i < 3; i++) { const h = new THREE.Group(), b = mesh(h, new THREE.OctahedronGeometry(0.2), m, 0, 0, 0, 0.42, 1.9, 0.8); b.rotation.x = 0.5; h.add(sprite(0, 0, 0, 1.3, 0xffd76a, 0, 0.6)); g.add(h); } scene.add(g); }
+    if (!XG.orb) return; XG.orb.visible = on; if (!on) return; XG.orb.position.set(P.pos.x, 1.15 + (P.pos.y || 0), P.pos.z); XG.orb.children.forEach((h, i) => { const a = T * 3.1 + i * 2.094; h.position.set(Math.sin(a) * 1.75, Math.sin(T * 2.3 + i) * 0.16, Math.cos(a) * 1.75); h.rotation.y = a + 1.57; });
+  }
+  function gearText() { const t = []; for (const s of SLOTS) { const k = xWorn(s); if (!k) continue; const X = XGEAR[k], c = XG.cd[k] || 0; t.push(X.pw.toUpperCase() + (k === 'gale' && XG.tail > 0 ? ' ' + XG.tail.toFixed(1) + 's' : k === 'hour' && XG.slow > 0 ? ' ' + XG.slow.toFixed(1) + 's' : k === 'idol' ? ' ' + Math.min(8, XG.hits) + '/8' : k === 'oath' ? (XG.calm > 4 ? ' healing' : '') : c > 0 ? ' ' + Math.ceil(c) + 's' : X.cd ? ' ready' : '')); } return t; }
+  const xSpare = () => save.items.filter((q) => q.rank === 4 && !q.x).sort((a, b) => (save.equip[a.slot] === a.id) - (save.equip[b.slot] === b.id)); // what you are not wearing goes first
+  function forgeX(k) {
+    const X = XGEAR[k], L = xSpare(); if (!X || mode !== 'hq' || shopTab !== 'armory' || save.items.some((q) => q.x === k) || save.gold < XCOST.gold || matN('star') < XCOST.star || (L.length < XCOST.items && !save.dev)) return; if (!save.dev) { for (const it of L.slice(0, XCOST.items)) { if (save.equip[it.slot] === it.id) save.equip[it.slot] = null; save.items = save.items.filter((q) => q.id !== it.id); } save.gold -= XCOST.gold; save.mats.star -= XCOST.star; }
+    save.nextId = (save.nextId || 1) + 1; const it = { id: save.nextId, slot: X.slot, rank: 5, name: X.name, x: k }; save.items.push(it); if (!xWorn(X.slot)) save.equip[X.slot] = it.id; persist(); renderShop(); const m = $('armMsg'); if (m) m.innerHTML = '<b style="color:#ffd76a">' + X.name + '</b> is finished' + (save.equip[X.slot] === it.id ? ', and you are wearing it.' : '. You can equip it below.'); burst(P.pos.x, 1.2, P.pos.z, X.col, 40, 8, 0.8); pillar(P.pos.x, P.pos.z, 2, X.col);
+  }
+  function renderArmory(list) {
+    const L = xSpare(), st = matN('star'), okG = save.gold >= XCOST.gold, okS = st >= XCOST.star, okI = save.dev || L.length >= XCOST.items, top = document.createElement('div'); top.className = 'armTop';
+    top.innerHTML = '<p class="desc">X-Rank gear is made here and nowhere else. Every piece has a power that helps you in a fight. You can wear one armor, one trinket and one pair of boots.</p><div class="recipe"><span class="mat' + (okG ? '' : ' lack') + '" style="--m:#fbbf24">Gold ' + (save.dev ? '\u221e' : save.gold) + '/' + XCOST.gold + '</span><span class="mat' + (okS ? '' : ' lack') + '" style="--m:#fde68a">Ascendant Star ' + (save.dev ? '\u221e' : st) + '/' + XCOST.star + '</span><span class="mat' + (okI ? '' : ' lack') + '" style="--m:#ffb454">A-Rank items ' + (save.dev ? '\u221e' : L.length) + '/' + XCOST.items + '</span></div><p class="desc" id="armMsg" aria-live="polite">' + (okG && okS && okI ? (save.dev ? 'The developer code pays for everything.' : 'The next piece will use up: ' + L.slice(0, 3).map((q) => q.name + (save.equip[q.slot] === q.id ? ' (you are wearing it)' : '')).join(', ') + '.') : 'Every piece costs all three. A-Rank items come from Rifts 13 and up. Stars come from the Material Market, raids, and sometimes from late guardians.') + '</p>'; list.appendChild(top);
+    for (const s of SLOTS) { const h = document.createElement('div'); h.className = 'shopHead'; h.textContent = { armor: 'Armor', trinket: 'Trinkets', boots: 'Boots' }[s]; list.appendChild(h);
+      for (const k of Object.keys(XGEAR)) { const X = XGEAR[k]; if (X.slot !== s) continue; const own = save.items.find((q) => q.x === k), eq = own && save.equip[s] === own.id, row = document.createElement('div'), info = document.createElement('div'), b = document.createElement('button'); row.className = 'item'; row.dataset.x = k; info.innerHTML = '<div class="name" style="color:' + hex2css(X.col) + '">[X] ' + X.name + '</div><div class="meta">' + itemText({ slot: s, rank: 5 }).replace(/^\w+: /, '') + '</div><div class="desc"><b>' + X.pw + ':</b> ' + X.t + '</div>'; b.textContent = eq ? 'Wearing it' : own ? 'Equip' : 'Forge'; b.disabled = !!eq || (!own && !(okG && okS && okI)); b.addEventListener('click', () => { if (own) { save.equip[s] = own.id; persist(); renderShop(); } else forgeX(k); }); row.appendChild(info); row.appendChild(b); list.appendChild(row); } }
   }
   function itemValue(it) { return 15 * (it.rank + 1) * (it.rank + 1); }
   function gear() {
@@ -1632,7 +1687,7 @@
     fxTime.value = T % 1000;
     for (const l of fxLights) l.intensity = Math.max(0, l.intensity - dt * 7);
     shake = Math.max(0, shake - dt * 1.4);
-    if (hqGroup.visible) { updateHqLook(dt, T); folkMove(T); crowdStep(dt, T); }
+    gearLook(T); if (hqGroup.visible) { updateHqLook(dt, T); folkMove(T); crowdStep(dt, T); }
   }
 
   // ---------- Headquarters world ----------
@@ -1815,6 +1870,7 @@
     { id: 'market', x: MKT_POS.x, z: MKT_POS.z, range: 3.9, text: 'Press E \u2014 Material Market' },
     { id: 'map', x: MAP_POS.x, z: MAP_POS.z, range: 4.4, text: 'Press E \u2014 Rift Map' },
     { id: 'gate', x: 0, z: -HQ_HD + 5, range: 5.5, text: 'Press E \u2014 Rift Gate: choose a Rift' },
+    { id: 'armory', x: 24.2, z: -30, range: 3.6, text: 'Press E \u2014 Armory: X-Rank gear' },
     { id: 'five', x: -21.6, z: 27, range: 3.5, text: 'Press E \u2014 Watch the five healers' },
     { id: 'board', x: HQ_HW - 2, z: 0, range: 3.4, text: 'Press E \u2014 Mission Board: choose a Rift' },
     { id: 'marr', x: 3.4, z: -4.6, range: 2.6, text: 'Press E \u2014 Talk to Commander Marr' },
@@ -4893,7 +4949,7 @@
   const inPlace = (p, r) => { if (exploring()) return walkClamp(p, 1.2); const d = Math.hypot(p.x, p.z); if (d > r) { p.x *= r / d; p.z *= r / d; } return p; }, spotNear = (r0, r1) => { const a = R(0, TAU), d = R(r0, r1); return inPlace({ x: P.pos.x + Math.sin(a) * d, z: P.pos.z + Math.cos(a) * d }, (run.map && run.map.lock ? run.map.lock.r : ARENA) - 2.5); }, pDist = (x, z) => Math.hypot(P.pos.x - x, P.pos.z - z);
   function spotAny(r) { if (exploring()) { for (let i = 0; i < 12; i++) { const a = R(0, TAU), d = R(5, 19), x = P.pos.x + Math.sin(a) * d, z = P.pos.z + Math.cos(a) * d; if (walkable(x, z, 1.5)) return { x, z }; } return spotNear(3, 8); } const a = R(0, TAU), d = Math.sqrt(Math.random()) * (r || 20); return { x: Math.sin(a) * d, z: Math.cos(a) * d }; }
   const inNode = (n, r0) => { const a = R(0, TAU), d = R(r0 || 2.5, Math.max(3, n.r - 2)); return { x: n.x + Math.sin(a) * d, z: n.z + Math.cos(a) * d }; }, hubNode = () => { const m = run.map; let b = m.camps[0], bd = 1e9; for (const n of m.camps) { let d = 0; for (const q of m.N) d += Math.hypot(q.x - n.x, q.z - n.z); if (d < bd) { bd = d; b = n; } } return b; };
-  function envHurt(pct, why) { if (P.invuln > 0 || run.over) return false; const n = Math.max(1, Math.round(stats().maxHp * pct * (P.block ? 0.4 : 1))); P.hp -= n; P.invuln = 0.45; popup(P.pos, '-' + n, '#f87171'); const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 120); if (P.hp <= 0) { P.hp = 0; endRun(false); } return true; }
+  function envHurt(pct, why) { if (P.invuln > 0 || run.over) return false; const n = Math.max(1, Math.round(stats().maxHp * pct * (P.block ? 0.4 : 1))); P.hp -= n; P.invuln = 0.45; popup(P.pos, '-' + n, '#f87171'); const h = $('hurt'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 120); if (P.hp <= 0 && !gearSave()) { P.hp = 0; endRun(false); } return true; }
   function envHit(x, z, r, frac, stun) { for (const e of enemies.slice()) if (e.hp > 0 && Math.hypot(e.g.position.x - x, e.g.position.z - z) < r + e.radius) { if (stun && !e.boss) e.stun = Math.max(e.stun, stun); allyHit(e, e.maxHp * frac * (e.boss ? 0.12 : e.champ ? 0.3 : 1), 0xffc070); } }
   function eZone(x, z, r, wait, pct, frac, c, fx, stun) { addRing(x, z, r, c, wait, false); after(wait, () => { if (!rxOn()) return; addRing(x, z, r, c, 0.3, true); if (fx) fx(x, z); else pillar(x, z, r * 0.45, c); if (pDist(x, z) < r) envHurt(pct); envHit(x, z, r, frac, stun); }); }
   const rxProp = (m, zone) => { scene.add(m); run.rx.props.push({ m, room: !zone }); return m; }, dropProp = (m) => { scene.remove(m); const L = run && run.rx ? run.rx.props : [], i = L.findIndex((q) => q.m === m); if (i >= 0) L.splice(i, 1); };
@@ -5180,7 +5236,7 @@
     popup(e.g.position, crit ? amount + '!' : String(amount), shl ? '#cbd5e1' : crit ? '#ff9f43' : '#fde68a');
     vfxHit(e);
     if (!P.barrage && !(P.ulting > 0)) P.ult = Math.min(100, P.ult + (P.beam ? 0.6 : 3));
-    focusOnHit(e);
+    focusOnHit(e); gearOnHit(e);
     if (!e.boss && !noKnock) {
       const dx = e.g.position.x - P.pos.x, dz = e.g.position.z - P.pos.z;
       const d = Math.hypot(dx, dz) || 1;
@@ -5246,7 +5302,7 @@
     const h = $('hurt');
     h.classList.add('on');
     setTimeout(() => h.classList.remove('on'), 120);
-    if (P.hp <= 0) { P.hp = 0; endRun(false); }
+    if (P.hp <= 0 && gearSave()) return; if (P.hp <= 0) { P.hp = 0; endRun(false); return; } gearHurt();
   }
 
   // ---------- Player actions ----------
@@ -6010,7 +6066,7 @@
     P.swing = 0.25;
     ULTS[id].run();
     P.ult = 0;
-    banner(ULTS[id].name + '!');
+    banner(ULTS[id].name + '!'); gearUlt();
   }
   function ultFlash() {
     shake = Math.max(shake, 0.4); shockFx(P.pos.x, P.pos.z, 7, col(), 0.6); if (gfx.fx > 1) pillar(P.pos.x, P.pos.z, 1.5, col());
@@ -6145,6 +6201,7 @@
     }
     if (P.pact > 0) t.push('PACT +40% dmg ' + P.pact.toFixed(1) + 's');
     if (P.rage > 0) t.push('RAGE +35% atk speed ' + P.rage.toFixed(1) + 's');
+    t.push.apply(t, gearText());
     if (P.wind > 0) t.push('TAILWIND +30% speed ' + P.wind.toFixed(1) + 's');
     return t.join(' \u00b7 ');
   }
@@ -6200,7 +6257,7 @@
     if (dir.lengthSq() > 0) P.dodgeDir.copy(dir.normalize());
     else P.dodgeDir.set(Math.sin(P.face), 0, Math.cos(P.face));
     P.face = Math.atan2(P.dodgeDir.x, P.dodgeDir.z);
-    P.dodgeT = 0.22;
+    P.dodgeT = 0.22; gearDodge(P.pos.x, P.pos.z);
     P.dodgeCd = 0.8 / agiSpeed();
     P.invuln = Math.max(P.invuln, 0.3);
   }
@@ -6242,7 +6299,7 @@
       if (save.hpPot <= 0 || P.hp >= s.maxHp || P.potH > 0) return;
       { const bx = run.trial || run.box; if (bx) { if (bx.pots >= TRIAL_POTS) { popup(P.pos, 'No more potions in this fight', '#fca5a5'); return; } bx.pots++; } }
       save.hpPot--; P.potH = 12;
-      P.hp = Math.min(s.maxHp, P.hp + s.maxHp * 0.4);
+      P.hp = Math.min(s.maxHp, P.hp + s.maxHp * (xHas('oath') ? 0.6 : 0.4));
       popup(P.pos, 'Heal', '#4ade80');
     } else {
       if (save.mpPot <= 0 || P.mp >= s.maxMp || P.potM > 0) return;
@@ -6290,8 +6347,9 @@
     P.block = false; P.lmb = false; P.rmb = false;
     updateObjective();
     if (!save.equipped) openPick(); else playPending();
-    checkXNotices();
+    checkXNotices(); armoryHint();
   }
+  function armoryHint() { if (save.armTold || !save.equipped || save.dev || xSpare().length < 3 || matN('star') < 1 || save.gold < XCOST.gold) return; save.armTold = 1; persist(); showNotice('The Armory has work for you', 'You have an Ascendant Star, three A-Rank items and ' + XCOST.gold + ' gold. Take them to the forge in the Armory, on the right side of the hall near the Rift Gate. It is the only place that makes X-Rank gear, and every piece has its own power.'); }
 
   let pickCls = 'dagger', shopCls = null;
   function classTabs(cur, cb) {
@@ -6328,6 +6386,7 @@
     if (!hqNear) return;
     if (hqNear.id === 'shop') openShop();
     else if (hqNear.id === 'market') openShop('market');
+    else if (hqNear.id === 'armory') openShop('armory');
     else if (hqNear.id === 'map' || hqNear.id === 'gate' || hqNear.id === 'board') openMap();
     else if (hqNear.id === 'marr') talkMarr();
     else if (hqNear.id === 'five') watchDrill();
@@ -6362,7 +6421,7 @@
     const p = $('prompt');
     const ti = $('tInteract');
     ti.classList.toggle('hidden', !(hqNear && !paused));
-    if (hqNear) ti.textContent = { shop: 'Shop', market: 'Market', map: 'Rift Map', gate: 'Rift Map', board: 'Rift Map', wren: 'Journal' }[hqNear.id] || 'Talk';
+    if (hqNear) ti.textContent = { shop: 'Shop', market: 'Market', armory: 'Armory', map: 'Rift Map', gate: 'Rift Map', board: 'Rift Map', wren: 'Journal' }[hqNear.id] || 'Talk';
     if (hqNear && !paused) {
       p.textContent = hqNear.text;
       p.classList.remove('hidden');
@@ -6551,7 +6610,7 @@
     WAVES = mission ? [5, 7, 9] : ZONE_WAVES[0].slice();
     run = { level, mission: mission || null, wave: 0, delay: 1.2, earned: 0, kills: 0, over: false, found: [], zone: 0, order: mission ? [3] : riftZones(level) };
     run.zones = run.order.length; run.theme = run.order[0];
-    P.cdG = 0; P.streak = 0; P.streakT = 0; P.streakMax = false; P.steady = 0; P.burnT = 0; P.chill = 0; P.combo = 0; P.comboT = 0; P.sig = 0; P.potH = 0; P.potM = 0; P.ulting = 0; P.pact = 0; P.rage = 0; P.wind = 0;
+    P.cdG = 0; P.streak = 0; P.streakT = 0; P.streakMax = false; P.steady = 0; P.burnT = 0; P.chill = 0; P.combo = 0; P.comboT = 0; P.sig = 0; P.potH = 0; P.potM = 0; P.ulting = 0; P.pact = 0; P.rage = 0; P.wind = 0; XG.cd = {}; XG.hits = 0; XG.calm = 9; XG.tail = 0; XG.slow = 0;
     applyTheme(run.theme);
     mode = 'run';
     paused = false;
@@ -6723,7 +6782,7 @@
 
   let shopTab = 'forge';
   function openShop(tab) {
-    shopCls = null; shopTab = tab === 'market' ? 'market' : 'forge';
+    shopCls = null; shopTab = tab === 'market' ? 'market' : tab === 'armory' && mode === 'hq' ? 'armory' : 'forge';
     if (mode !== 'hq' && mode !== 'run') return;
     if (isOpen('shop') || isOpen('mapOv')) return;
     shopWasPaused = paused;
@@ -6754,6 +6813,7 @@
     $('shopGold').textContent = 'Gold: ' + goldN();
     const list = $('shopList');
     list.innerHTML = '';
+    if (shopTab === 'armory') { $('shopTitle').textContent = 'The Armory'; renderArmory(list); return; }
     const tabs = document.createElement('div'); tabs.className = 'shopTabs';
     for (const t of [['forge', 'Potions and forge'], ['market', 'Material market']]) { const b = document.createElement('button'); b.textContent = t[1]; b.id = 'tab_' + t[0]; b.className = shopTab === t[0] ? 'on' : ''; b.setAttribute('aria-pressed', shopTab === t[0]); b.addEventListener('click', () => { shopTab = t[0]; renderShop(); $('shop').firstElementChild.scrollTop = 0; }); tabs.appendChild(b); }
     list.appendChild(tabs); $('shopTitle').textContent = shopTab === 'market' ? 'Material Market' : 'Vanguard Shop';
@@ -6833,7 +6893,7 @@
     const ihead = document.createElement('div');
     ihead.className = 'shopHead';
     ihead.textContent = 'Items (one per slot)';
-    list.appendChild(ihead);
+    list.appendChild(ihead); { const q = document.createElement('div'); q.className = 'desc'; q.style.padding = '8px 0 2px'; q.textContent = 'X-Rank gear is not sold here. Only the Armory in headquarters can make it.'; list.appendChild(q); }
     if (!save.items.length) {
       const none = document.createElement('div');
       none.className = 'desc';
@@ -6857,7 +6917,7 @@
       const sell = document.createElement('button');
       sell.textContent = 'Sell (' + itemValue(it) + 'g)';
       sell.addEventListener('click', () => sellItem(it.id));
-      btns.appendChild(sell);
+      if (!it.x) btns.appendChild(sell);
       row.appendChild(info);
       row.appendChild(btns);
       list.appendChild(row);
@@ -7051,9 +7111,9 @@
     if (P.burnT > 0) {
       P.burnT -= dt;
       P.hp -= s.maxHp * 0.02 * dt;
-      if (P.hp <= 0 && !run.over) { P.hp = 0; endRun(false); return; }
+      if (P.hp <= 0 && !run.over && !gearSave()) { P.hp = 0; endRun(false); return; }
     }
-    P.atkCd = Math.max(0, P.atkCd - dt);
+    P.atkCd = Math.max(0, P.atkCd - dt); gearStep(dt);
     P.swing = Math.max(0, P.swing - dt);
     P.potH = Math.max(0, P.potH - dt); P.potM = Math.max(0, P.potM - dt);
     P.dodgeCd = Math.max(0, P.dodgeCd - dt); P.defCd = Math.max(0, (P.defCd || 0) - dt); P.defT = Math.max(0, (P.defT || 0) - dt);
@@ -7158,7 +7218,7 @@
       if (e.tough && !e.stand && e.hp < e.maxHp * 0.25) lastStand(e);
       if (e.hex > 0) e.hex -= dt;
       if (e.asleep) { if (napStep(e, dt)) continue; } else farStep(e, dt);
-      e.speed = e.baseSpeed * (e.hex > 0 ? 0.65 : 1);
+      e.speed = e.baseSpeed * (e.hex > 0 ? 0.65 : 1) * (XG.slow > 0 ? 0.5 : 1);
       if (e.defLock > 0) e.defLock -= dt;
       if (e.vs) { vespTick(e, dt); if (run.over) return; if (e.hp <= 0) continue; }
       if (e.stun > 0) {
@@ -7295,8 +7355,8 @@
     for (let i = enemyShots.length - 1; i >= 0; i--) {
       const sh = enemyShots[i]; if (!sh) continue; let ph = false;
       sh.life -= dt; if (sh.fn) sh.fn(dt);
-      sh.mesh.position.x += sh.vx * dt;
-      sh.mesh.position.z += sh.vz * dt;
+      sh.mesh.position.x += sh.vx * dt * (XG.slow > 0 ? 0.5 : 1);
+      sh.mesh.position.z += sh.vz * dt * (XG.slow > 0 ? 0.5 : 1);
       let gone = sh.life <= 0 || (exploring() ? mapSd(run.map, sh.mesh.position.x, sh.mesh.position.z) > 1 : Math.hypot(sh.mesh.position.x, sh.mesh.position.z) > ARENA + 2);
       if (!gone && P.invuln <= 0 && Math.hypot(sh.mesh.position.x - P.pos.x, sh.mesh.position.z - P.pos.z) < (sh.r || 0.9)) {
         hurtPlayer(sh.dmg, sh.by); ph = true; if (sh.chill) P.chill = sh.chill;
@@ -7862,7 +7922,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
