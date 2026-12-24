@@ -4,6 +4,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 
 ## How the game is built
 - The whole game is `../index.html`: one file, Three.js r128 from cdnjs, one big strict-mode script. No build step. Edit it directly.
+- Many lines are long: a `//` comment in the middle of one switches off the rest of it, and `node --check` does not notice. Use `/* */` there.
 - Edit with small exact replacements and check that each old text was found exactly once. The file is about 1 MB, so search it, don't read it top to bottom.
 - Saves live in `localStorage`: `fantasyGamesProto_v1` (progress) and `fantasyGamesGfx_v1` (graphics). **Never rename them, never wipe them.** Old saves must keep loading: give every new save field a default.
 - `?debug` in the address exposes `window.__dbg` for the tests. Add new things there if a test needs them.
@@ -59,6 +60,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v92: The fewer shadows stand, the stronger each one is (`fewPower`: damage and health, `fewSpeed`: attack speed), for all of them and at any moment; it replaces `SOLO`. Gravecall has a third choice, only one (`gravecall('one')`), and sends home whoever does not belong to the choice, for free.
 - v91: From Rift 50 on (once the Ant of Death is beaten) all monsters and bosses have 4.5 times the health, hit 20% harder, move 12% faster and pay 2.5 times the gold (`DEEP_K`). Raids, duels, trials and the tannery are not touched.
 - v90: After the Ant of Death is beaten the Rift Map opens on Rift 50 and up (`deepOn`, `deepTop`, `save.deep`), because his shadow makes small Rifts too easy. The story Rifts (`save.rift`) keep their own page behind a button, so no story is skipped. Test: `node dev/deep.js index.html`.
 - v89: What a shadow or a friend kills can never hurt the player any more (exploding bloats, fake monsters, Last Words): `hurtPlayer` and `envHurt` do nothing while `allyBlow` is set.
