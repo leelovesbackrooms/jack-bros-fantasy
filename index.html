@@ -5769,7 +5769,7 @@
   const crescGeo = () => { const s = new THREE.Shape(); s.absarc(0, 0, 1, -1.25, 1.25, false); s.absarc(-0.52, 0, 1.06, 1.02, -1.02, true); const g = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 22 }); g.translate(-0.45, 0, -0.035); return g; }; let crescG = null;
   function crescent(r, c) { const m = new THREE.Mesh(crescG || (crescG = crescGeo()), new THREE.MeshBasicMaterial({ color: c || 0xe6ebff, transparent: true, opacity: 0.95 })); m.scale.setScalar(r); return m; }
   function moonbeam(x, z, r, dmg, o) { // a column of moonlight, with a crescent turning at its foot
-    pillar(x, z, r * 0.42, moonCol); const g = new THREE.Group(), c = crescent(r * 0.62, 0xdfe6ff); c.rotation.x = -Math.PI / 2; g.add(c); g.position.set(x, 0.12, z); prop(g, 0.45, (k) => { c.rotation.z = k * 4; g.scale.setScalar(0.6 + k * 0.6); c.material.opacity = 0.95 * (1 - k); }); area(x, z, r, dmg, Object.assign({ color: moonCol }, o));
+    pillar(x, z, r * 0.42, moonCol); magicFloor(x, z, r * 1.1, 0x818cf8, 0.7); const g = new THREE.Group(), c = crescent(r * 0.62, 0xdfe6ff); c.rotation.x = -Math.PI / 2; g.add(c); g.position.set(x, 0.12, z); prop(g, 0.45, (k) => { c.rotation.z = k * 4; g.scale.setScalar(0.6 + k * 0.6); c.material.opacity = 0.95 * (1 - k); }); area(x, z, r, dmg, Object.assign({ color: moonCol }, o));
   }
   function moonDrop(x, z, r, fall, land) { // a whole moon falls out of the sky
     const m = moonBall(r), sx = P.pos.x, sz = P.pos.z, dx = x - sx, dz = z - sz; addRing(x, z, r * 2, moonCol, fall, false); prop(m, fall, (k) => { const q = k * k; m.position.set(x - dx * 0.35 * (1 - q), r * 0.6 + 19 * (1 - q), z - dz * 0.35 * (1 - q)); m.userData.ball.rotation.y = k * 3; }); after(fall, () => { if (!run || run.over) return; for (let i = 0; i < 3; i++) addRing(x, z, r * (1.6 + i * 0.8), i % 2 ? 0x818cf8 : moonCol, 0.4 + i * 0.12, true); burst(x, 1, z, 0xdfe6ff, 26, 9, 0.8); shake = Math.max(shake, 0.5); land(); });
@@ -5782,7 +5782,7 @@
   }
   function skMoonpierce() { // an arrow through three moon gates, and the light falls in behind it
     faceNearest(34); const a = P.face, x = P.pos.x, z = P.pos.z; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), r = new THREE.Mesh(new THREE.TorusGeometry(1.15 + i * 0.3, 0.07, 8, 44), glowMat(i % 2 ? 0x818cf8 : 0xe6ebff, 0.95)), c = crescent(0.8 + i * 0.2, 0xc7d2fe); g.add(r); g.add(c); g.position.set(x + Math.sin(a) * (2 + i * 2.4), 1.35, z + Math.cos(a) * (2 + i * 2.4)); g.rotation.y = a; prop(g, 0.55, (k) => { g.scale.setScalar(0.4 + Math.min(1, k * 4) * 0.6); c.rotation.z = k * 5; r.material.opacity = 0.95 * (1 - k); c.material.opacity = 0.9 * (1 - k); }); }
-    streakFx(x, z, a, 27, 2.6, 0x818cf8, 0.34, 1.3); dashHit(26, 1.3, skillBase() * 3, null, true); shake = Math.max(shake, 0.25); for (let i = 0; i < 6; i++) after(0.16 + i * 0.07, () => { if (run && !run.over) moonbeam(x + Math.sin(a) * (3 + i * 3.6), z + Math.cos(a) * (3 + i * 3.6), 1.7, skillBase() * 0.4, { quiet: true }); });
+    for (let i = 0; i < 4; i++) magicGate(x + Math.sin(a) * (0.6 + i * 5), 1.3, z + Math.cos(a) * (0.6 + i * 5), a, 1.7 - i * 0.25, 0x818cf8, 0.55, i * 0.04); streakFx(x, z, a, 27, 2.6, 0x818cf8, 0.34, 1.3); dashHit(26, 1.3, skillBase() * 3, null, true); shake = Math.max(shake, 0.25); for (let i = 0; i < 6; i++) after(0.16 + i * 0.07, () => { if (run && !run.over) moonbeam(x + Math.sin(a) * (3 + i * 3.6), z + Math.cos(a) * (3 + i * 3.6), 1.7, skillBase() * 0.4, { quiet: true }); });
   }
   function skMoonMark() { // the mark calls moonlight down on whatever wears it
     const t = faceNearest(34); if (!t) return; t.hex = 8; stunE(t, 1.5); addRing(t.g.position.x, t.g.position.z, 2, col(), 1, false); popup(t.g.position, 'Marked', hex2css(col())); P.atkCd = 0; P.combo = 1; P.comboT = 3;
@@ -5790,9 +5790,9 @@
   }
   function spMoonfall() { const p = tpos(faceNearest(34), 9); moonDrop(p.x, p.z, 2.6, 0.55, () => { area(p.x, p.z, 5.5, skillBase() * 4.2, { stun: 1, color: moonCol }); field(p.x, p.z, { r: 4.6, t: 2.4, every: 0.4, dmg: skillBase() * 0.2, slow: true, color: 0x818cf8 }); }); }
   function ulLunar() { // a giant moon rises, you fire its light, and then you bring it down
-    P.invuln = Math.max(P.invuln, 1); const a0 = P.face, sky = moonBall(6.5), x0 = P.pos.x + Math.sin(a0) * 30, z0 = P.pos.z + Math.cos(a0) * 30; prop(sky, 2.55, (k) => { sky.position.set(x0, -4 + Math.min(1, k * 4) * 17, z0); sky.userData.ball.rotation.y = k * 1.6; }); const o = sprite(P.pos.x, 1.6, P.pos.z, 0.5, 0xffffff, 0, 1); prop(o, 0.6, (k) => { o.position.set(P.pos.x + Math.sin(P.face) * 1.2, 1.5, P.pos.z + Math.cos(P.face) * 1.2); o.scale.setScalar(0.5 + k * 4); });
+    P.invuln = Math.max(P.invuln, 1); const a0 = P.face, sky = moonBall(6.5), x0 = P.pos.x + Math.sin(a0) * 30, z0 = P.pos.z + Math.cos(a0) * 30; magicFloor(P.pos.x, P.pos.z, 5, 0x818cf8, 2.9, true); magicHeld(0x818cf8, 1.9, 2.5); prop(sky, 2.55, (k) => { sky.position.set(x0, -4 + Math.min(1, k * 4) * 17, z0); sky.userData.ball.rotation.y = k * 1.6; }); const o = sprite(P.pos.x, 1.6, P.pos.z, 0.5, 0xffffff, 0, 1); prop(o, 0.6, (k) => { o.position.set(P.pos.x + Math.sin(P.face) * 1.2, 1.5, P.pos.z + Math.cos(P.face) * 1.2); o.scale.setScalar(0.5 + k * 4); });
     for (let i = 0; i < 16; i++) after(0.55 + i * 0.11, () => { const t = target(40); if (t) { let d = dirTo(t.g.position.x, t.g.position.z) - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); P.face += Math.max(-0.35, Math.min(0.35, d)); } P.swing = 0.25; const x = P.pos.x + Math.sin(P.face), z = P.pos.z + Math.cos(P.face); streakFx(x, z, P.face, 40, 4.2, 0x818cf8, 0.26, 1.3); if (gfx.fx > 1) streakFx(x, z, P.face, 40, 1.1, 0xe0e7ff, 0.2, 1.3); if (!gfx.fx) lightning(x, z, x + Math.sin(P.face) * 30, z + Math.cos(P.face) * 30, col()); dashHit(38, 2.6, skillBase() * 1.5, { quiet: true }, true); if (t && i % 4 === 0) moonbeam(t.g.position.x, t.g.position.z, 2.8, skillBase() * 0.9, { quiet: true }); shake = Math.max(shake, 0.2); });
-    after(2.1, () => { if (!run || run.over) return; const t = target(40), p = tpos(t, 10); banner('MOONFALL'); moonDrop(p.x, p.z, 5.4, 0.5, () => area(p.x, p.z, 9.5, skillBase() * 7, { stun: 1.2, color: moonCol })); });
+    after(2.1, () => { if (!run || run.over) return; const t = target(40), p = tpos(t, 10); banner('MOONFALL'); magicFloor(p.x, p.z, 9, 0x818cf8, 1.4); moonDrop(p.x, p.z, 5.4, 0.5, () => area(p.x, p.z, 9.5, skillBase() * 7, { stun: 1.2, color: moonCol })); });
   }
   function atChakram(w, fin, d) { shoot({ n: fin ? 2 : 1, spread: 0.45, speed: 24, life: 1.1, dmg: d, shape: 'ring', rad: 0.8, back: true, basic: true }); }
 
@@ -5862,17 +5862,17 @@
     faceNearest(24);
     const b = BEAMS[id], T = gfx.fx, c = col(), g = new THREE.Group(), mats = [], turn = [];
     const tube = (r, m, k) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r * (k || 1), r, 1, T > 1 ? 20 : 10, 1, true), m); q.geometry.rotateX(Math.PI / 2); q.geometry.translate(0, 0, 0.5); g.add(q); return q; };
-    if (T) { // crossed energy sheets around a solid core
+    if (T > 1) { /* magicBeam draws all of it */ } else if (T) { // crossed energy sheets around a solid core
       const m = fxMat(6, c, { c2: c, amp: T > 1 ? 0.2 : 0.42 }), n = T > 1 ? 3 : 2; mats.push(m);
       for (let i = 0; i < n; i++) { const p = new THREE.PlaneGeometry(b.wid * 3.4, 1); p.rotateX(Math.PI / 2); p.translate(0, 0, 0.5); const q = new THREE.Mesh(p, m); q.rotation.z = i * Math.PI / n; g.add(q); turn.push(q); }
       tube(b.wid * 0.42, glowMat(c, T > 1 ? 0.16 : 0.3));
       if (T > 1) { const s = fxMat(5, c, { c2: c, amp: 0.13 }); mats.push(s); const q = tube(b.wid * 0.8, s, 1.15); turn.push(q); }
     } else tube(b.wid * 0.55, glowMat(c, 0.5));
-    tube(b.wid * (T ? 0.13 : 0.18), id === 'void' ? new THREE.MeshBasicMaterial({ color: 0x08000f }) : glowMat(0xffffff, T > 1 ? 0.4 : T ? 0.55 : 0.8));
+    if (T < 2 || id === 'void') tube(b.wid * (T ? 0.13 : 0.18), id === 'void' ? new THREE.MeshBasicMaterial({ color: 0x08000f }) : glowMat(0xffffff, T > 1 ? 0.4 : T ? 0.55 : 0.8));
     const tip = sprite(0, 0, 0, 2.6, c, 0, 1), muz = sprite(0, 0, 0, 2.2, c, 0, 1), rings = [];
-    if (T > 1) for (let i = 0; i < (T > 2 ? 5 : 3); i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(b.wid * 0.85, 0.025, 5, 26), glowMat(c, 0.7)); r.userData.u = i / (T > 2 ? 5 : 3); g.add(r); rings.push(r); }
+    if (T < 0) for (let i = 0; i < (T > 2 ? 5 : 3); i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(b.wid * 0.85, 0.025, 5, 26), glowMat(c, 0.7)); r.userData.u = i / (T > 2 ? 5 : 3); g.add(r); rings.push(r); }
     scene.add(g); scene.add(tip); scene.add(muz);
-    P.beam = { id, b, g, tip, muz, rings, turn, mats, t: 0, tick: 0, arc: 0, touch: new Map(), mg: T > 1 ? magicBeam(c, b.wid * 1.2) : null }; if (P.beam.mg) scene.add(P.beam.mg.g);
+    P.beam = { id, b, g, tip, muz, rings, turn, mats, t: 0, tick: 0, arc: 0, touch: new Map(), mg: T > 1 ? magicBeam(c, b.wid * 1.05, true) : null }; if (P.beam.mg) scene.add(P.beam.mg.g);
     addRing(P.pos.x, P.pos.z, 1.6, c, 0.3, true);
   }
   function stopBeam(cd) {
@@ -6253,22 +6253,22 @@
   }
   // Frost Scepter: everything freezes solid, then shatters
   function ulWinter() {
-    const x = P.pos.x, z = P.pos.z; area(x, z, 15, skillBase() * 1.2, { slow: 6 }); field(x, z, { r: 13, t: 3, every: 0.5, dmg: skillBase() * 0.25, slow: 2 });
+    const x = P.pos.x, z = P.pos.z; magicFloor(x, z, 12, 0x38bdf8, 3.4); area(x, z, 15, skillBase() * 1.2, { slow: 6 }); field(x, z, { r: 13, t: 3, every: 0.5, dmg: skillBase() * 0.25, slow: 2 });
     const ice = []; for (const e of enemies) { e.stun = Math.max(e.stun, e.boss ? 1.4 : 3); if (ice.length < 14) { const s = MONSTERS[e.kind].size, b = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), charMat({ color: 0xa8e6ff, transparent: true, opacity: 0.42, roughness: 0.08, flatShading: true, emissive: 0x16506e }, 'slime')); b.scale.set(1.05 * s, 1.25 * s, 1.05 * s); ice.push(b); prop(b, 2.9, (k) => { b.position.set(e.g.position.x, 0.95 * s, e.g.position.z); if (e.hp <= 0) b.visible = false; b.material.opacity = Math.min(0.45, k * 8); }).userData.own = true; } }
     for (let i = 0; i < 16; i++) after(i * 0.05, () => { const a = i * 2.4, r = 3 + i * 0.6, m = new THREE.Mesh(new THREE.ConeGeometry(R(0.35, 0.7), R(2, 4.2), 6), litMat({ color: 0xbfeaff, emissive: 0x2a86b8, emissiveIntensity: 0.5, flatShading: true, roughness: 0.15, transparent: true, opacity: 0.5 })); m.position.set(x + Math.cos(a) * r, 1.2, z + Math.sin(a) * r); m.rotation.set(R(-0.3, 0.3), 0, R(-0.3, 0.3)); m.userData.own = true; prop(m, 2.6, (k) => { m.scale.setScalar(Math.min(1, k * 12)); m.material.opacity = 0.8 * Math.min(1, (1 - k) * 5); }); });
     after(2.9, () => { shake = 0.55; for (const e of enemies.slice()) area(e.g.position.x, e.g.position.z, 1.6, skillBase() * 2.6); addRing(x, z, 13, 0xffffff, 0.6, true); });
   }
   // Storm Orb: the sky opens and lightning hunts everything
   function ulSky() {
-    const n = 22 + ultRk() * 3; addRing(P.pos.x, P.pos.z, 9, col(), 0.6, true);
-    for (let i = 0; i < n; i++) after(i * 0.12, () => { const t = enemies[Math.floor(Math.random() * enemies.length)]; if (!t) return; const x = t.g.position.x, z = t.g.position.z; for (let q = 0; q < (gfx.fx > 1 ? 2 : 1); q++) lightning(x + R(-2, 2), z + R(-2, 2), x, z, q ? 0xffffff : col(), 15); area(x, z, 2.2, skillBase() * 0.95, { stun: 0.3 }); if (i % 4 === 0) chainHit(t, skillBase() * 0.6, 3); shake = Math.max(shake, 0.2); });
+    const n = 22 + ultRk() * 3; addRing(P.pos.x, P.pos.z, 9, col(), 0.6, true); magicFloor(P.pos.x, P.pos.z, 7, col(), 3.2, true);
+    for (let i = 0; i < n; i++) after(i * 0.12, () => { const t = enemies[Math.floor(Math.random() * enemies.length)]; if (!t) return; const x = t.g.position.x, z = t.g.position.z; if (i % 3 === 0) magicFloor(x, z, 2.4, col(), 0.7); for (let q = 0; q < (gfx.fx > 1 ? 2 : 1); q++) lightning(x + R(-2, 2), z + R(-2, 2), x, z, q ? 0xffffff : col(), 15); area(x, z, 2.2, skillBase() * 0.95, { stun: 0.3 }); if (i % 4 === 0) chainHit(t, skillBase() * 0.6, 3); shake = Math.max(shake, 0.2); });
   }
   // Void Grimoire: a black hole that swallows the arena, then collapses
   function ulHole() {
     const p = tpos(faceNearest(22), 7), g = new THREE.Group(); g.position.set(p.x, 1.9, p.z); g.userData.own = true;
     g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshBasicMaterial({ color: 0x000000 }))); const halo = sprite(0, 0, 0, 6, col(), 0, 0.8); halo.renderOrder = -1; g.add(halo); const disc = new THREE.Mesh(unitPlane, gfx.fx ? fxMat(3, col(), { sty: 4, c2: 0xff8ad8 }) : glowMat(col(), 0.3)); disc.scale.setScalar(3.6); disc.rotation.x = 0.28; g.add(disc); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.05, 8, 48), glowMat(0xffffff, 0.9)); g.add(rim);
     prop(g, 3.4, (k, dt) => { const s = Math.min(1, k * 5) * (k > 0.93 ? (1 - k) / 0.07 : 1) * (1 + Math.sin(k * 60) * 0.03); g.scale.setScalar(Math.max(0.01, s * 1.25)); disc.rotation.y += dt * 2; rim.quaternion.copy(camera.quaternion); if (gfx.particles) for (let q = 0; q < 2; q++) { const a = Math.random() * 6.283, r = R(5, 9); spark(p.x + Math.cos(a) * r, R(0.2, 3), p.z + Math.sin(a) * r, -Math.cos(a) * r * 1.6 - Math.sin(a) * 4, 0, -Math.sin(a) * r * 1.6 + Math.cos(a) * 4, col(), 0.55, 0); } });
-    field(p.x, p.z, { r: 10, t: 3.3, every: 0.3, dmg: skillBase() * 0.32, pull: 7.5 });
+    magicFloor(p.x, p.z, 9, col(), 3.6); field(p.x, p.z, { r: 10, t: 3.3, every: 0.3, dmg: skillBase() * 0.32, pull: 7.5 });
     after(3.4, () => { shake = 0.65; pillar(p.x, p.z, 3.4, col()); area(p.x, p.z, 8.5, skillBase() * 4.2, { push: 3, stun: 1 }); addRing(p.x, p.z, 8.5, 0xffffff, 0.7, true); });
   }
   // Titan Hammer: one colossal hammer, three quakes
@@ -6294,9 +6294,9 @@
   }
   // Phoenix Bow: a great phoenix, then its young, and the ground stays on fire
   function ulPhoenix() {
-    P.invuln = Math.max(P.invuln, 1); heal(0.25); area(P.pos.x, P.pos.z, 5, skillBase() * 1.2, { push: 2, dot: skillBase() * 0.5 }); pillar(P.pos.x, P.pos.z, 2, 0xff6a14);
-    after(0.35, () => { faceNearest(34); shake = Math.max(shake, 0.5); phoenix(P.pos.x, P.pos.z, P.face, 22, 1.3, 2, skillBase() * 4.4, skillBase() * 0.3); });
-    for (let i = 0; i < 4 + ultRk(); i++) after(1.1 + i * 0.24, () => { const t = enemies[Math.floor(Math.random() * enemies.length)]; if (!t || !run || run.over) return; const a = Math.atan2(t.g.position.x - P.pos.x, t.g.position.z - P.pos.z); phoenix(P.pos.x, P.pos.z, a, 16, 0.75, 0.75, skillBase() * 1.5, 0); });
+    P.invuln = Math.max(P.invuln, 1); heal(0.25); area(P.pos.x, P.pos.z, 5, skillBase() * 1.2, { push: 2, dot: skillBase() * 0.5 }); pillar(P.pos.x, P.pos.z, 2, 0xff6a14); magicFloor(P.pos.x, P.pos.z, 5.5, 0xff6a14, 3.2, true);
+    after(0.35, () => { faceNearest(34); shake = Math.max(shake, 0.5); const sx = Math.sin(P.face), sz = Math.cos(P.face); for (let i = 0; i < 5; i++) magicGate(P.pos.x + sx * (1.6 + i * 5), 1.9, P.pos.z + sz * (1.6 + i * 5), P.face, 3.1 - i * 0.2, i % 2 ? 0xffb020 : 0xff5a14, 1, i * 0.13); phoenix(P.pos.x, P.pos.z, P.face, 22, 1.3, 2, skillBase() * 4.4, skillBase() * 0.3); });
+    for (let i = 0; i < 4 + ultRk(); i++) after(1.1 + i * 0.24, () => { const t = enemies[Math.floor(Math.random() * enemies.length)]; if (!t || !run || run.over) return; const a = Math.atan2(t.g.position.x - P.pos.x, t.g.position.z - P.pos.z); magicGate(P.pos.x + Math.sin(a) * 1.4, 1.5, P.pos.z + Math.cos(a) * 1.4, a, 1.8, 0xff6a14, 0.6, 0); phoenix(P.pos.x, P.pos.z, a, 16, 0.75, 0.75, skillBase() * 1.5, 0); });
   }
   // Moon Longbow: a sweeping beam of moonlight
   // Wind Chakram: twin tornadoes hunt while blades fly in every direction
@@ -6342,7 +6342,7 @@
   }
   // Mage: the whole arena blooms, hurting and stunning everything, healing you
   function ulBloom() {
-    addRing(P.pos.x, P.pos.z, 13, 0x4ade80, 0.8, true);
+    addRing(P.pos.x, P.pos.z, 13, 0x4ade80, 0.8, true); magicFloor(P.pos.x, P.pos.z, 11, 0x4ade80, 1.9);
     for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 1.5 + i * 0.43, c = [0xff9ad5, 0xfff08a, 0x9ae6ff][i % 3], f = new THREE.Group(); f.userData.own = true; f.position.set(P.pos.x + Math.cos(a) * r, 0, P.pos.z + Math.sin(a) * r); mesh(f, new THREE.CylinderGeometry(0.03, 0.05, 1, 5), litMat({ color: 0x2f9e4f }), 0, 0.5, 0); for (let q = 0; q < 6; q++) { const b = q * 1.047; mesh(f, new THREE.SphereGeometry(0.17, 8, 6), litMat({ color: c, emissive: c, emissiveIntensity: 0.35 }), Math.cos(b) * 0.22, 1.05, Math.sin(b) * 0.22, 1, 0.35, 1); } mesh(f, new THREE.SphereGeometry(0.12, 8, 6), litMat({ color: 0xffe066, emissive: 0x6b5200 }), 0, 1.08, 0); f.scale.setScalar(0.01); after(i * 0.018, () => prop(f, 1.7, (k) => { f.scale.setScalar(Math.max(0.01, Math.min(1, k * 6) * Math.min(1, (1 - k) * 4) * 1.5)); f.rotation.y = k * 2; })); }
     addRing(P.pos.x, P.pos.z, 8, 0xbbf7d0, 0.6, true);
     for (const e of enemies.slice()) {
@@ -7934,7 +7934,7 @@
   const markMat = (t, c, o) => new THREE.MeshBasicMaterial({ map: t, color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   function magicBeam(c, wid, full) { // full: also draws the beam itself. set() is called every frame with where it is and how long
     const hs = {}, K = new THREE.Color(c); K.getHSL(hs); const tone = (l) => new THREE.Color().setHSL(hs.s < 0.08 ? 0.6 : hs.h, Math.max(0.88, hs.s), l).getHex(); c = tone(0.42); const R3 = markTex(), g = new THREE.Group(), pale = tone(0.62), // light on light turns white, so the markings use the deep version of the color
-       disc = (t, col2, o, s) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), markMat(t, col2, o)); q.userData.s = s; q.userData.o = o; g.add(q); return q; }, seal = [disc(R3.big, c, 0.95, 1.9), disc(R3.mid, pale, 0.6, 1.25), disc(R3.thin, c, 0.7, 0.8)], hoops = [0, 1, 2, 3, 4, 5].map((i) => disc(i % 2 ? R3.thin : R3.mid, i % 2 ? pale : c, 0.6, 1.15 - i % 2 * 0.2)), hit = [disc(R3.big, pale, 0.8, 1.9), disc(R3.thin, c, 0.7, 1.2)], fl = disc(R3.big, c, full ? 0 : 0.5, 2.1); fl.rotation.x = -Math.PI / 2;
+       disc = (t, col2, o, s) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), markMat(t, col2, o)); q.userData.s = s; q.userData.o = o; g.add(q); return q; }, seal = [disc(R3.big, c, 0.95, 1.9), disc(R3.mid, pale, 0.6, 1.25), disc(R3.thin, c, 0.7, 0.8)], hoops = [0, 1, 2, 3, 4, 5].map((i) => disc(i % 2 ? R3.thin : R3.mid, i % 2 ? pale : c, 0.6, 1.15 - i % 2 * 0.2)), hit = [disc(R3.big, pale, 0.8, 1.9), disc(R3.thin, c, 0.7, 1.2)], fl = disc(R3.big, c, 0.5, 2.1); fl.rotation.x = -Math.PI / 2;
     const n = gfx.fx > 2 ? 26 : 16, gl = []; for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: R3.gs[i % 8], color: i % 3 ? pale : c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.userData.u = i / n; g.add(s); gl.push(s); }
     const rib = [0, 1].map((j) => { const pts = []; for (let i = 0; i <= 80; i++) { const a = i / 80 * 6.2832 * 3.5 + j * Math.PI; pts.push(new THREE.Vector3(Math.cos(a) * wid * 0.72, Math.sin(a) * wid * 0.72, i / 80)); } const q = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.03, 5), new THREE.MeshBasicMaterial({ color: j ? pale : c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); g.add(q); return q; }), core = [];
     if (full) { const m = fxMat(6, c, { c2: c, amp: 0.34, sty: 1 }), m2 = fxMat(5, c, { c2: c, amp: 0.2, sty: 1 }); for (let i = 0; i < 3; i++) { const p = new THREE.PlaneGeometry(wid * 2.6, 1); p.rotateX(Math.PI / 2); p.translate(0, 0, 0.5); const q = new THREE.Mesh(p, m); q.rotation.z = i * Math.PI / 3; g.add(q); core.push(q); } for (const [r, mm] of [[0.5, m2], [0.17, new THREE.MeshBasicMaterial({ color: pale, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })], [0.07, new THREE.MeshBasicMaterial({ color: 0xffffff })]]) { const k = new THREE.CylinderGeometry(wid * r, wid * r, 1, 20, 1, true); k.rotateX(Math.PI / 2); k.translate(0, 0, 0.5); const q = new THREE.Mesh(k, mm); g.add(q); core.push(q); } for (const q of [m, m2]) q.uniforms.t.value = 0.08; }
@@ -7944,8 +7944,21 @@
       hoops.forEach((q, i) => { const u = (i / 6 + t * 0.42) % 1, k = q.userData.s * wid * (1.15 - u * 0.25) * pu; q.visible = show; q.position.z = 1.2 + u * Math.max(0.1, len - 1.6); q.scale.set(k, k, 1); q.rotation.z = t * (i % 2 ? -3 : 2.4) + i; q.material.opacity = q.userData.o * up * Math.sin(u * 3.1416); });
       gl.forEach((s, i) => { const u = (s.userData.u + t * 0.3) % 1, a = u * 13 + t * 3.2 + (i % 2) * Math.PI, r = wid * (1.25 + 0.18 * Math.sin(t * 4 + i)); s.visible = show; s.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.9 + u * Math.max(0.1, len - 1)); const k = (0.36 + 0.1 * Math.sin(t * 7 + i * 2)) * (0.4 + 0.6 * up); s.scale.set(k, k, 1); s.material.opacity = up * Math.min(1, Math.sin(u * 3.1416) * 1.8); });
       rib.forEach((q, j) => { q.visible = show; q.scale.set(up * pu, up * pu, len); q.rotation.z = t * (j ? -5 : 5); }); core.forEach((q, i) => { q.visible = show; q.scale.set(up * pu, up * pu, len); if (i < 3) q.rotation.z += dt * 2.4; });
-      hit.forEach((q, i) => { q.visible = show; const k = q.userData.s * (hot ? 1 + 0.12 * Math.sin(t * 18) : 0.55) * up; q.scale.set(k || 0.001, k || 0.001, 1); q.position.z = len - 0.1 - i * 0.3; q.rotation.z = t * (i ? 4 : -2.6); q.material.opacity = q.userData.o * up * (hot ? 1 : 0.5); }); fl.position.set(0, 0.07 - y, 0); const fk = fl.userData.s * (0.7 + 0.3 * up); fl.scale.set(fk, fk, 1); fl.rotation.z = -t * 0.9; fl.material.opacity = full ? 0 : 0.15 + 0.35 * up;
+      hit.forEach((q, i) => { q.visible = show; const k = q.userData.s * (hot ? 1 + 0.12 * Math.sin(t * 18) : 0.55) * up; q.scale.set(k || 0.001, k || 0.001, 1); q.position.z = len - 0.1 - i * 0.3; q.rotation.z = t * (i ? 4 : -2.6); q.material.opacity = q.userData.o * up * (hot ? 1 : 0.5); }); fl.position.set(0, 0.07 - y, 0); const fk = fl.userData.s * (0.7 + 0.3 * up); fl.scale.set(fk, fk, 1); fl.rotation.z = -t * 0.9; fl.material.opacity = mode === 'train' ? 0 : 0.15 + 0.35 * up;
     } };
+  }
+
+  const markTone = (c, l) => { const q = {}, K = new THREE.Color(c); K.getHSL(q); return K.setHSL(q.s < 0.08 ? 0.62 : q.h, Math.max(0.88, q.s), l).getHex(); };
+  function markDiscs(g, L, flat) { const T3 = markTex(); return L.map(([t, c, l, s, o, sp, z]) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), markMat(T3[t], markTone(c, l), 0)); q.userData.k = [s, o, sp]; if (flat) { q.rotation.x = -Math.PI / 2; q.position.y = z || 0; } else q.position.z = z || 0; g.add(q); return q; }); }
+  function magicFloor(x, z, r, c, life, follow) { // a circle of runes on the ground, with symbols rising out of its edge
+    if (gfx.fx < 2) return; const g = new THREE.Group(), D3 = markDiscs(g, [['big', c, 0.42, r, 0.85, 0.5, 0.08], ['mid', c, 0.55, r * 0.72, 0.5, -0.9, 0.1], ['thin', c, 0.45, r * 0.42, 0.7, 1.6, 0.12]], true), n = Math.min(18, 8 + r * 1.5 | 0), gl = []; for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex().gs[i % 8], color: markTone(c, 0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.userData.a = i / n * 6.2832; g.add(s); gl.push(s); } g.position.set(x, 0, z);
+    prop(g, life, (k) => { if (follow) g.position.set(P.pos.x, 0, P.pos.z); const t = k * life, a = Math.min(1, t * 5) * Math.min(1, (1 - k) * 4), e = 0.35 + 0.65 * Math.min(1, t * 4); for (const q of D3) { const [s, o, sp] = q.userData.k; q.scale.set(s * e, s * e, 1); q.rotation.z = t * sp; q.material.opacity = o * a; } gl.forEach((s, i) => { const u = (t * 0.7 + i * 0.37) % 1, b = s.userData.a + t * 0.5, w = 0.32 + r * 0.02; s.position.set(Math.cos(b) * r * 0.86 * e, 0.2 + u * 2.4, Math.sin(b) * r * 0.86 * e); s.scale.set(w, w, 1); s.material.opacity = a * Math.sin(u * 3.1416); }); });
+  }
+  function magicGate(x, y, z, a, r, c, life, wait) { // an upright seal; what is fired flies through it
+    if (gfx.fx < 2) return; const g = new THREE.Group(), D3 = markDiscs(g, [['big', c, 0.44, r, 0.95, 0.8, 0], ['mid', c, 0.58, r * 0.68, 0.6, -1.7, 0.25], ['thin', c, 0.45, r * 0.42, 0.8, 2.6, 0.5]]); g.position.set(x, y, z); g.rotation.y = a; g.visible = !wait; prop(g, life + (wait || 0), (k) => { const t = k * (life + (wait || 0)) - (wait || 0); if (t < 0) return; g.visible = true; const u = t / life, op = Math.min(1, t * 9) * Math.min(1, (1 - u) * 3), e = 0.3 + 0.7 * Math.min(1, t * 7) + u * 0.12; for (const q of D3) { const [s, o, sp] = q.userData.k; q.scale.set(s * e, s * e, 1); q.rotation.z = t * sp * 1.6; q.material.opacity = o * op; } }); return g;
+  }
+  function magicHeld(c, r, life) { // the same seal, held in front of you while you aim
+    const g = magicGate(P.pos.x, 1.35, P.pos.z, P.face, r, c, life, 0); if (!g) return; const b = bolts[bolts.length - 1], tk = b.tick; b.tick = (k, dt) => { g.position.set(P.pos.x + Math.sin(P.face) * 1.3, 1.35, P.pos.z + Math.cos(P.face) * 1.3); g.rotation.y = P.face; tk(k, dt); };
   }
 
   // ---------- Training games: four small games, each one makes you stronger for good (save.train, ranks 0-10) ----------
