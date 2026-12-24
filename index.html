@@ -71,7 +71,7 @@
   .wcard p { margin: 0 0 8px; font-size: 12.5px; opacity: .75; line-height: 1.5; }
   #wpnText { max-width: 262px; margin-left: auto; }
   #streak { position: fixed; left: 50%; top: 74px; transform: translateX(-50%); font-size: 14px; color: #ffd0c2; text-align: center; pointer-events: none; text-shadow: 0 1px 4px #000; z-index: 4; } body:has(#obj:not(.hidden)) #streak { top: 112px; } @media (min-width: 521px) { body:has(#bossBarWrap:not(.hidden)) #obj { top: 74px; } body:has(#bossBarWrap:not(.hidden)):has(#obj:not(.hidden)) #streak { top: 172px; } } #streak b { color: #ff8a5c; font-size: 17px; } #streak.max b { color: #fde047; } #streak i { display: block; height: 4px; margin-top: 4px; background: rgba(0,0,0,.5); border-radius: 2px; overflow: hidden; } #streak u { display: block; height: 100%; background: #ff8a5c; } #streak.max u { background: #fde047; } body.touch #streak { font-size: 12px; top: 62px; }
-  #sk5.ready, #tsk5.ready { border-color: #ff8a94; color: #ffd0d4; box-shadow: 0 0 14px rgba(255,60,80,.55); } #tsk5 { right: 172px; bottom: 190px; } @media (max-width: 760px), (max-height: 520px) { #tsk5 { right: 158px; bottom: 170px; } }
+  #sk5.ready, #tsk5.ready { border-color: #5ab0ff; color: #d0e6ff; box-shadow: 0 0 14px rgba(60,140,255,.6); } #tsk5 { right: 172px; bottom: 190px; } @media (max-width: 760px), (max-height: 520px) { #tsk5 { right: 158px; bottom: 170px; } }
   .xbtn.raid { background: #7a0f1c; border: 1px solid #ff5a66; color: #ffe3e5; }
   .mapPg { position: absolute; top: 10px; margin: 0; padding: 6px 12px; font-size: 13px; background: rgba(14,10,32,.85); border: 1px solid #6d5bd0; z-index: 2; } .mapPg.lt { left: 12px; } .mapPg.rt { right: 12px; }
   #stBoss .desc { font-size: 14px; line-height: 1.5; } #stBoss summary { cursor: pointer; color: #c4b5fd; padding: 4px 0; } #stBoss details b { display: inline-block; min-width: 22px; color: #93c5fd; }
@@ -255,6 +255,7 @@
   .undoGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 26px; } #undoCopy h3 { margin: 16px 0 8px; } .undoGrid label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; } .undoGrid input, .undoGrid select { width: 122px; box-sizing: border-box; padding: 7px 9px; font: inherit; font-size: 16px; color: #efeaff; background: #0f0a22; border: 1px solid #5b48a8; border-radius: 7px; } #undoDev p { line-height: 1.5; } #undoErr { color: #ff9a9a; margin: 10px 0 0; }
   #roofSay { position: fixed; left: 50%; bottom: 17%; transform: translateX(-50%); width: max-content; max-width: min(620px, 84vw); padding: 11px 18px; box-sizing: border-box; background: rgba(13,9,32,.84); border: 1px solid rgba(255,216,138,.5); border-radius: 10px; font-size: 17px; line-height: 1.45; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 8; } #roofSay.on { opacity: 1; }
   #scope { position: fixed; inset: 0; pointer-events: none; z-index: 6; background: radial-gradient(circle at 50% 50%, transparent 0, transparent min(41vh, 41vw), rgba(4,3,12,.97) min(43vh, 43vw)); } #scope i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -24px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; } #scope.hit i { border: 3px solid #ffd76a; box-shadow: 0 0 14px #ffd76a; } #scope p { position: absolute; left: 0; right: 0; bottom: 3%; margin: 0; text-align: center; font-size: 15px; color: #e9e2ff; }
+  .gaRow { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #3a2140; } .gaRow b { font-size: 17px; } .gaRow p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; opacity: .85; } .gaRow button { margin: 0; flex: none; min-width: 170px; } #graveAsk .panel { border-color: #3a8cff; box-shadow: 0 0 40px rgba(40,110,255,.45); } #graveAsk button:disabled { opacity: .4; }
   #trBtn { position: fixed; right: 232px; top: 48px; height: 40px; margin: 0; padding: 0 14px; z-index: 7; background: rgba(13,9,32,.66); border: 1px solid rgba(160,140,255,.45); border-radius: 8px; color: #d9d2ff; font-weight: 600; font-size: 14px; }
   #trHud { position: fixed; inset: 0; pointer-events: none; z-index: 6; text-shadow: 0 1px 3px #000; }
   #trTop { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; white-space: nowrap; padding: 6px 8px 6px 18px; background: rgba(13,9,32,.72); border: 1px solid rgba(160,140,255,.4); border-radius: 10px; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -393,6 +394,16 @@
     <p class="sub" id="pickSub">Your weapon decides your class and how you fight. You can buy the others later and switch any time.</p>
     <div id="pickTabs"></div>
     <div class="wgrid" id="pickGrid"></div>
+  </div>
+</div>
+
+<div id="graveAsk" class="overlay hidden" role="dialog" aria-labelledby="gaTitle">
+  <div class="panel">
+    <div class="warnBar" style="background:#123a86">GRAVECALL</div>
+    <h2 id="gaTitle">Who should get up?</h2>
+    <div class="gaRow"><div><b>Everybody</b><p id="gaAllT"></p></div><button id="gaAll">Everybody [T]</button></div>
+    <div class="gaRow"><div><b>Only the strong ones</b><p id="gaStrongT"></p></div><button id="gaStrong">Only the strong [E]</button></div>
+    <button id="gaNo" class="ghost">Never mind</button>
   </div>
 </div>
 
@@ -2781,6 +2792,7 @@
     if (e.repeat) return;
     if (sceneRun) { if (e.code === 'Escape') sceneSkip(); else if (e.code === 'KeyE' || ((e.code === 'Enter' || e.code === 'Space') && e.target.tagName !== 'BUTTON')) { e.preventDefault(); sceneNext(); } return; }
     if (mode === 'train') { trainKey(e.code); return; } if (isOpen('training')) { if (e.code === 'Escape') closeTraining(); return; }
+    if (isOpen('graveAsk')) { if (e.code === 'KeyT' || e.code === 'Digit1') graveAnswer('all'); else if (e.code === 'KeyE' || e.code === 'Digit2') graveAnswer('strong'); else if (e.code === 'Escape' || e.code === 'KeyX') graveAnswer(''); return; }
     if (isOpen('bossAsk')) { if (e.code === 'KeyE') answerBoss(true); else if (e.code === 'KeyX' || e.code === 'Escape') answerBoss(false); return; }
     if (e.code === 'Escape') { closeAnyOverlay(); return; }
     if (isOpen('undoDev')) return;
@@ -2902,7 +2914,7 @@
   bindBtn('tsk0', () => { if (live()) dodge(); else if (mode === 'train') trainKey('Space'); });
   bindBtn('tsk3', () => { P.beamBtn = true; useSpecial(); }, () => { P.beamBtn = false; });
   bindBtn('tsk4', () => { useUltimate(); });
-  bindBtn('tsk5', () => { gravecall(); });
+  bindBtn('tsk5', () => { if (live()) gravecall(); });
   bindBtn('tHp', () => { if (live()) usePotion('hp'); });
   bindBtn('tMp', () => { if (live()) usePotion('mp'); });
   bindBtn('tShop', () => { toggleShop(); });
@@ -3435,7 +3447,7 @@
     } else if (R0.stage === 'boss') { if (!R0.boss) { R0.boss = true; spawnEnemy('redwarden'); const b = enemies[enemies.length - 1]; b.name = 'The Red Warden'; toughen(b); b.maxHp *= 1.9; b.hp = b.maxHp; b.dmg *= 1.3; b.speed *= 1.12; banner('The Red Warden!'); } else endRun(true); }
   }
   function hurtAlly(a, d) {
-    if (a.st !== 'up' || a.inv > 0) return; if (a.r.star) { a.inv = 0.6; popup(a.g.position, 'Too slow', '#cf9bff'); return; } a.inv = 0.35; a.hp -= d; popup(a.g.position, '-' + Math.round(d), '#fca5a5');
+    if (a.st !== 'up' || a.inv > 0) return; if (a.r.star) { a.inv = 0.6; popup(a.g.position, 'Too slow', '#cf9bff'); return; } a.inv = 0.35; if (a.ant) d *= 0.4; a.hp -= d; popup(a.g.position, '-' + Math.round(d), '#fca5a5');
     if (a.hp <= 0 && a.shade) { dissolve(a); return; }
     if (a.hp <= 0) { a.hp = 0; a.st = 'down'; a.down = 24; a.help = 0; banner(a.r.name + ' is down! Stand beside them to help them up.'); a.mark = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 7, 18, 1, true), gfx.fx ? fxMat(5, 0xff5566, { c2: 0xffffff }) : glowMat(0xff5566, 0.35)); a.mark.position.set(a.g.position.x, 3.5, a.g.position.z); if (a.mark.material.uniforms) a.mark.material.uniforms.t.value = 0.25; scene.add(a.mark); }
   }
@@ -3451,9 +3463,11 @@
     }
     return e.tgt ? e.tgt.g.position : P.pos;
   }
+  const R1 = (k) => (Math.random() * 2 - 1) * k; // (R is something else in here)
+  function antSwing(a, e, p, ang) { a.n = (a.n || 0) + 1; if (gfx.fx) arcFx(3.2, 0, a.n % 2 ? 1 : -1, { life: 0.2, face: ang, x: p.x, z: p.z, color: ANT.col }); antCut(a, p.x + Math.sin(ang) * 1.6, p.z + Math.cos(ang) * 1.6, 2.6, a.pw); }
   function updateRescue(dt) {
     const R0 = run.rescue || run.raid || (run.free = run.free || { lost: [], saved: [] });
-    const t = performance.now() / 1000;
+    const t = performance.now() / 1000; soloStep();
     talkCd -= dt; talkAge += dt; if (talkAge > 3.8) $('banter').classList.remove('show');
     if (talkCd < -2.5 && enemies.length) { if (R0.stage === 'calm') chatter('calmIdle'); else if (R0.stage === 'seek') chatter('seekKill'); else if (R0.stage === 'exit') chatter('exit'); else if (R0.def) chatter(R0.stage === 'boss' ? 'raidBoss' : 'raidFight'); }
     for (const a of allies.slice()) {
@@ -3468,17 +3482,18 @@
         a.cd -= dt; const go = (x, z, stop) => { if (exploring()) { const q = navTo(a, { x, z }, dt); if (a.nav) { x = q.x; z = q.z; stop = 0.5; } } const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; if (d > stop) { mx = dx / d; mz = dz / d; } else if (d < stop - 3) { mx = -dx / d * 0.7; mz = -dz / d * 0.7; } };
         const i = allies.indexOf(a), leaving = R0.stage === 'exit';
         if (leaving) go(-2.4 + i * 1.6, -19.4, 0.5); else if (e && ed < 16) go(e.g.position.x, e.g.position.z, a.r.reach + e.radius); else go(P.pos.x + Math.sin(i * 1.6) * 3, P.pos.z + Math.cos(i * 1.6) * 3, 1);
+        if (a.ant) antStep(a, e, e ? dist2(e, p.x, p.z) : 99, dt);
         if (e) a.g.rotation.y = Math.atan2(e.g.position.x - p.x, e.g.position.z - p.z); else if (mx || mz) a.g.rotation.y = Math.atan2(mx, mz);
-        if (a.big && e && ed < a.r.reach + e.radius + 2 && (a.slam = (a.slam === undefined ? 1.2 : a.slam) - dt) <= 0) { // a boss shadow hits everything around its target
-          a.slam = 4; a.swing = 0.25; const x = e.g.position.x, z = e.g.position.z; addRing(x, z, 4.6, 0xff8a94, 0.4, true); pillar(x, z, 1.5, 0xff5a66); shake = Math.max(shake, 0.2); for (const k of enemies.slice()) if (k.hp > 0 && !k.asleep && dist2(k, x, z) < 4.6 + k.radius) allyHit(k, a.pw * 1.6 * (k.boss ? SHADE_BOSS : 1), 0xff8a94);
+        if (a.big && !a.ant && e && ed < a.r.reach + e.radius + 2 && (a.slam = (a.slam === undefined ? 1.2 : a.slam) - dt) <= 0) { // a boss shadow hits everything around its target
+          a.slam = 4; a.swing = 0.25; const x = e.g.position.x, z = e.g.position.z; addRing(x, z, 4.6, 0x4aa8ff, 0.4, true); pillar(x, z, 1.5, 0x1f6cff); shake = Math.max(shake, 0.2); for (const k of enemies.slice()) if (k.hp > 0 && !k.asleep && dist2(k, x, z) < 4.6 + k.radius) allyHit(k, a.pw * 1.6 * (k.boss ? SHADE_BOSS : 1), 0x4aa8ff);
         }
         if (e && e.hp > 0 && ed < a.r.reach + e.radius + 1 && a.cd <= 0) {
-          a.cd = a.r.quick || 1.15; a.swing = 0.25; const d = a.shade ? a.pw * (e.boss ? SHADE_BOSS * (a.grave ? Math.min(1, Math.sqrt(40 / allies.length)) : 1) : 1) : a.r.pow * (run.raid ? Math.min(e.maxHp * 0.03, skillBase() * 0.45) : run.level < 10 ? 16 : Math.min(e.maxHp * 0.04, skillBase() * 0.4)), ang = a.g.rotation.y;
-          if (a.crowd) allyHit(e, d, a.r.col);
+          a.cd = (a.r.quick || 1.15) * (a.solo ? 0.65 : 1); a.swing = 0.25; const d = a.shade ? a.pw * (e.boss ? SHADE_BOSS * (a.grave ? Math.min(1, Math.sqrt(40 / allies.length)) : 1) : 1) : a.r.pow * (run.raid ? Math.min(e.maxHp * 0.03, skillBase() * 0.45) : run.level < 10 ? 16 : Math.min(e.maxHp * 0.04, skillBase() * 0.4)), ang = a.g.rotation.y;
+          if (a.ant) { a.cd = ANT.every * (a.solo ? 0.75 : 1); antSwing(a, e, p, ang); } else if (a.crowd) allyHit(e, d, a.r.col);
           else if (a.r.reach > 5) { const sh = shotMesh(a.r.cls === 'bow' ? 'arrow' : 'leaf', a.r.col); sh.position.set(p.x, 1.2, p.z); sh.rotation.y = ang; const x0 = p.x, z0 = p.z; prop(sh, 0.22, (k) => { sh.position.set(x0 + (e.g.position.x - x0) * k, 1.2, z0 + (e.g.position.z - z0) * k); }); after(0.22, () => { allyHit(e, d, a.r.col); }); }
           else { if (gfx.fx) streakFx(p.x, p.z, ang, 2.6, 0.8, a.r.col, 0.2); allyHit(e, d, a.r.col); }
         }
-        const s = a.r.sp || (leaving ? 5.6 : 4.6); if (a.r.sp && gfx.fx && (mx || mz) && Math.random() < dt * 14) streakFx(p.x, p.z, Math.atan2(mx, mz), 2.4, 0.8, a.r.col, 0.18, 1.1); p.x += mx * s * dt; p.z += mz * s * dt; clampArena(p);
+        const s = a.r.sp || (leaving ? 5.6 : 4.6); if (a.ant && gfx.particles && Math.random() < dt * 30) spark(p.x + R1(0.8), R1(0.6) + 1.1, p.z + R1(0.8), 0, 1.4, 0, ANT.col, 0.5, 0); if (a.r.sp && gfx.fx && (mx || mz) && Math.random() < dt * 14) streakFx(p.x, p.z, Math.atan2(mx, mz), 2.4, 0.8, a.r.col, 0.18, 1.1); p.x += mx * s * dt; p.z += mz * s * dt; clampArena(p);
         if (leaving && R0.gate <= 0 && Math.hypot(p.x, p.z + 20.5) < 3.2) { a.st = 'safe'; R0.saved.push(a.r.name); R0.gate = 7; a.g.visible = false; addRing(0, -20.5, 3, 0x9bdcff, 0.5, true); banner(a.r.name + ' is out!'); }
       }
       // pose
@@ -3767,21 +3782,21 @@
     return G;
   }
   const shadesUp = () => { const u = new Set(); for (const a of allies) if (a.shade) u.add(a.key || a.grave); return u; }; // who is already standing
-  function gravePlan() { // only the ones who are not here yet: Corvane first, then bosses, then the newest dead, for as long as the mana lasts
+  function gravePlan(strong) { // only the ones who are not here yet: Corvane first, then bosses, then the newest dead, for as long as the mana lasts
     const up = shadesUp(), own = !up.has('corvane'), bosses = [], list = [], G = graves(); const ms = manaSave(); let left = P.mp / ms - (own ? CORVANE_MANA : 0), cost = own ? CORVANE_MANA : 0, miss = own ? 1 : 0;
     const wantX = ixarOn() && !up.has('ixar'), ixar = wantX && left >= IXAR_MANA; if (wantX) miss++; if (ixar) { left -= IXAR_MANA; cost += IXAR_MANA; }
     for (const k of bossPicks()) if (!up.has('b:' + k)) { miss++; if (left >= BOSS_MANA) { bosses.push(k); left -= BOSS_MANA; cost += BOSS_MANA; } }
     let here = 0; for (const g of G) if (up.has(g)) here++; miss += Math.min(200, G.length) - Math.min(200, here);
-    for (let q = G.length - 1; q >= 0 && left >= 1 && here + list.length < 200; q--) { if (up.has(G[q])) continue; const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
-    return { own, bosses, list, cost: Math.round(cost * ms), ixar, miss, here, up: up.size, any: own || ixar || bosses.length + list.length > 0 };
+    const gone = own || wantX || bossPicks().some((k) => !up.has('b:' + k)); if (!strong) for (let q = G.length - 1; q >= 0 && left >= 1 && here + list.length < 200; q--) { if (up.has(G[q])) continue; const c = mobMana(G[q].kind); if (c <= left) { list.push(G[q]); left -= c; cost += c; } }
+    return { own, bosses, list, cost: Math.round(cost * ms), ixar, miss, here, gone, up: up.size, any: own || ixar || bosses.length + list.length > 0 };
   }
   const graveBase = () => stats().atk * (1 + 0.03 * Math.max(save.st[PRIMARY[clsKey()]], save.st.mag)) * RANK_MULT[weaponRank(eqId())] * 0.34;
   const graveBusy = () => !!(run && (run.trial || run.duel || (run.rescue && run.rescue.stage !== 'boss')));
   function addGrave(e) {
     if (!graveOn() || e.boss || graveBusy()) return;
     save.mobN = (save.mobN || 0) + 1; if (save.mobN < MOB_EVERY) return; save.mobN = 0; // the count carries over between Rifts
-    popup(e.g.position, (e.name || MONSTERS[e.kind].name) + ' is your shadow now', '#ff8a94');
-    const G = graves(); save.army = save.army || {}; save.army[e.kind] = (save.army[e.kind] || 0) + 1; persist(); const m = sprite(e.g.position.x, 0.5, e.g.position.z, 1.3, 0xff5a66, 0, 0.8); scene.add(m); G.push({ kind: e.kind, x: e.g.position.x, z: e.g.position.z, m, zone: run.zone });
+    popup(e.g.position, (e.name || MONSTERS[e.kind].name) + ' is your shadow now', '#7cc4ff');
+    const G = graves(); save.army = save.army || {}; save.army[e.kind] = (save.army[e.kind] || 0) + 1; persist(); const m = sprite(e.g.position.x, 0.5, e.g.position.z, 1.3, 0x1f6cff, 0, 0.8); scene.add(m); G.push({ kind: e.kind, x: e.g.position.x, z: e.g.position.z, m, zone: run.zone });
   }
   // ---------- Bosses in Gravecall: every second boss you beat gets up and follows you ----------
   const NO_BIND = { corvane: 1, ysolt: 1, ixar: 1, cassian: 1, king: 1, nell: 1, echo: 1 }, BOSS_LV = 5; // people with their own endings stay out of it
@@ -3790,8 +3805,8 @@
   const bossPicks = () => bossSave().pick.filter((k) => bossSave().own[k] && MONSTERS[k]).slice(-bossSlots());
   function bindBoss(e) {
     if (!graveOn() || NO_BIND[e.kind] || run.trial) return; const B = bossSave(), name = e.name || MONSTERS[e.kind].name; B.n++;
-    if (B.n % 2) { after(1.4, () => popup(P.pos, 'One more boss, and you can take its shadow', '#ff8a94')); return; }
-    if (B.own[e.kind] && B.own[e.kind].lv >= BOSS_LV) { B.n--; after(1.4, () => popup(P.pos, bossName(e.kind) + ' is as strong as it gets. Take the next boss', '#ff8a94')); return; } // never waste a pick
+    if (B.n % 2) { after(1.4, () => popup(P.pos, 'One more boss, and you can take its shadow', '#7cc4ff')); return; }
+    if (B.own[e.kind] && B.own[e.kind].lv >= BOSS_LV) { B.n--; after(1.4, () => popup(P.pos, bossName(e.kind) + ' is as strong as it gets. Take the next boss', '#7cc4ff')); return; } // never waste a pick
     askBoss({ kind: e.kind, name, x: e.g.position.x, z: e.g.position.z });
   }
   const bossAsks = []; let askPaused = false, askAt = 0;
@@ -3803,8 +3818,8 @@
   }
   function answerBoss(yes) {
     if (!bossAsks.length || performance.now() - askAt < 500) return; const q = bossAsks.shift(), B = bossSave(), o = B.own[q.kind], had = !!o, name = o ? o.name : q.name; // the short wait keeps a wild click from choosing
-    if (yes) { if (had) o.lv = Math.min(BOSS_LV, o.lv + 1); else { B.own[q.kind] = { name, lv: 1 }; B.pick = B.pick.filter((k) => k !== q.kind).concat(q.kind).slice(-bossSlots()); } if (run) (run.bound = run.bound || []).push(had ? name + ' grew to level ' + o.lv : name + ' joined your Gravecall'); banner(had ? name + ' grows stronger' : name + ' will answer you now'); pillar(q.x, q.z, 2.6, 0xff5a66); addRing(q.x, q.z, 6, 0xff8a94, 0.8, true); }
-    else { B.n--; if (run) (run.bound = run.bound || []).push('You left ' + name + ' behind. The next boss can still join you'); popup(P.pos, 'You can take the next boss', '#ff8a94'); }
+    if (yes) { if (had) o.lv = Math.min(BOSS_LV, o.lv + 1); else { B.own[q.kind] = { name, lv: 1 }; B.pick = B.pick.filter((k) => k !== q.kind).concat(q.kind).slice(-bossSlots()); } if (run) (run.bound = run.bound || []).push(had ? name + ' grew to level ' + o.lv : name + ' joined your Gravecall'); banner(had ? name + ' grows stronger' : name + ' will answer you now'); pillar(q.x, q.z, 2.6, 0x1f6cff); addRing(q.x, q.z, 6, 0x4aa8ff, 0.8, true); }
+    else { B.n--; if (run) (run.bound = run.bound || []).push('You left ' + name + ' behind. The next boss can still join you'); popup(P.pos, 'You can take the next boss', '#7cc4ff'); }
     persist(); if (bossAsks.length) { showBossAsk(); return; } $('bossAsk').classList.add('hidden'); paused = askPaused;
   }
   $('askYes').addEventListener('click', () => answerBoss(true)); $('askNo').addEventListener('click', () => answerBoss(false));
@@ -3812,52 +3827,65 @@
   function renderBosses() {
     const box = $('stBoss'); box.innerHTML = ''; box.classList.toggle('hidden', !graveOn()); if (!graveOn()) return;
     const B = bossSave(), on = bossPicks(), keys = Object.keys(B.own).filter((k) => MONSTERS[k]), h = document.createElement('div'), d = document.createElement('div'); h.className = 'shopHead'; h.textContent = 'Gravecall army'; box.appendChild(h);
-    d.className = 'desc'; d.textContent = 'Kill 6 monsters and the 7th becomes your shadow for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and you can take it for good.' : 'You can take every 2nd boss you beat.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Taking the same boss again makes it stronger.' : '') + ' Do not want one? Leave it, and you can take the next. Shadows stay with you until they fall. Call again to bring back the fallen. Basic shadows are weak. Boss shadows are beasts.'; box.appendChild(d);
+    d.className = 'desc'; d.textContent = 'Kill 6 monsters and the 7th becomes your shadow for good (' + (MOB_EVERY - (save.mobN || 0)) + ' to go). ' + (B.n % 2 ? 'Beat 1 more boss and you can take it for good.' : 'You can take every 2nd boss you beat.') + (keys.length ? ' Pick ' + (bossSlots() > 1 ? 'up to 2' : '1') + ' to come with Corvane' + (ixarOn() ? ' and the Ant of Death' : '') + '. Taking the same boss again makes it stronger.' : '') + ' Do not want one? Leave it, and you can take the next. Shadows stay with you until they fall. Call again to bring back the fallen. Basic shadows are weak. Boss shadows are beasts' + (ixarOn() ? ', and the Ant of Death is stronger than all of them together' : '') + '. Gravecall asks if you want everybody or only the strong ones.'; box.appendChild(d);
     { const A = save.army || {}, q = document.createElement('div'), ks = Object.keys(A).filter((k) => MONSTERS[k] && A[k] > 0).sort((a, b) => A[b] - A[a]); q.className = 'desc'; q.id = 'armyList'; q.style.marginTop = '6px'; q.textContent = 'Saved army: ' + (ks.length ? armyCount() + ' (' + ks.map((k) => A[k] + ' ' + MONSTERS[k].name).join(', ') + '). Each call brings as many as your mana can pay for.' : 'nobody yet.'); box.appendChild(q); }
     const c = document.createElement('div'); c.className = 'desc'; c.style.marginTop = '6px'; const names = (n) => Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && mobMana(k) === n).map((k) => MONSTERS[k].name).join(', ');
     c.innerHTML = '<details><summary>Mana costs</summary><b>' + CORVANE_MANA + '</b> Corvane<br>' + (ixarOn() ? '<b>' + IXAR_MANA + '</b> the Ant of Death<br>' : '') + '<b>' + BOSS_MANA + '</b> each boss<br>' + [3, 2, 1].map((n) => '<b>' + n + '</b> ' + names(n)).join('<br>') + '</details>'; box.appendChild(c);
     const row = document.createElement('div'); row.className = 'bossRow'; for (const k of keys) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost' + (on.includes(k) ? ' on' : ''); b.setAttribute('aria-pressed', on.includes(k)); b.dataset.k = k; b.textContent = bossName(k) + ' \u00b7 level ' + B.own[k].lv; b.addEventListener('click', () => pickBoss(k)); row.appendChild(b); } box.appendChild(row);
   }
   function clearGraves() { if (run && run.graves) { for (const g of run.graves) if (g.m) scene.remove(g.m); run.graves = null; } if (run && run.props) { for (const g of run.props) scene.remove(g); run.props.length = 0; } }
+  let shadeM = null; function shadeMats() { // every shadow is black, with blue light along its edges and in its eyes
+    if (shadeM) return shadeM; const rim = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: 0x05070e, emissive: 0x030c24, roughness: 0.5, metalness: 0.35 }, o)); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', 'float edge = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.3); gl_FragColor.rgb += vec3(0.04, 0.32, 1.0) * edge * 1.35;\n#include <dithering_fragment>'); }; return m; };
+    return (shadeM = { body: rim({ side: THREE.DoubleSide }), flat: rim({ flatShading: true }), glow: new THREE.MeshBasicMaterial({ color: 0x3ea6ff }), wing: new THREE.MeshBasicMaterial({ color: 0x1f6cff, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }) });
+  }
   function paleModel(kind, own) {
-    const b = buildMonster(kind); if (!own) b.g.traverse((m) => { if (!m.isMesh || !m.material) return; const q = m.material; if (q.color) q.color.lerp(new THREE.Color(0xd9d3ea), 0.72); if (q.isMeshStandardMaterial) { q.emissive.setHex(0x3a0a16); q.emissiveIntensity = 0.9; } q.transparent = true; q.opacity = Math.min(q.opacity, 0.82); });
+    const b = buildMonster(kind), S = shadeMats(); b.g.traverse((m) => { if (m.isSprite) { m.material = m.material.clone(); m.material.color.setHex(0x2f8cff); return; } if (!m.isMesh || !m.material) return; const q = Array.isArray(m.material) ? m.material[0] : m.material; if (m.geometry.type === 'CircleGeometry' && q.transparent) return; const lit = q.isMeshStandardMaterial, em = lit && q.emissive ? (q.emissive.r + q.emissive.g + q.emissive.b) * q.emissiveIntensity : 0; m.material = q.blending === THREE.AdditiveBlending || (q.transparent && q.opacity < 0.6) ? S.wing : lit && em < 0.45 ? S.body : lit || (q.color && q.color.r + q.color.g + q.color.b > 0.35) || q.isShaderMaterial ? S.glow : S.body; });
     tagShadows(b.g); return b;
   }
-  const crowdGeo = {}, crowdMat = new THREE.MeshStandardMaterial({ color: 0xcfc8e4, emissive: 0x3a0a16, emissiveIntensity: 0.9, roughness: 0.7, transparent: true, opacity: 0.82, flatShading: true });
+  const crowdGeo = {};
   function crowdModel(kind) {
     if (!crowdGeo[kind]) {
       const keep = gfx.models; gfx.models = 0; const b = buildMonster(kind); gfx.models = keep; b.g.updateMatrixWorld(true); const pos = [];
       b.g.traverse((m) => { if (!m.isMesh || !m.visible || (m.geometry.type === 'CircleGeometry')) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); const a = g.attributes.position.array; for (let i = 0; i < a.length; i++) pos.push(a[i]); g.dispose(); m.geometry.dispose(); });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); crowdGeo[kind] = g;
     }
-    const g = new THREE.Group(), m = new THREE.Mesh(crowdGeo[kind], crowdMat); g.add(m); return { g, legs: [], body: m };
+    const g = new THREE.Group(), m = new THREE.Mesh(crowdGeo[kind], shadeMats().flat); g.add(m); return { g, legs: [], body: m };
   }
   function raise(kind, x, z, o) {
-    const def = MONSTERS[kind], b = o.crowd ? crowdModel(kind) : paleModel(kind, o.own), hold = new THREE.Group(); hold.add(b.g); hold.scale.setScalar(o.size || 0.9); hold.position.set(x, 0, z); clampArena(hold.position); scene.add(hold);
+    const def = MONSTERS[kind], b = o.crowd ? crowdModel(kind) : paleModel(kind, o.own), hold = new THREE.Group(); hold.add(b.g); hold.scale.setScalar(o.size || 1); hold.position.set(x, 0, z); clampArena(hold.position); scene.add(hold);
     const hp = Math.round(stats().maxHp * (o.hp || 0.7)), far = def.range > 6;
-    allies.push({ r: { name: o.name || def.name, col: 0xff8a94, reach: far ? 9 : Math.min(3.2, def.range), cls: 'staff', pow: 1 }, shade: true, own: !!o.own, big: !!(o.big || o.own), g: hold, crowd: !!o.crowd, fg: o.crowd ? null : allyBar(hold, 0xff8a94, 2.1 * Math.max(1, def.size)), w: null, st: 'up', hp, maxHp: hp, cd: 0.5 + Math.random() * 0.6, swing: 0, ph: Math.random() * 6, spd: 0, key: o.key || null, grave: o.grave || null, tm: o.tm || 1, pw: o.pw, fake: { state: 'chase', walk: Math.random() * 9, hp: 1, cd: 9, strafe: 1, kind }, b });
-    if (o.crowd) { if (gfx.particles) burst(x, 0.5, z, 0xff8a94, 3, 3, 0.4); return; }
-    pillar(x, z, o.own || o.big ? 1.8 : 0.9, 0xff5a66); addRing(x, z, o.own || o.big ? 3 : 1.6, 0xff8a94, 0.5, true);
+    allies.push({ r: { name: o.name || def.name, col: 0x4aa8ff, reach: far ? 9 : Math.min(3.2, def.range) + (o.big || o.own ? def.radius * 0.6 : 0), cls: 'staff', pow: 1 }, shade: true, own: !!o.own, big: !!(o.big || o.own), g: hold, crowd: !!o.crowd, fg: o.crowd ? null : allyBar(hold, 0x4aa8ff, 2.1 * Math.max(1, def.size)), w: null, st: 'up', hp, maxHp: hp, cd: 0.5 + Math.random() * 0.6, swing: 0, ph: Math.random() * 6, spd: 0, key: o.key || null, grave: o.grave || null, tm: o.tm || 1, pw: o.pw, pw0: o.pw, rad: def.radius, fake: { state: 'chase', walk: Math.random() * 9, hp: 1, cd: 9, strafe: 1, kind }, b });
+    if (o.crowd) { if (gfx.particles) burst(x, 0.5, z, 0x4aa8ff, 3, 3, 0.4); return; }
+    pillar(x, z, o.own || o.big ? 1.8 : 0.9, 0x1f6cff); addRing(x, z, o.own || o.big ? 3 : 1.6, 0x4aa8ff, 0.5, true);
   }
-  function gravecall() {
+  // T asks first: everybody, or only the strong ones (Corvane, the Ant of Death and the bosses you picked)
+  let gaAt = 0; function graveAsk() {
+    const A = gravePlan(), S = gravePlan(true), names = (s) => { const L = []; if (s.own) L.push('Corvane'); if (s.ixar) L.push('the Ant of Death'); for (const k of s.bosses) L.push(bossName(k)); return L; }, L = names(S); paused = true; gaAt = performance.now(); P.lmb = P.rmb = false; for (const k of Object.keys(keys)) keys[k] = false; if (document.exitPointerLock) document.exitPointerLock();
+    $('gaAll').disabled = !A.any; $('gaStrong').disabled = !S.any; $('gaAllT').textContent = (names(A).length ? names(A).join(', ') + ' and ' : '') + A.list.length + (A.list.length === 1 ? ' monster' : ' monsters') + '. ' + A.cost + ' mana.'; $('gaStrongT').textContent = L.length ? L.join(', ') + '. ' + S.cost + ' mana.' + (S.here ? '' : ' Alone they get a massive buff: ' + SOLO + ' times the damage and health, and faster attacks.') : S.gone ? 'Not enough mana.' : 'They are all here already.'; $('graveAsk').classList.remove('hidden');
+  }
+  function graveAnswer(k) { if (!isOpen('graveAsk') || performance.now() - gaAt < 160 || (k === 'all' && $('gaAll').disabled) || (k === 'strong' && $('gaStrong').disabled)) return; $('graveAsk').classList.add('hidden'); paused = false; if (k) gravecall(k); try { const q = isTouch ? null : $('c').requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
+  $('gaAll').addEventListener('click', () => graveAnswer('all')); $('gaStrong').addEventListener('click', () => graveAnswer('strong')); $('gaNo').addEventListener('click', () => graveAnswer(''));
+  function gravecall(kind) {
     if (mode !== 'run' || paused || !graveOn() || run.over || (P.cdG || 0) > 0) return;
-    if (graveBusy()) { popup(P.pos, run.duel ? 'X-Ranks only fight one on one' : run.trial ? 'The dead cannot follow you here' : 'Not in front of the recruits', '#ffb3b8'); return; }
-    const plan = gravePlan(), can = plan.list.length; if (!plan.miss) { popup(P.pos, 'They are all here', '#ffb3b8'); return; } if (!plan.any || P.mp < plan.cost) { popup(P.pos, 'No mana', '#93c5fd'); return; }
+    if (graveBusy()) { popup(P.pos, run.duel ? 'X-Ranks only fight one on one' : run.trial ? 'The dead cannot follow you here' : 'Not in front of the recruits', '#a8d4ff'); return; }
+    if (!kind && (!window.__noStory || window.__ask) && gravePlan().list.length) { graveAsk(); return; }
+    const plan = gravePlan(kind === 'strong'), can = plan.list.length; if (!plan.miss) { popup(P.pos, 'They are all here', '#a8d4ff'); return; } if (!plan.any || P.mp < plan.cost) { popup(P.pos, 'No mana', '#93c5fd'); return; }
     P.mp = Math.max(0, P.mp - plan.cost); P.cdG = GRAVE_CD; P.swing = 0.3; const again = plan.up > 0;
+    const solo = kind === 'strong' && !plan.here, hpK = solo ? SOLO : 1; if (solo) after(0.9, () => { banner('The strong stand alone: ' + SOLO + ' times the power'); shake = Math.max(shake, 0.4); magicFloor(P.pos.x, P.pos.z, 9, 0x2f8cff, 1.8); });
     const G = graves(), pw = graveBase(), am = armyMul(plan.here + can); for (const a of allies) if (a.shade && a.grave) a.pw = pw * am * a.tm * GRUNT; // the whole army shares one strength, however it was called
-    if (plan.here + can < Math.min(200, G.length)) popup(P.pos, 'Mana for ' + (plan.here + can) + ' of ' + G.length, '#93c5fd'); banner(again ? 'Back on your feet.' : G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0xff5a66, 0.7, true);
+    if (kind !== 'strong' && plan.here + can < Math.min(200, G.length)) popup(P.pos, 'Mana for ' + (plan.here + can) + ' of ' + G.length, '#93c5fd'); banner(kind === 'strong' ? 'Only the strongest. Get up.' : again ? 'Back on your feet.' : G.length ? 'Get up. All of you.' : 'Corvane, to me.'); shake = Math.max(shake, 0.3); addRing(P.pos.x, P.pos.z, 9, 0x1f6cff, 0.7, true);
     plan.list.forEach((g, i) => {
       if (g.m) { scene.remove(g.m); g.m = null; } const go = () => { if (!run || run.over || run.graves !== G) return; const far = g.zone !== run.zone || Math.hypot(g.x - P.pos.x, g.z - P.pos.z) > 12, a = i * 2.4, r = 2.5 + Math.sqrt(i) * 0.95, tm = { soldier: 1.35, worker: 0.8 }[MONSTERS[g.kind].base || g.kind] || 1; raise(g.kind, far ? P.pos.x + Math.sin(a) * r : g.x, far ? P.pos.z + Math.cos(a) * r : g.z, { grave: g, tm, crowd: plan.here + i >= 8, hp: 0.3 * Math.max(0.35, am), pw: pw * am * tm * GRUNT }); };
       if (i < 6) go(); else after(0.03 * (i - 5), go);
     });
-    if (plan.own) raise('corvane', P.pos.x + Math.sin(P.face) * 2.4, P.pos.z + Math.cos(P.face) * 2.4, { own: true, size: 0.62, pw: pw * (raidN() >= 3 ? 5.5 : 4.2), hp: 3.5, name: 'Corvane', key: 'corvane' });
-    if (plan.ixar) raise('ixar', P.pos.x + Math.sin(P.face + 0.75) * 3.2, P.pos.z + Math.cos(P.face + 0.75) * 3.2, { own: true, size: 0.72, pw: pw * 7, hp: 4, name: 'Ant of Death', key: 'ixar' });
-    plan.bosses.forEach((k, i) => { const l = bossSave().own[k].lv, a = P.face + (i ? -1 : 1) * 1.1; raise(k, P.pos.x + Math.sin(a) * 3.4, P.pos.z + Math.cos(a) * 3.4, { big: true, size: 1.75 / MONSTERS[k].size, pw: pw * (5 + 0.8 * l), hp: 4 + 0.5 * l, name: bossName(k), key: 'b:' + k }); });
+    if (plan.own) raise('corvane', P.pos.x + Math.sin(P.face) * 2.4, P.pos.z + Math.cos(P.face) * 2.4, { own: true, size: 1, pw: pw * (raidN() >= 3 ? 5.5 : 4.2), hp: 3.5 * hpK, name: 'Corvane', key: 'corvane' });
+    if (plan.ixar) raise('ixar', P.pos.x + Math.sin(P.face + 0.75) * 3.2, P.pos.z + Math.cos(P.face + 0.75) * 3.2, { own: true, size: 1, pw: pw * ANT.pw, hp: ANT.hp * hpK, name: 'Ant of Death', key: 'ixar' }), antRise();
+    plan.bosses.forEach((k, i) => { const l = bossSave().own[k].lv, a = P.face + (i ? -1 : 1) * 1.1; raise(k, P.pos.x + Math.sin(a) * 3.4, P.pos.z + Math.cos(a) * 3.4, { big: true, size: 1, pw: pw * (5 + 0.8 * l), hp: (4 + 0.5 * l) * hpK, name: bossName(k), key: 'b:' + k }); });
   }
-  function dissolve(a) { burst(a.g.position.x, 0.9, a.g.position.z, 0xff8a94, a.crowd ? 2 : 10, 4, 0.6); scene.remove(a.g); if (!a.crowd) a.g.traverse((m) => { if (m.isMesh) { if (m.geometry) m.geometry.dispose(); } }); a.st = 'gone'; const i = allies.indexOf(a); if (i >= 0) allies.splice(i, 1); }
+  function dissolve(a) { burst(a.g.position.x, 0.9, a.g.position.z, 0x4aa8ff, a.crowd ? 2 : 10, 4, 0.6); scene.remove(a.g); if (!a.crowd) a.g.traverse((m) => { if (m.isMesh) { if (m.geometry) m.geometry.dispose(); } }); a.st = 'gone'; const i = allies.indexOf(a); if (i >= 0) allies.splice(i, 1); }
   function poseShade(a, mv, dt, t) {
     { // keep the crowd from standing inside each other
-      const p = a.g.position; for (const b of allies) if (b !== a && b.shade) { const dx = p.x - b.g.position.x, dz = p.z - b.g.position.z, d = dx * dx + dz * dz; if (d < 1.1 && d > 1e-5) { const k = 1.4 * dt / Math.sqrt(d); p.x += dx * k; p.z += dz * k; } }
+      const p = a.g.position; for (const b of allies) if (b !== a && b.shade) { const dx = p.x - b.g.position.x, dz = p.z - b.g.position.z, d = dx * dx + dz * dz, w = Math.max(1.05, ((a.rad || 0.5) + (b.rad || 0.5)) * 0.75); if (d < w * w && d > 1e-5) { const k = 1.4 * dt / Math.sqrt(d); p.x += dx * k; p.z += dz * k; } }
     }
     if (a.crowd) { a.fake.walk += dt * 11 * mv; const m = a.b.body; m.position.y = Math.abs(Math.sin(a.fake.walk)) * 0.12 * mv; m.rotation.z = Math.sin(a.fake.walk) * 0.07 * mv; m.rotation.x = a.swing > 0 ? 0.35 * a.swing / 0.25 : 0.05 * mv; return; }
     a.fake.walk += dt * 9 * mv; a.fake.state = a.swing > 0 ? 'windup' : 'chase'; for (let i = 0; i < a.b.legs.length; i++) { const L = a.b.legs[i]; L.rotation.x = L.userData.base + Math.sin(a.fake.walk + i * 1.7) * 0.35; } if (a.b.anim) a.b.anim(a.fake, t);
@@ -3909,6 +3937,18 @@
       ['you', 'He broke my town. He can help me guard it.'], ['you', 'Get up.'],
       ['nar', 'And the Ant of Death gets up.']]]
   });
+  // The Ant of Death on your side: he blinks from enemy to enemy, cuts everything around him about three times a second, and every few seconds hits ten of them in one breath
+  const ANT = { pw: 9, hp: 25, every: 0.3, boss: 0.8, storm: 5.5, stormPw: 16, col: 0x3a94ff };
+  const SOLO = 2.5; // the strong ones hit this much harder, and faster, while no ordinary shadow is standing
+  function soloStep() { let only = true, n = 0; for (const a of allies) if (a.shade) { if (a.grave) only = false; else n++; } for (const a of allies) if (a.shade && a.key && a.pw0) { a.solo = only; a.pw = a.pw0 * (only ? SOLO : 1); if (only && gfx.particles && Math.random() < 0.12) spark(a.g.position.x + (Math.random() - 0.5) * 1.6, 0.2 + Math.random() * 2, a.g.position.z + (Math.random() - 0.5) * 1.6, 0, 2.2, 0, 0x3ea6ff, 0.7, 0); } }
+  function antRise() { const a = allies[allies.length - 1]; if (!a || a.key !== 'ixar') return; a.ant = { storm: 1.6, blink: 0, on: 0 }; a.r.reach = 2.6; a.r.sp = 9.5; const p = a.g.position; magicFloor(p.x, p.z, 7, ANT.col, 2.2); addRing(p.x, p.z, 9, ANT.col, 0.8, true); shake = Math.max(shake, 0.6); }
+  function antCut(a, x, z, r, d) { for (const k of enemies.slice()) if (k.hp > 0 && !k.asleep && dist2(k, x, z) < r + k.radius) { const was = k.hp; allyHit(k, d * (k.boss ? ANT.boss : 1), ANT.col); if (was > 0 && k.hp <= 0) { a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.06); lifesteal(stats().maxHp * 0.02); } } } // what he finishes he eats, and you get some of it
+  function antStep(a, e, ed, dt) {
+    const S = a.ant, p = a.g.position; S.storm -= dt; S.blink -= dt; if (S.on > 0) { S.on -= dt; a.cd = 0.2; return; } if (!e) return;
+    if (ed > 5 && ed < 26 && S.blink <= 0) { S.blink = 0.55; const x0 = p.x, z0 = p.z, q = Math.atan2(e.g.position.x - p.x, e.g.position.z - p.z), L = Math.max(0, ed - 2); p.x += Math.sin(q) * L; p.z += Math.cos(q) * L; clampArena(p); if (gfx.fx) streakFx(x0, z0, q, L, 1.5, ANT.col, 0.26, 1.2); a.cd = 0; }
+    if (ed < 8 && S.storm <= 0) { S.storm = ANT.storm; const T = enemies.filter((k) => k.hp > 0 && !k.asleep && dist2(k, p.x, p.z) < 22).sort((k, m) => (m.boss ? 1 : 0) - (k.boss ? 1 : 0)), n = 10; if (!T.length) return; S.on = n * 0.08 + 0.1; magicFloor(p.x, p.z, 8, ANT.col, 1.3); popup(p, 'Thank you for the meal', '#7cc4ff');
+      for (let i = 0; i < n; i++) after(i * 0.08, () => { if (!run || run.over || a.st !== 'up') return; const k = T.filter((q) => q.hp > 0)[i % Math.max(1, T.filter((q) => q.hp > 0).length)]; if (!k) return; const x0 = p.x, z0 = p.z, b = i * 2.4, x = k.g.position.x + Math.sin(b) * (k.radius + 1), z = k.g.position.z + Math.cos(b) * (k.radius + 1), q = Math.atan2(x - x0, z - z0); if (gfx.fx) streakFx(x0, z0, q, Math.max(1, Math.hypot(x - x0, z - z0)), 1.2, ANT.col, 0.24, 1.2); p.x = x; p.z = z; clampArena(p); a.g.rotation.y = Math.atan2(k.g.position.x - x, k.g.position.z - z); a.swing = 0.25; if (gfx.fx) arcFx(3.6, 0, i % 2 ? 1 : -1, { life: 0.24, face: a.g.rotation.y, x, z, color: ANT.col }); addRing(k.g.position.x, k.g.position.z, 3, ANT.col, 0.3, true); shake = Math.max(shake, 0.15); antCut(a, k.g.position.x, k.g.position.z, 2.8, a.pw / ANT.pw * ANT.stormPw); }); }
+  }
   const IXAR_MANA = 20, ixarOn = () => raidN() >= 4;
   function buildTown() { // Harrowfield: your street, on fire
     const g = new THREE.Group(), M = (c, o) => litMat(Object.assign({ color: c }, o)), wallM = [M(0x8a7458), M(0x6f6152), M(0x94806a)], beam = M(0x3a2618), char = M(0x1a1410), roof = [M(0x5a2a20), M(0x3f3440)], stone = M(0x55504c), hot = new THREE.MeshBasicMaterial({ color: 0xff9a3a }), fires = [];
@@ -7200,7 +7240,7 @@
     paused = shopWasPaused;
   }
   function toggleShop() {
-    if (isOpen('mapOv') || isOpen('pick') || isOpen('notice') || isOpen('gfx') || isOpen('status') || isOpen('journal') || isOpen('scene') || isOpen('rebirth') || isOpen('bossAsk') || isOpen('training') || isOpen('undoDev') || mode === 'train') return;
+    if (isOpen('mapOv') || isOpen('pick') || isOpen('notice') || isOpen('gfx') || isOpen('status') || isOpen('journal') || isOpen('scene') || isOpen('rebirth') || isOpen('bossAsk') || isOpen('training') || isOpen('graveAsk') || isOpen('undoDev') || mode === 'train') return;
     if (isOpen('shop')) closeShop(); else openShop();
   }
   function closeAnyOverlay() {
@@ -8720,7 +8760,7 @@
   const folkMove = (t) => folk.forEach((h, i) => { const p = h.userData.parts; p.body.position.y = Math.sin(t * 1.7 + i) * 0.012; clothSheet(p.cape, t + i * 3, 0.05, 0.5, p.cape.userData.len); if (p.runes) p.runes.rotation.z = t * 0.6; });
   $('sceneNext').addEventListener('click', sceneNext); $('sceneSkip').addEventListener('click', sceneSkip); $('jrBtn').addEventListener('click', openJournal); $('jrClose').addEventListener('click', closeJournal);
 
-  if (/[?&]debug/.test(location.search)) window.__dbg = { RF, goRoof, roofEnter, leaveRoof, roofUse, scopeEnd, roofOn, trainCam, enterCode, camYaw: () => camYaw, TN, TRAIN, startTrain, openTraining, trainKey, trainStep, trn, agiAttack, manaCost, riftZone, DIFF, vCond, fightNow: () => fightK, HC, startCrown, hcEnd, caged, turnRift,  PET, GH, WYRM, MIRR, HOLE, blackHole, XB, XF, xTick, xBehind, XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
+  if (/[?&]debug/.test(location.search)) window.__dbg = { ANT, getRunOver: () => !run || run.over, RF, goRoof, roofEnter, leaveRoof, roofUse, scopeEnd, roofOn, trainCam, enterCode, camYaw: () => camYaw, TN, TRAIN, startTrain, openTraining, trainKey, trainStep, trn, agiAttack, manaCost, riftZone, DIFF, vCond, fightNow: () => fightK, HC, startCrown, hcEnd, caged, turnRift,  PET, GH, WYRM, MIRR, HOLE, blackHole, XB, XF, xTick, xBehind, XG, XGEAR, xHas, forgeX, xSpare, xDps, gearSave, hurtPlayer, CROWD_LINES, watchDrill, CROWD, HALL, OBSTACLES, INTERACTS, hallZone, hqGroup, SHOW, endShow, vRico, vespLevel, XRq: XR, startTrial, TRIALS, TR, trialLevel, dissolve, gravePlan, hurtAlly, answerBoss, isOpen, deflect, defWin, primOf, MODELS, hiQ, hiStep, lodStep, statics, TWIST, ROOM, RIFT_PLAN, riftPlan, layMap, pathPoint, mapSd, KIT, KNIGHT_SHOTS, enemyShots, bfx, spawnEnemy, heroBow, poseHero, XR, startDuel, talkX, xPending, scene, HQP, buildWeaponModel, makePlayer, camera, playerMesh, PF, renderer, applyTheme, usePreset, gfx, drawFrame, bossSave, bossPicks, openStatus, closeStatus,  startRaid, RAIDS, raidOpen, gravecall, raise, graveBase, buildMonster,  beamPct, weaponDmg,  openShop, buyMat, MARKET, mktLeft,  startRescue, doRebirth, resetSave, allies, rescueOpen, turnRift, openMap,  SCENES, openScene, pendingScene, enterHq, riftName, CHAPTERS, folk,  step: (dt) => { update(dt); }, touchMove, RECIPES, canForge, recipe, forge: (id) => buyNextRank(id), nextWave, usePotion, dodge, getMode: () => mode, itemStats, toggleItem, MATS, endRun, dropMats,  ULTS16: ULTS, bolts, trails,  gainXp, spend, xpNeed, critChance, hitEnemy, weaponDmg, skillBase,  scene, camera, buildMonster, playerMesh, setGfx,  WEAPONS, SKILLS, SPECIALS2: SPECIALS, useSkill: (i) => useSkill(i), landed, lightAttack, setWeaponModel, MONSTERS, openPick, fields, tasks, projectiles, clearRun,  gfx, usePreset, renderer, applyTheme, cam: (y, p) => { camYaw = y; camPitch = p; },  THEMES, advanceZone, focusMods, SPECIALS, ULTS, useSpecial, useUltimate, spawnEnemy, startRun, enemies, P, save, enemyShots, killEnemy, getRun: () => run, stats, rollItem, addItem, buyNextRank, renderShop };
   setWeaponModel();
   updateStartStats();
   pfReady = true; applyGfx(false); // the game starts plain, then puts the extra detail on
