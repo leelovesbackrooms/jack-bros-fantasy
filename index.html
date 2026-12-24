@@ -5067,13 +5067,14 @@
     else if (type === 'queen') maxHp *= 1.8;
     else if (def.boss && zn > 0 && zn >= run.zones - 1) maxHp *= 1.3;
     const wild = !def.boss && !run.mission && !run.raid && !run.duel && !(run.rescue && run.rescue.stage === 'calm') ? Math.min(1, (lv - 1) / 7) : -1, mean = (a, c) => (wild < 0 ? 1 : a + (c - a) * wild); maxHp *= mean(1.2, 1.9) * DF().hp;
+    const deep = lv >= DEEP && deepOn() && !run.mission && !run.raid && !run.duel && !run.trial && !run.rescue; if (deep) maxHp *= DEEP_K.hp; // from Rift 50 on monsters are made for somebody with the Ant of Death at their side
     enemies.push({
       g: b.g, type: def.base || type, kind: type, boss: !!def.boss, mission, mats: b.mats, legs: b.legs, abd: b.abd, abdBase: b.abdBase, anim: b.anim, sm: b.sm, store: b.store, dotCol: 0,
       hp: maxHp, maxHp,
-      speed: mean(1.08, 1.28) * DF().sp * def.speed * (def.boss && mission ? 1.25 : 1.1) * (!mission && chapterOf(run.level) >= 2 ? 1.08 : 1),
-      dmg: mean(1.1, 1.7) * def.dmg * dmgS * (!mission && chapterOf(run.level) >= 4 ? 1.1 : 1),
+      speed: mean(1.08, 1.28) * DF().sp * def.speed * (def.boss && mission ? 1.25 : 1.1) * (!mission && chapterOf(run.level) >= 2 ? 1.08 : 1) * (deep ? DEEP_K.sp : 1),
+      dmg: mean(1.1, 1.7) * def.dmg * dmgS * (!mission && chapterOf(run.level) >= 4 ? 1.1 : 1) * (deep ? DEEP_K.dmg : 1),
       range: def.range, radius: def.radius, armor: def.armor || 0,
-      reward: def.boss ? Math.round(def.reward + 20 * lv) : Math.round((def.reward + lv) * (1 + 0.4 * zn)),
+      reward: Math.round((def.boss ? def.reward + 20 * lv : (def.reward + lv) * (1 + 0.4 * zn)) * (deep ? DEEP_K.gold : 1)),
       dropChance: def.drop,
       state: 'chase', t: 0, cd: 0.8 + Math.random() * 0.8,
       slamCd: 6, sumCd: 8, volCd: 5, flash: 0, burn: 0, burnDps: 0, burnTick: 0, stun: 0,
@@ -7442,7 +7443,7 @@
     paused = false;
   }
   let mapFrom = null, mapDeep = false; // with the Ant of Death on your side the map opens on Rift 50 and up; the story Rifts keep their own page
-  const DEEP = 50, deepOn = () => raidN() >= 4, deepTop = () => Math.max(DEEP, save.deep || 0, save.rift), mapTop = () => (mapDeep ? deepTop() : save.rift), mapLow = () => (mapDeep ? DEEP : 1);
+  const DEEP_K = { hp: 4.5, dmg: 1.2, sp: 1.12, gold: 2.5 }, DEEP = 50, deepOn = () => raidN() >= 4, deepTop = () => Math.max(DEEP, save.deep || 0, save.rift), mapTop = () => (mapDeep ? deepTop() : save.rift), mapLow = () => (mapDeep ? DEEP : 1);
   function deepHello() { if (!deepOn() || save.deep) return; save.deep = deepTop(); persist(); if (save.rift < DEEP) showNotice('Rift 50 is open', 'With the Ant of Death on your side, small Rifts are no match for you anymore. The Rift Map now starts at Rift 50. The monsters there hit very hard, so bring your shadows.' + (save.rift <= STORY2_END ? ' Your story Rifts are still there: press the Story Rifts button on the map.' : '')); }
   function mapPage(d) { const home = Math.max(mapLow(), mapTop() - 5), at = mapFrom === null ? home : mapFrom; mapFrom = Math.max(mapLow(), Math.min(home, at + d)); mapSel = d < 0 ? mapFrom : Math.min(mapTop(), mapFrom + 9); if (raidBlocks(mapSel) || (mapSel === RESCUE_AT && rescueOpen() && save.rift === RESCUE_AT)) mapSel = Math.max(1, mapSel - 1); renderMap(); }
   function renderMap() {
@@ -7514,7 +7515,7 @@
       $('mapInfo').innerHTML = '<b style="color:#f87171">The Trial of ' + WEAPONS[id].names[5] + '</b> &mdash; Reward: <b>' + WEAPONS[id].names[5] +
         '</b> (X-Rank)<br>The hardest fight there is. Four parts, no rest: elites, more elites, two guardians at once, then <b>' + TRIALS[id].n + ', ' + TRIALS[id].t + '</b>, the last one to carry it.<br>You go alone, with your ' + WEAPONS[id].names[4] + ', ' + TRIAL_POTS + ' health potions and no shadows. It grows with your level, so it is never easy. Level ' + X_LEVEL + ' needed to enter (you are level ' + save.lv + ').';
     } else {
-      const power = (1 + 0.42 * (mapSel - 1) + 0.055 * (mapSel - 1) * (mapSel - 1)).toFixed(1), zs = riftZones(mapSel);
+      const power = ((1 + 0.42 * (mapSel - 1) + 0.055 * (mapSel - 1) * (mapSel - 1)) * (mapDeep ? DEEP_K.hp : 1)).toFixed(1), zs = riftZones(mapSel);
       const status = mapSel < mapTop() ? 'Cleared (replay for gold and items)' : 'Not cleared yet';
       const ch = chapterOf(mapSel), laws = CHAPTERS.slice(0, ch + 1).map((c) => c.law).filter(Boolean);
       $('mapInfo').innerHTML = '<b>Rift ' + mapSel + ': ' + riftName(mapSel) + '</b> (' + RANKS[riftRankIdx(mapSel)] + '-Rank) &mdash; ' + status +
