@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v86: The roof of headquarters (`roofBuild`, `roofStep`, world `roof`; the mode is still `hq`): stairs beside the Great Doors, the city of Aurel at night, statues of beaten raid bosses and X-Ranks, a bell, fireworks, a campfire (`save.rested`: the next battle starts with the ultimate half full) and a telescope to find five golden owls (`save.roof.owls`). Test: `node dev/roof.js index.html [photo folder]`.
 - v84: Magic markings (`markTex`, `magicBeam`): rune circles, a seal in front of the caster and symbols that wind around the beam, for the mana beam after Mana Control and for every mage beam in battle (effects High and up). Also `magicFloor`, `magicGate` and `magicHeld` for ultimates: all mages, Moon Longbow and Phoenix Bow.
 - v83: Mana Control ends with a choice when the goal is reached: keep the rank, or risk it (`beastAsk`, `beastStart`, `beastStep`): fire the orb as a beam at a beast. Win: the rank and +3 Magic Power for good (`save.train.beast`, at most 20 beasts, each a little tougher; given again after a Rebirth). In requests, MP means Magic Power, not mana. Lose or leave: nothing from that session.
 - v82: Speed training is a bit harder: the goal grows with battle speed (`speedGoal`, at most 3 times) and red walls come more often.
