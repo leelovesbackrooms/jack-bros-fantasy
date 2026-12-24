@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v83: Mana Control ends with a choice when the goal is reached: keep the rank, or risk it (`beastAsk`, `beastStart`, `beastStep`): fire the orb as a beam at a beast. Win: the rank and +3 Magic Power for good (`save.train.beast`, at most 20 beasts, each a little tougher; given again after a Rebirth). In requests, MP means Magic Power, not mana. Lose or leave: nothing from that session.
 - v82: Speed training is a bit harder: the goal grows with battle speed (`speedGoal`, at most 3 times) and red walls come more often.
 - v81: The training games happen in their own place, a castle courtyard (`yardBuild`, world `yard`, looks `yard` and `dusk`): walls, towers, torches, banners, hay-bale cover, launchers and six Vanguards who cheer. Archery uses the player's own bow (`myBow`: the one in hand, else the best one owned) and own arms (`bowArms`). First person looks around with the mouse even when the browser refuses pointer lock (`trainLook`). Speed training uses real battle speed and dodge length. Light effects on bright ground use `trPaint` (normal blending), not `trGlow`.
 - v80: Code GOLD gives 200,000 gold, once per save.
