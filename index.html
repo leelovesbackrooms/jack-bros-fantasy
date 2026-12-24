@@ -257,6 +257,7 @@
   #napFade { position: fixed; inset: 0; background: #05030c; opacity: 0; transition: opacity 1s; pointer-events: none; z-index: 7; } #napFade.on { opacity: 1; }
   #scope { position: fixed; inset: 0; pointer-events: none; z-index: 6; background: radial-gradient(circle at 50% 50%, transparent 0, transparent min(41vh, 41vw), rgba(4,3,12,.97) min(43vh, 43vw)); } #scope i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -24px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; } #scope.hit i { border: 3px solid #ffd76a; box-shadow: 0 0 14px #ffd76a; } #scope p { position: absolute; left: 0; right: 0; bottom: 3%; margin: 0; text-align: center; font-size: 15px; color: #e9e2ff; }
   .gaRow { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #3a2140; } .gaRow b { font-size: 17px; } .gaRow p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; opacity: .85; } .gaRow button { margin: 0; flex: none; min-width: 170px; } #graveAsk .panel { border-color: #3a8cff; box-shadow: 0 0 40px rgba(40,110,255,.45); } #graveAsk button:disabled { opacity: .4; }
+  .xbtn.deep { border-color: #5ab0ff !important; color: #d0e6ff !important; }
   #trBtn { position: fixed; right: 232px; top: 48px; height: 40px; margin: 0; padding: 0 14px; z-index: 7; background: rgba(13,9,32,.66); border: 1px solid rgba(160,140,255,.45); border-radius: 8px; color: #d9d2ff; font-weight: 600; font-size: 14px; }
   #trHud { position: fixed; inset: 0; pointer-events: none; z-index: 6; text-shadow: 0 1px 3px #000; }
   #trTop { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; white-space: nowrap; padding: 6px 8px 6px 18px; background: rgba(13,9,32,.72); border: 1px solid rgba(160,140,255,.4); border-radius: 10px; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -3275,6 +3276,7 @@
   function updateObjective() {
     const c = chapterOf(save.rift), done = save.rift > STORY2_END;
     const rq = raidOpen(); if (rq && (save.rift === rq.at || save.rift > STORY_END)) { $('objective').innerHTML = '<b>' + (rq.final ? 'The Final Battle' : CHAPTERS[c] ? 'Chapter ' + (c + 1) + ': ' + CHAPTERS[c].name : 'Unfinished business') + '</b><br>' + (rq.solo ? 'Solo mission: ' : 'Join the raid: ') + rq.name; return; }
+    if (deepOn() && !(rescueOpen() && save.rift === RESCUE_AT)) { $('objective').innerHTML = '<b>Rifts 50 and up</b><br>Clear Rift ' + deepTop() + (done ? '' : '<br>Story: Rift ' + save.rift + ', ' + riftName(save.rift)); return; }
     $('objective').innerHTML = rescueOpen() && save.rift === RESCUE_AT ? '<b>Chapter 5: ' + CHAPTERS[4].name + '</b><br>Join the recruits in the D-Rank Rift' : done ? '<b>The Lamplighter: complete</b><br>' + (RAIDS[raidN()] && RAIDS[raidN()].final ? 'Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : 'Endless Rift ' + (save.rift - STORY2_END)) : '<b>Chapter ' + (c + 1) + ': ' + CHAPTERS[c].name + '</b><br>Clear Rift ' + save.rift + ', ' + riftName(save.rift) + (save.rift > STORY_END && RAIDS[raidN()] && RAIDS[raidN()].final && save.lv < RAIDS[raidN()].need ? '<br>Final battle opens at level ' + RAIDS[raidN()].need + ' (you are ' + save.lv + ')' : '');
   }
   // Commander Marr: a reminder of where the story stands
@@ -6652,7 +6654,7 @@
     P.block = false; P.lmb = false; P.rmb = false;
     updateObjective();
     if (!save.equipped) openPick(); else playPending();
-    checkXNotices(); armoryHint();
+    checkXNotices(); armoryHint(); deepHello(); if (deepOn()) updateObjective();
   }
   function armoryHint() { if (save.armTold || !save.equipped || save.dev || xSpare().length < 3 || matN('star') < 1 || save.gold < XCOST.gold) return; save.armTold = 1; persist(); showNotice('The Armory has work for you', 'You have an Ascendant Star, three A-Rank items and ' + XCOST.gold + ' gold. Take them to the forge in the Armory, on the right side of the hall near the Rift Gate. It is the only place that makes X-Rank gear, and every piece has its own power.'); }
 
@@ -7123,7 +7125,7 @@
     let unlocked = false;
     let xWeapon = null;
     if (win && run.rescue) finishRescue();
-    if (win && !run.mission && !run.rescue && !run.raid && !run.duel && run.level === save.rift) { save.rift++; unlocked = true; }
+    if (win && !run.mission && !run.rescue && !run.raid && !run.duel && run.level === save.rift) { save.rift++; unlocked = true; } else if (win && !run.mission && !run.rescue && !run.raid && !run.duel && deepOn() && run.level === deepTop()) { save.deep = run.level + 1; unlocked = 'deep'; }
     if (win && !run.duel) save.mkt = {}; // the market restocks
     if (win && run.mission) {
       save.weapons[run.mission] = 6;
@@ -7161,7 +7163,7 @@
     if (run.rescue && win) html += 'Saved: <b>' + listNames(run.rescue.saved) + '</b><br>+' + rescued().length * 2 + '% damage and health, forever.<br>';
     if (run.rescue && !win) html += 'The Rift on the map has gone quiet, and it reads D-Rank again. You can answer the call once more.<br>';
     if (run.trial) html += trialText(win);
-    if (run.duel) html += duelText(win); else if (win) html += unlocked ? 'Rift ' + save.rift + ' (' + riftName(save.rift) + ') is now open. Return to headquarters to continue the story.' : (run.mission || run.rescue || run.raid ? '' : 'You replayed a cleared Rift.');
+    if (run.duel) html += duelText(win); else if (win) html += unlocked === 'deep' ? 'Rift ' + save.deep + ' (' + riftName(save.deep) + ') is now open.' : unlocked ? 'Rift ' + save.rift + ' (' + riftName(save.rift) + ') is now open. Return to headquarters to continue the story.' : (run.mission || run.rescue || run.raid ? '' : 'You replayed a cleared Rift.');
     else html += 'You dropped ' + (run.lost || 0) + ' of the gold you earned in this Rift. You keep the XP, gear and materials.';
     $('resStats').innerHTML = html;
     $('result').classList.remove('hidden');
@@ -7431,7 +7433,7 @@
     if (isOpen('shop') || isOpen('mapOv')) return;
     paused = true;
     if (document.exitPointerLock) document.exitPointerLock();
-    mapFrom = null; mapSel = raidBlocks(save.rift) || (raidOpen() && raidOpen().final) ? 'Q' : rescueOpen() && save.rift === RESCUE_AT ? 'R' : save.rift;
+    mapDeep = deepOn(); mapFrom = null; mapSel = mapDeep ? deepTop() : raidBlocks(save.rift) || (raidOpen() && raidOpen().final) ? 'Q' : rescueOpen() && save.rift === RESCUE_AT ? 'R' : save.rift;
     renderMap();
     $('mapOv').classList.remove('hidden');
   }
@@ -7439,13 +7441,15 @@
     $('mapOv').classList.add('hidden');
     paused = false;
   }
-  let mapFrom = null;
-  function mapPage(d) { const home = Math.max(1, save.rift - 5), at = mapFrom === null ? home : mapFrom; mapFrom = Math.max(1, Math.min(home, at + d)); mapSel = d < 0 ? mapFrom : Math.min(save.rift, mapFrom + 9); if (raidBlocks(mapSel) || (mapSel === RESCUE_AT && rescueOpen() && save.rift === RESCUE_AT)) mapSel = Math.max(1, mapSel - 1); renderMap(); }
+  let mapFrom = null, mapDeep = false; // with the Ant of Death on your side the map opens on Rift 50 and up; the story Rifts keep their own page
+  const DEEP = 50, deepOn = () => raidN() >= 4, deepTop = () => Math.max(DEEP, save.deep || 0, save.rift), mapTop = () => (mapDeep ? deepTop() : save.rift), mapLow = () => (mapDeep ? DEEP : 1);
+  function deepHello() { if (!deepOn() || save.deep) return; save.deep = deepTop(); persist(); if (save.rift < DEEP) showNotice('Rift 50 is open', 'With the Ant of Death on your side, small Rifts are no match for you anymore. The Rift Map now starts at Rift 50. The monsters there hit very hard, so bring your shadows.' + (save.rift <= STORY2_END ? ' Your story Rifts are still there: press the Story Rifts button on the map.' : '')); }
+  function mapPage(d) { const home = Math.max(mapLow(), mapTop() - 5), at = mapFrom === null ? home : mapFrom; mapFrom = Math.max(mapLow(), Math.min(home, at + d)); mapSel = d < 0 ? mapFrom : Math.min(mapTop(), mapFrom + 9); if (raidBlocks(mapSel) || (mapSel === RESCUE_AT && rescueOpen() && save.rift === RESCUE_AT)) mapSel = Math.max(1, mapSel - 1); renderMap(); }
   function renderMap() {
     const board = $('mapBoard');
     board.innerHTML = '';
     const N = 10;
-    const home = Math.max(1, save.rift - 5), start = mapFrom === null ? home : mapFrom;
+    const home = Math.max(mapLow(), mapTop() - 5), start = mapFrom === null ? home : mapFrom;
     const pts = [];
     for (let i = 0; i < N; i++) {
       if (i < 5) pts.push({ x: 8 + i * 21, y: 26 + (i % 2) * 16 });
@@ -7465,14 +7469,14 @@
     line.setAttribute('vector-effect', 'non-scaling-stroke');
     svg.appendChild(line);
     board.appendChild(svg);
-    for (const q of [[-10, 'Earlier Rifts', start > 1], [10, 'Later Rifts', start < home]]) if (q[2]) { const a = document.createElement('button'); a.className = 'mapPg ' + (q[0] < 0 ? 'lt' : 'rt'); a.textContent = q[0] < 0 ? '\u2039 Earlier Rifts' : 'Later Rifts \u203a'; a.addEventListener('click', () => mapPage(q[0])); board.appendChild(a); }
+    for (const q of [[-10, 'Earlier Rifts', start > mapLow()], [10, 'Later Rifts', start < home]]) if (q[2]) { const a = document.createElement('button'); a.className = 'mapPg ' + (q[0] < 0 ? 'lt' : 'rt'); a.textContent = q[0] < 0 ? '\u2039 Earlier Rifts' : 'Later Rifts \u203a'; a.addEventListener('click', () => mapPage(q[0])); board.appendChild(a); }
 
     for (let i = 0; i < N; i++) {
       const level = start + i;
       const btn = document.createElement('button');
       let cls = 'mapNode';
-      if (level < save.rift) cls += ' cleared';
-      else if (level === save.rift) cls += ' current';
+      if (level < mapTop()) cls += ' cleared';
+      else if (level === mapTop()) cls += ' current';
       else cls += ' locked';
       if (level === mapSel) cls += ' sel';
       if (BOSSES[level]) cls += ' story';
@@ -7481,13 +7485,14 @@
       btn.title = 'Rift ' + level + ': ' + riftName(level);
       btn.style.left = pts[i].x + '%';
       btn.style.top = pts[i].y + '%';
-      btn.disabled = level > save.rift || (level === RESCUE_AT && save.rift === RESCUE_AT && rescueOpen()) || raidBlocks(level);
+      btn.disabled = level > mapTop() || (level === RESCUE_AT && save.rift === RESCUE_AT && rescueOpen()) || raidBlocks(level);
       btn.addEventListener('click', () => { mapSel = level; renderMap(); });
       board.appendChild(btn);
     }
 
     const mis = $('mapMissions');
     mis.innerHTML = '';
+    if (deepOn() && save.rift < DEEP) { const b = document.createElement('button'); b.className = 'xbtn deep'; b.id = 'mapSwap'; b.textContent = mapDeep ? (save.rift <= STORY2_END ? 'Story Rifts (you are at ' + save.rift + ')' : 'Old Rifts (1 to ' + save.rift + ')') : 'Rifts 50 and up'; b.addEventListener('click', () => { mapDeep = !mapDeep; mapFrom = null; mapSel = mapTop(); renderMap(); }); mis.appendChild(b); }
     if (raidOpen()) { const b = document.createElement('button'); b.className = 'xbtn raid' + (mapSel === 'Q' ? ' sel' : ''); b.textContent = (raidOpen().solo ? 'Solo mission: ' : raidOpen().final ? 'Final battle: ' : 'Raid: ') + raidOpen().name; b.addEventListener('click', () => { mapSel = 'Q'; renderMap(); }); mis.appendChild(b); }
     RAIDS.slice(0, raidN()).reverse().forEach((r) => { const b = document.createElement('button'); b.className = 'xbtn raid again'; b.textContent = 'Fight again: ' + (r.final ? r.name + ' (final battle)' : r.name); b.addEventListener('click', () => { closeMap(); startRaid(r); }); mis.appendChild(b); });
     if (save.rift >= RESCUE_AT) { const b = document.createElement('button'); b.className = 'xbtn rescue' + (mapSel === 'R' ? ' sel' : ''); b.textContent = rescueOpen() ? 'Escort: D-Rank Rift under the tannery' : save.rescue.v === 2 ? 'Play again: The Rift That Lied' : 'NEW: The Rift That Lied (rebuilt)'; b.addEventListener('click', () => { mapSel = 'R'; renderMap(); }); mis.appendChild(b); }
@@ -7510,10 +7515,10 @@
         '</b> (X-Rank)<br>The hardest fight there is. Four parts, no rest: elites, more elites, two guardians at once, then <b>' + TRIALS[id].n + ', ' + TRIALS[id].t + '</b>, the last one to carry it.<br>You go alone, with your ' + WEAPONS[id].names[4] + ', ' + TRIAL_POTS + ' health potions and no shadows. It grows with your level, so it is never easy. Level ' + X_LEVEL + ' needed to enter (you are level ' + save.lv + ').';
     } else {
       const power = (1 + 0.42 * (mapSel - 1) + 0.055 * (mapSel - 1) * (mapSel - 1)).toFixed(1), zs = riftZones(mapSel);
-      const status = mapSel < save.rift ? 'Cleared (replay for gold and items)' : 'Not cleared yet';
+      const status = mapSel < mapTop() ? 'Cleared (replay for gold and items)' : 'Not cleared yet';
       const ch = chapterOf(mapSel), laws = CHAPTERS.slice(0, ch + 1).map((c) => c.law).filter(Boolean);
       $('mapInfo').innerHTML = '<b>Rift ' + mapSel + ': ' + riftName(mapSel) + '</b> (' + RANKS[riftRankIdx(mapSel)] + '-Rank) &mdash; ' + status +
-        '<br>' + zs.length + ' zones: ' + zs.map((z) => THEMES[z].name).join(', then ') + '. Each zone is a map to explore. A guardian is hiding somewhere in it.' + riftInfo(mapSel) + (BOSSES[mapSel] ? ' <b style="color:#fde047">Story boss: ' + BOSSES[mapSel].name + '.</b>' : '') + (laws.length ? '<br><span class="law">' + laws.join(' ') + '</span>' : '') + '<br>Monster power x' + power + '. Suggested level: ' + (1 + (mapSel - 1) * 3) + ' (you are level ' + save.lv + ').<div class="recipe">' + matTag(coreKey(mapSel), 1).replace(' x1', '') + Array.from(new Set(zs.map((z) => MAT_THEME[z]))).map((t) => matTag(t + '1', 1).replace(' x1', '') + matTag(t + '2', 1).replace(' x1', '')).join('') + (mapSel >= 10 ? matTag('star', 1).replace(' x1', '') : '') + '</div>';
+        '<br>' + zs.length + ' zones: ' + zs.map((z) => THEMES[z].name).join(', then ') + '. Each zone is a map to explore. A guardian is hiding somewhere in it.' + riftInfo(mapSel) + (BOSSES[mapSel] ? ' <b style="color:#fde047">Story boss: ' + BOSSES[mapSel].name + '.</b>' : '') + (laws.length ? '<br><span class="law">' + laws.join(' ') + '</span>' : '') + '<br>Monster power x' + power + '. Suggested level: ' + Math.min(MAX_LEVEL, 1 + (mapSel - 1) * 3) + ' (you are level ' + save.lv + ').<div class="recipe">' + matTag(coreKey(mapSel), 1).replace(' x1', '') + Array.from(new Set(zs.map((z) => MAT_THEME[z]))).map((t) => matTag(t + '1', 1).replace(' x1', '') + matTag(t + '2', 1).replace(' x1', '')).join('') + (mapSel >= 10 ? matTag('star', 1).replace(' x1', '') : '') + '</div>';
     }
     if (save.diff && save.diff !== 'normal') $('mapInfo').innerHTML += '<br>Difficulty: <b>' + DF().n + '</b>. Change it in Settings.';
     const btns = $('mapButtons');

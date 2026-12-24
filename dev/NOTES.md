@@ -59,6 +59,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v90: After the Ant of Death is beaten the Rift Map opens on Rift 50 and up (`deepOn`, `deepTop`, `save.deep`), because his shadow makes small Rifts too easy. The story Rifts (`save.rift`) keep their own page behind a button, so no story is skipped. Test: `node dev/deep.js index.html`.
 - v89: What a shadow or a friend kills can never hurt the player any more (exploding bloats, fake monsters, Last Words): `hurtPlayer` and `envHurt` do nothing while `allyBlow` is set.
 - v88 also: every boss you took answers Gravecall now (before: only one or two picked ones). `save.boss.home` lists the ones told to stay home; `pick` is no longer used.
 - v88: Floor 2 of headquarters (`HL`, `hallMove`, `hallUp`, `hallUse`): two grand staircases you really walk up (`HL.at` 0 ground, 1 stairs, 2 upstairs; `P.pos.y` is the height), a bridge over the Great Doors, the Weapon Hall (take a weapon off its stand to equip it), the Hall of Shadows (choose which bosses come with Gravecall), your own room (nap, chest, journal) and a lounge. The stairs to the roof are upstairs now. What is upstairs is built the first time you go up and hidden while you are on the ground. Test: `node dev/floor2.js index.html [photo folder]`.
