@@ -60,6 +60,7 @@ Read all of this before changing the game. Players don't need this folder; it on
 - The tests themselves run on a computer without a graphics card, and nothing has been tested on a real phone. Say so honestly.
 
 ## Update log (newest first)
+- v93: Speed training is easier again: lower goals (at most 2 times for fast players), lights stay longer, fewer and slower red walls, a hit slows you for less time.
 - v92: The fewer shadows stand, the stronger each one is (`fewPower`: damage and health, `fewSpeed`: attack speed), for all of them and at any moment; it replaces `SOLO`. Gravecall has a third choice, only one (`gravecall('one')`), and sends home whoever does not belong to the choice, for free.
 - v91: From Rift 50 on (once the Ant of Death is beaten) all monsters and bosses have 4.5 times the health, hit 20% harder, move 12% faster and pay 2.5 times the gold (`DEEP_K`). Raids, duels, trials and the tannery are not touched.
 - v90: After the Ant of Death is beaten the Rift Map opens on Rift 50 and up (`deepOn`, `deepTop`, `save.deep`), because his shadow makes small Rifts too easy. The story Rifts (`save.rift`) keep their own page behind a button, so no story is skipped. Test: `node dev/deep.js index.html`.
